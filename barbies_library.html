@@ -2162,6 +2162,12 @@
   .cal-add-days input[type=number] { width: 72px; text-align: center; }
   .cal-add-err { color: var(--crimson); font-size: 12.5px; min-height: 1.2em; margin-top: 8px; font-weight: 600; }
   .fold-setting-row { margin-top: 12px; }
+
+  /* v8.4.2: room for the iPhone status bar and camera cut-out at the top */
+  .settings-dots-trigger, .trophies-trigger { top: calc(16px + env(safe-area-inset-top, 0px)) !important; }
+  .header { padding-top: calc(140px + env(safe-area-inset-top, 0px)); }
+  .settings-modal-overlay, .trophies-modal-overlay, .global-info-card-overlay-sleeve, .loading-overlay { padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+  .modal { max-height: calc(88vh - env(safe-area-inset-top, 0px)); }
 </style>
 </head>
 <body data-view="home">
@@ -2445,7 +2451,7 @@
   <div class="global-footer">
     <div>— Established MMXXIV —</div>
     <div>Barbie's <span>Private Library</span></div>
-    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.1</div>
+    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.2</div>
   </div>
 
 </div>
@@ -2982,7 +2988,7 @@
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "8.4.1";
+const SYSTEM_BUILD_VERSION = "8.4.2";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -10974,4 +10980,7 @@ PATCH_NOTES.unshift({ v: '8.4', title: 'Calendar adding & fill-in reports', date
 PATCH_NOTES.unshift({ v: '8.4.1', title: 'Fixes', date: 'Dec 2026', groups: {
   Fixed: ['The Step 2 button no longer shows up at the bottom of Fill in from my data or its report. Step 2 now lives only in Settings › Library tools, right under Step 1.',
     'Moving a book back to To Read takes it off the calendar and clears its start and finish dates.'] } });
+
+PATCH_NOTES.unshift({ v: '8.4.2', title: 'iPhone top edge', date: 'Dec 2026', groups: {
+  Fixed: ['On iPhones the menu button, trophy button and the top of the page were hidden under the clock and camera. Everything now starts below them.'] } });
 </script>
