@@ -2304,8 +2304,8 @@
             <div class="backup-status-line" id="fillSummaryLine"></div>
             <div class="tool-step"><span class="step-n">1</span><button class="cta-button" onclick="openFillFromData()">✨ Fill in from my data</button>
               <p class="settings-help">Uses what the app already knows (genres, tropes, page updates). Shows you everything before saving, with Undo.</p></div>
-            <div class="tool-step"><span class="step-n">2</span><button class="secondary-button" id="fillMissingBtn" onclick="openOnlineFill()">🌐 Look up the rest online</button>
-              <p class="settings-help">Looks up blurbs, covers, page counts, ISBNs and years from Google Books and Open Library. Only fills empty fields. Takes a few minutes for a big library; you can stop any time.</p>
+            <div class="tool-step"><span class="step-n">2</span><button class="secondary-button" id="fillMissingBtn" onclick="openOnlineFill()">🌐 Look up everything online</button>
+              <p class="settings-help">For every book: blurb, cover, page count, ISBN, year, genres, series, quotes (you tick which to keep) and movies & TV. Only fills empty fields, with a report and Undo at the end. Takes a few minutes; you can stop any time.</p>
 </div>
           </div>
           <div class="settings-subtitle">My shelves</div>
@@ -2460,7 +2460,7 @@
   <div class="global-footer">
     <div>— Established MMXXIV —</div>
     <div>Barbie's <span>Private Library</span></div>
-    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.4</div>
+    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.5</div>
   </div>
 
 </div>
@@ -2896,7 +2896,7 @@
       </div>
       <div class="modal-section" data-tab="details" id="modalBlurbSection">
         <div class="modal-label">Blurb <span class="label-hint">(what the book is about)</span></div>
-        <textarea class="notes-input" id="blurbInput" rows="3" placeholder="Leave empty and Settings › Library tools › Look up the rest online can find one."></textarea>
+        <textarea class="notes-input" id="blurbInput" rows="3" placeholder="Leave empty and Settings › Library tools › Look up everything online can find one."></textarea>
       </div>
       <div class="modal-section" data-tab="rating">
         <div class="modal-label">My review <span class="label-hint">(shown on the card and in your shared year)</span></div>
@@ -2997,7 +2997,7 @@
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "8.4.4";
+const SYSTEM_BUILD_VERSION = "8.5";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -3392,7 +3392,7 @@ function buildLoreHtml(book) {
     if (html) html += '<hr style="border:0; border-top:1px dashed var(--border-iron); margin:8px 0;">';
     html += `<p>${escapeHtml(blurb)}</p>`;
   }
-  return html || `<p><i>No blurb yet. Settings › Library tools › Look up the rest online can find one, or add your own in Edit.</i></p>`;
+  return html || `<p><i>No blurb yet. Settings › Library tools › Look up everything online can find one, or add your own in Edit.</i></p>`;
 }
 function cleanNotesForCard(book, emptyText) {
   return book.notes ? book.notes.replace(/Smut:\s*([🌶️]+|📖\s*Clean)[. ]*/gi, "").trim() || emptyText : emptyText;
@@ -11045,4 +11045,163 @@ async function autoFillNewBook(b, isWish) {
 })();
 PATCH_NOTES.unshift({ v: '8.4.4', title: 'New books fill themselves in', date: 'Dec 2026', groups: {
   New: ['When you add a book (typed in, scanned or searched), the app fills in everything it can straight away: type, age group, moods, pace and pairing from its genres, then the blurb, cover, page count, ISBN and year from the internet. Spice is only filled when it’s clear (Clean for non-fiction), since there’s nowhere to look it up.'] } });
+
+// ══════════════════════════ v8.5 ══════════════════════════════════════════
+// Step 2 looks up everything it can online: details, series, genre guesses, quotes (to review) and movies & TV.
+async function queryWikidataSeries(list, onProgress) {
+  const byVariant = {}; list.forEach(b => titleVariants(b.title).forEach(v => (byVariant[v] = byVariant[v] || []).push(b)));
+  const variants = Object.keys(byVariant); const out = {}; let ok = 0, bad = 0;
+  for (let i = 0; i < variants.length; i += 20) {
+    if (onProgress && onProgress()) break;
+    const chunk = variants.slice(i, i + 20);
+    const q = `SELECT ?t ?seriesLabel ?ord ?authorName WHERE { VALUES ?t { ${chunk.map(sparqlString).join(' ')} }
+      ?book rdfs:label ?t ; wdt:P50 ?author ; p:P179 ?st . ?st ps:P179 ?series . OPTIONAL { ?st pq:P1545 ?ord . }
+      OPTIONAL { ?author rdfs:label ?authorName . FILTER(LANG(?authorName) = "en") }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
+    let data;
+    try { data = await (await fetchWithRetry('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q))).json(); ok++; }
+    catch (e) { bad++; if (!ok && bad >= 2) break; continue; }
+    (data.results?.bindings || []).forEach(r => {
+      const name = r.seriesLabel?.value; if (!name || /^Q\d+$/.test(name)) return;
+      const ord = r.ord?.value && /^\d+(\.\d+)?$/.test(r.ord.value) ? r.ord.value : null;
+      const wdAuthor = (r.authorName?.value || '').toLowerCase().replace(/[^a-z]/g, '');
+      (byVariant[r.t?.value] || []).forEach(b => {
+        const sur = authorSurname(b.author); if (sur && sur.length > 2 && wdAuthor && !wdAuthor.includes(sur)) return;
+        if (!out[b.id] || (ord && !out[b.id].ord)) out[b.id] = { name, ord };
+      });
+    });
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return out;
+}
+const RUN_SNAP_KEYS = ['blurb', 'pages', 'isbn', 'publishedYear', 'genre', 'autoCoverUrl', 'audience', 'series', 'format', 'moods', 'pace', 'pairing', 'spice', 'adaptations'];
+const RUN_FIELD_NAMES = { blurb: 'Blurbs', cover: 'Covers', pages: 'Page counts', isbn: 'ISBNs', year: 'Years published', genre: 'Genres', series: 'Series', type: 'Fiction / non-fiction', 'age group': 'Age groups', moods: 'Moods', pace: 'Pace', pairing: 'Pairings', spice: 'Spice (Clean)', movies: 'Movies & TV' };
+function pendingWebQuotes() { const p = sget('barbies_web_quote_pending', []); return Array.isArray(p) ? p.filter(x => bookById(x.id) && (x.quotes || []).length) : []; }
+openOnlineFill = function () {
+  openAppSheet('🌐 Look up everything online', `<p class="label-hint" id="ofIntro">For every book: blurb, cover, page count, ISBN, year and genres (Google Books and Open Library), series (Wikidata), then moods, pace and age group from the new genres, quotes (Wikiquote, for you to tick) and movies & TV (Wikidata). Only empty fields are filled.</p>
+    <div class="of-bar"><i id="ofBar"></i></div>
+    <div class="of-status" id="ofStatus">Starting…</div>
+    <button type="button" class="secondary-button" id="ofStop" onclick="if (fillRun) fillRun.stop = true; this.textContent = 'Stopping…';">■ Stop</button>
+    <div id="ofReport"></div>`, { tall: true });
+  if (fillRun) { ofProgress(); return; }
+  if (inPreviewNow() && !desktopFullAccess) { ofEnd("The preview can't reach the internet. Open the app from your website to look books up."); return; }
+  if (!navigator.onLine) { ofEnd('You need an internet connection for this.'); return; }
+  runFillMissingInfo();
+};
+ofProgress = function () {
+  if (!fillRun) return;
+  const bar = document.getElementById('ofBar'); if (bar) bar.style.width = Math.round(100 * fillRun.pct) + '%';
+  const s = document.getElementById('ofStatus'); if (s) s.textContent = fillRun.label || 'Working…';
+};
+runFillMissingInfo = async function () {
+  if (fillRun) { fillRun.stop = true; return; }
+  if (!document.getElementById('ofStatus')) { openOnlineFill(); return; }
+  const all = books.slice();
+  const run = fillRun = { stop: false, pct: 0, label: '', total: all.length, per: new Map(), snaps: new Map(), quotes: [], blocked: false, phases: [] };
+  const mark = (b, f) => { if (!run.snaps.has(b.id)) return; const s = run.per.get(b.id) || new Set(); s.add(f); run.per.set(b.id, s); };
+  const snap = b => { if (!run.snaps.has(b.id)) { const o = {}; RUN_SNAP_KEYS.forEach(k => o[k] = b[k] === undefined ? undefined : JSON.parse(JSON.stringify(b[k] ?? null))); run.snaps.set(b.id, o); } };
+  all.forEach(snap);
+  const step = (lo, hi, i, n, label) => { run.pct = lo + (hi - lo) * (n ? i / n : 1); run.label = label; ofProgress(); };
+  // 1. Details (books with something missing)
+  const need = all.filter(b => missingFields(b).length);
+  for (let i = 0; i < need.length && !run.stop; i++) {
+    const b = need[i]; step(0, 0.45, i, need.length, `Details ${i + 1} of ${need.length}: ${stripQuotes(b.title)}…`);
+    let got = [];
+    try { got = await fillBookInfo(b); } catch (e) { if (IN_PREVIEW_HOST && !desktopFullAccess) { run.blocked = true; break; } }
+    got.forEach(f => mark(b, f));
+    if (i % 5 === 4) persistBooks();
+    await new Promise(r => setTimeout(r, 300));
+  }
+  run.phases.push('details');
+  // 2. Series
+  if (!run.stop && !run.blocked) {
+    const noSeries = all.filter(b => !b.series); let k = 0;
+    step(0.45, 0.55, 0, 1, 'Looking up series…');
+    const found = await queryWikidataSeries(noSeries, () => { step(0.45, 0.55, k++, Math.ceil(noSeries.length / 10), 'Looking up series…'); return run.stop; });
+    noSeries.forEach(b => { const f = found[b.id]; if (f && !b.series) { b.series = f.ord ? `${f.name} ${f.ord}` : f.name; mark(b, 'series'); } });
+    run.phases.push('series');
+  }
+  // 3. Guesses from the (new) genres and page counts
+  all.forEach(b => fillFromDataOne(b).forEach(f => mark(b, f)));
+  persistBooks();
+  // 4. Quotes (Wikiquote) — saved as suggestions to tick, never added by themselves
+  if (!run.stop && !run.blocked) {
+    const tried = sget('barbies_wq_tried', {}); const now = Date.now(); let fails = 0;
+    const list = all.filter(b => !(tried[b.id] && now - tried[b.id] < 60 * 86400000));
+    for (let i = 0; i < list.length && !run.stop; i++) {
+      const b = list[i]; step(0.55, 0.9, i, list.length, `Quotes ${i + 1} of ${list.length}: ${stripQuotes(b.title)}…`);
+      try { const q = await wikiquoteFor(b); if (q.length) run.quotes.push({ id: b.id, quotes: q }); tried[b.id] = now; }
+      catch (e) { if (++fails >= 4 && !run.quotes.length) break; }
+      await new Promise(r => setTimeout(r, 250));
+    }
+    store.set('barbies_wq_tried', tried);
+    if (run.quotes.length) { const p = pendingWebQuotes().filter(x => !run.quotes.some(y => y.id === x.id)); store.set('barbies_web_quote_pending', [...p, ...run.quotes]); }
+    run.phases.push('quotes');
+  }
+  // 5. Movies & TV
+  if (!run.stop && !run.blocked) {
+    step(0.9, 1, 0, 1, 'Looking up movies & TV…');
+    try {
+      const before = new Map(all.map(b => [b.id, new Set((b.adaptations || []).map(a => a.id))]));
+      const found = await queryWikidataAdaptations(all, (d, t) => step(0.9, 1, d, t, 'Looking up movies & TV…'));
+      mergeFoundAdaptations(all, found); store.set('barbies_adaptations_scanned', Date.now());
+      all.forEach(b => { if ((b.adaptations || []).some(a => !before.get(b.id).has(a.id))) mark(b, 'movies'); });
+    } catch (e) {}
+    run.phases.push('movies');
+  }
+  persistBooks(); renderBooks(); updateHomeView(); if (currentView === 'quotes') renderQuotesView(); if (currentView === 'screen') renderScreenView();
+  fillRun = null; lastOnlineRun = run; store.set('barbies_fill_last', Date.now()); renderFillSummary(false);
+  const bar = document.getElementById('ofBar'); if (bar) bar.style.width = (run.stop ? Math.round(run.pct * 100) : 100) + '%';
+  ofEnd(run.blocked ? "Couldn't reach the internet from here." : run.stop ? 'Stopped. Everything found so far is saved.' : 'Done.');
+  const rep = document.getElementById('ofReport');
+  const n = [...run.per.values()].reduce((t, s) => t + s.size, 0);
+  if (rep) rep.innerHTML = onlineReportHtml(run);
+  else showToast(`Online look-up finished: ${n} field${n === 1 ? '' : 's'} filled`, 'See report', () => openOnlineReport(), 8000);
+  checkTrophies();
+};
+function openOnlineReport() { if (!lastOnlineRun) return; openAppSheet('🌐 Online look-up report', `<div id="ofReport">${onlineReportHtml(lastOnlineRun)}</div>`, { tall: true }); }
+onlineReportHtml = function (run) {
+  const counts = {}; run.per.forEach(s => s.forEach(f => counts[f] = (counts[f] || 0) + 1));
+  const got = [...run.per.entries()].map(([id, s]) => ({ b: bookById(id), f: [...s] })).filter(x => x.b && x.f.length);
+  const n = got.reduce((t, x) => t + x.f.length, 0);
+  const qn = run.quotes.reduce((t, x) => t + x.quotes.length, 0);
+  const still = books.filter(b => missingFields(b).length);
+  const nm = f => (RUN_FIELD_NAMES[f] || f).toLowerCase().replace(/s$/, '').replace('years published', 'year').replace('page count', 'pages').replace('movies & tv', 'movies & TV');
+  return `<div class="filter-group-title">Report</div>
+    <div class="fr-head">${n ? `✓ Filled ${n} field${n === 1 ? '' : 's'} in ${got.length} book${got.length === 1 ? '' : 's'}.` : 'Nothing new to fill in.'}</div>
+    ${Object.keys(counts).length ? `<div class="fr-counts">${Object.entries(counts).map(([f, c]) => `<span><b>${c}</b> ${RUN_FIELD_NAMES[f] || f}</span>`).join('')}</div>` : ''}
+    ${qn ? `<button class="cta-button" onclick="openPendingWebQuotes()">📜 Review ${qn} quote${qn === 1 ? '' : 's'} found for ${run.quotes.length} book${run.quotes.length === 1 ? '' : 's'}</button><p class="label-hint">Quotes are only saved once you tick them. They wait in the Quotes journal until you do.</p>` : run.phases.includes('quotes') ? '<p class="label-hint">No new quotes on Wikiquote (it mostly covers famous and classic books).</p>' : ''}
+    ${got.length ? `<details class="fill-group fr-group"><summary><b>✓ Books that got something</b><span>${got.length}</span></summary>${frList(got, x => frBookBtn(x.b, x.f.map(nm).join(', ')))}</details>` : ''}
+    ${still.length ? `<details class="fill-group fr-group"><summary><b>… Still missing details</b><span>${still.length}</span></summary>${frList(still, b => frBookBtn(b, missingFields(b).map(nm).join(', ')))}</details><p class="label-hint">Tap a book to fill it in by hand.</p>` : '<p class="label-hint">Every book has its details now ✓</p>'}
+    <p class="label-hint">Never looked up: your rating, review, notes, dates and shelves, and spice and content warnings (no website lets apps read them).</p>
+    <div class="fr-actions">${n ? '<button class="secondary-button danger" onclick="undoOnlineFill()">↩ Undo this look-up</button>' : ''}<button class="cta-button" onclick="closeAppSheet()">Done</button></div>`;
+};
+undoOnlineFill = function () {
+  const run = lastOnlineRun; if (!run) return;
+  run.per.forEach((s, id) => { const b = bookById(id); const o = run.snaps.get(id); if (b && o && s.size) RUN_SNAP_KEYS.forEach(k => { if (o[k] === undefined) delete b[k]; else b[k] = o[k]; }); });
+  lastOnlineRun = null; persistBooks(); renderBooks(); updateHomeView(); renderFillSummary(false); closeAppSheet();
+  showToast('Online look-up undone');
+};
+function openPendingWebQuotes() {
+  webQuoteResults = pendingWebQuotes().map(x => ({ b: bookById(x.id), quotes: x.quotes }));
+  if (!webQuoteResults.length) { showToast('No quotes waiting.'); return; }
+  openAppSheet('📜 Quotes found online', `<p class="label-hint">Tick the ones to keep. The rest are cleared when you save.</p>${webQuoteListHtml()}${webQuoteSaveBar()}`, { tall: true });
+}
+(function pendingQuotesHooks() {
+  const os = saveWebQuotes;
+  saveWebQuotes = function () { const ids = new Set(webQuoteResults.map(r => r.b.id)); const r = os.apply(this, arguments); store.set('barbies_web_quote_pending', pendingWebQuotes().filter(x => !ids.has(x.id))); if (currentView === 'quotes') renderQuotesView(); return r; };
+  const or = renderQuotesView;
+  renderQuotesView = function () {
+    const r = or.apply(this, arguments);
+    const p = pendingWebQuotes(); const n = p.reduce((t, x) => t + x.quotes.length, 0);
+    const mount = document.getElementById('quotesJournalMount');
+    if (n && mount) { const btn = document.createElement('button'); btn.className = 'qj-sugg'; btn.textContent = `📜 ${n} quote${n === 1 ? '' : 's'} found online for ${p.length} book${p.length === 1 ? '' : 's'}. Review them`; btn.onclick = openPendingWebQuotes; const tools = mount.querySelectorAll('.quotes-tools'); (tools[1] || tools[0] || mount.firstChild).after(btn); }
+    return r;
+  };
+})();
+BACKUP_EXTRA_KEYS.push('barbies_web_quote_pending');
+PATCH_NOTES.unshift({ v: '8.5', title: 'Look up everything online', date: 'Dec 2026', groups: {
+  New: ['Step 2 now looks up everything it can for every book in one go: blurb, cover, page count, ISBN, year and genres, the series and book number, then moods, pace and age group from the new genres, quotes from Wikiquote and movies & TV.',
+    'Quotes found online wait for you to tick them (Quotes journal › “quotes found online”), so nothing gets added without you.',
+    'The report shows what was filled per field and per book, with Undo.'] } });
 </script>
