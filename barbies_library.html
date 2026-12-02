@@ -2168,6 +2168,15 @@
   .header { padding-top: calc(140px + env(safe-area-inset-top, 0px)); }
   .settings-modal-overlay, .trophies-modal-overlay, .global-info-card-overlay-sleeve, .loading-overlay { padding-top: max(20px, env(safe-area-inset-top, 0px)); }
   .modal { max-height: calc(88vh - env(safe-area-inset-top, 0px)); }
+  /* the ✕ on book cards sits above the card, not on top of the rating */
+  #globalInfoCardOverlaySleeve, #casinoTradingCardOverlay { padding-top: calc(62px + env(safe-area-inset-top, 0px)) !important; }
+  /* v8.4.3: a card never gets taller than the screen; extra content scrolls inside it and the buttons stay at the bottom */
+  #globalInfoCardOverlaySleeve .trading-card-chassis.tc, #casinoTradingCardOverlay .trading-card-chassis.tc {
+    max-height: calc((100vh - 62px - env(safe-area-inset-top, 0px) - 24px - env(safe-area-inset-bottom, 0px)) / var(--tz, 1));
+    max-height: calc((100dvh - 62px - env(safe-area-inset-top, 0px) - 24px - env(safe-area-inset-bottom, 0px)) / var(--tz, 1));
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  #globalInfoCardOverlaySleeve .card-front.tc > *, #casinoTradingCardOverlay .card-front.tc > * { flex-shrink: 0; }
+  #globalInfoCardOverlaySleeve .tc .tc-actions, #casinoTradingCardOverlay .tc .tc-actions { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: var(--well); border-top: 1px solid var(--border-iron); z-index: 3; }
 </style>
 </head>
 <body data-view="home">
@@ -2451,7 +2460,7 @@
   <div class="global-footer">
     <div>— Established MMXXIV —</div>
     <div>Barbie's <span>Private Library</span></div>
-    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.2</div>
+    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.3</div>
   </div>
 
 </div>
@@ -2988,7 +2997,7 @@
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "8.4.2";
+const SYSTEM_BUILD_VERSION = "8.4.3";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -10981,6 +10990,9 @@ PATCH_NOTES.unshift({ v: '8.4.1', title: 'Fixes', date: 'Dec 2026', groups: {
   Fixed: ['The Step 2 button no longer shows up at the bottom of Fill in from my data or its report. Step 2 now lives only in Settings › Library tools, right under Step 1.',
     'Moving a book back to To Read takes it off the calendar and clears its start and finish dates.'] } });
 
+(function textZoomVar() { const o = applyTextSize; applyTextSize = function (k) { const r = o.apply(this, arguments); document.documentElement.style.setProperty('--tz', document.documentElement.style.zoom || '1'); return r; }; document.documentElement.style.setProperty('--tz', document.documentElement.style.zoom || '1'); })();
 PATCH_NOTES.unshift({ v: '8.4.2', title: 'iPhone top edge', date: 'Dec 2026', groups: {
   Fixed: ['On iPhones the menu button, trophy button and the top of the page were hidden under the clock and camera. Everything now starts below them.'] } });
+PATCH_NOTES.unshift({ v: '8.4.3', title: 'Card close button', date: 'Dec 2026', groups: {
+  Fixed: ['The ✕ on book cards sat on top of the rating (and “back ↻” on the back). It now sits above the card.', 'Cards with lots of info no longer run off the bottom of the screen. The card scrolls inside itself and the Edit and Close buttons stay at the bottom.'] } });
 </script>
