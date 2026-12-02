@@ -2460,7 +2460,7 @@
   <div class="global-footer">
     <div>— Established MMXXIV —</div>
     <div>Barbie's <span>Private Library</span></div>
-    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.3</div>
+    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.4.4</div>
   </div>
 
 </div>
@@ -2997,7 +2997,7 @@
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "8.4.3";
+const SYSTEM_BUILD_VERSION = "8.4.4";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -10995,4 +10995,54 @@ PATCH_NOTES.unshift({ v: '8.4.2', title: 'iPhone top edge', date: 'Dec 2026', gr
   Fixed: ['On iPhones the menu button, trophy button and the top of the page were hidden under the clock and camera. Everything now starts below them.'] } });
 PATCH_NOTES.unshift({ v: '8.4.3', title: 'Card close button', date: 'Dec 2026', groups: {
   Fixed: ['The ✕ on book cards sat on top of the rating (and “back ↻” on the back). It now sits above the card.', 'Cards with lots of info no longer run off the bottom of the screen. The card scrolls inside itself and the Edit and Close buttons stay at the bottom.'] } });
+
+// ══════════════════════════ v8.4.4 ══════════════════════════════════════════
+// A new book (typed in, scanned or searched) gets everything the app can work out filled in straight away.
+function fillFromDataOne(b) {
+  const got = [];
+  if (!b.format) { b.format = bookFormat(b); got.push('type'); }
+  if (!b.audience) { const a = guessAudience(b); if (a) { b.audience = a.v; got.push('age group'); } }
+  if (b.spice == null) {
+    const g = String(b.genre || '');
+    if (bookFormat(b) === 'Non-Fiction' || /biograph|memoir|children|picture book|\bclean\b/i.test(g)) { b.spice = 0; got.push('spice'); }
+    else if (/erotica|\bsmut\b/i.test(g)) { b.spice = 4; got.push('spice'); }
+  }
+  if (!(b.moods || []).length) { const m = guessMoods(b); if (m.length) { b.moods = m; got.push('moods'); } }
+  if (!b.pace) { const p = guessPace(b); if (p) { b.pace = p; got.push('pace'); } }
+  if (!b.pairing) { const m = String(b.genre || '').match(/\b(M\/F\/M|F\/M\/F|M\/M|F\/F|M\/F)\b/i); if (m) { b.pairing = m[1].toUpperCase(); got.push('pairing'); } }
+  return got;
+}
+async function autoFillNewBook(b, isWish) {
+  const save = () => { if (isWish) saveProspects(); else persistBooks(); };
+  const refresh = () => { try { if (isWish) renderProspects(); else { renderBooks(); updateHomeView(); } } catch (e) {} };
+  const got = new Set(fillFromDataOne(b)); save(); refresh();
+  if (navigator.onLine && !(inPreviewNow() && !desktopFullAccess)) {
+    let online = [];
+    try { online = await fillBookInfo(b); } catch (e) {}
+    const names = { blurb: 'blurb', cover: 'cover', pages: 'page count', isbn: 'ISBN', year: 'year', genre: 'genre' };
+    online.forEach(f => got.add(names[f] || f));
+    fillFromDataOne(b).forEach(f => got.add(f)); // the genre and page count from online can fill moods and pace
+    save(); refresh();
+  }
+  if (got.size) showToast(`✨ Filled in ${got.size} detail${got.size === 1 ? '' : 's'} for “${stripQuotes(b.title)}”: ${[...got].slice(0, 4).join(', ')}${got.size > 4 ? '…' : ''}`, 'See it', () => openInfoCardOverlay(b.id, isWish), 6000);
+}
+(function autoFillAfterAdd() {
+  const orig = commitNewBook;
+  commitNewBook = function () {
+    const before = new Set([...books, ...prospects].map(x => x.id));
+    const r = orig.apply(this, arguments);
+    books.filter(x => !before.has(x.id)).forEach(x => autoFillNewBook(x, false));
+    prospects.filter(x => !before.has(x.id)).forEach(x => autoFillNewBook(x, true));
+    return r;
+  };
+  const om = moveProspectToLibrary;
+  moveProspectToLibrary = function () {
+    const before = new Set(books.map(x => x.id));
+    const r = om.apply(this, arguments);
+    books.filter(x => !before.has(x.id)).forEach(x => autoFillNewBook(x, false));
+    return r;
+  };
+})();
+PATCH_NOTES.unshift({ v: '8.4.4', title: 'New books fill themselves in', date: 'Dec 2026', groups: {
+  New: ['When you add a book (typed in, scanned or searched), the app fills in everything it can straight away: type, age group, moods, pace and pairing from its genres, then the blurb, cover, page count, ISBN and year from the internet. Spice is only filled when it’s clear (Clean for non-fiction), since there’s nowhere to look it up.'] } });
 </script>
