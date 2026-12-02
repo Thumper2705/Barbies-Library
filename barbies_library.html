@@ -2460,7 +2460,7 @@
   <div class="global-footer">
     <div>— Established MMXXIV —</div>
     <div>Barbie's <span>Private Library</span></div>
-    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.5</div>
+    <div style="opacity: 0.5; margin-top: 4px;" id="footerVersion">Version 8.6</div>
   </div>
 
 </div>
@@ -2621,6 +2621,8 @@
         <div class="stake-chip" id="stakeWeightMedium" onclick="setWheelWeightFilter('medium')">Medium (350-550p)</div>
         <div class="stake-chip" id="stakeWeightLong" onclick="setWheelWeightFilter('long')">Epic Tomes (&gt;550p)</div>
       </div>
+      <div class="stakes-title" style="margin-top:8px;">Series</div>
+      <div class="stakes-row-chips"><div class="stake-chip" id="stakeStarters" onclick="toggleWheelStarters()">📕 Standalones &amp; starters only</div></div>
       <div style="border-top: 1px dashed var(--border-iron); margin: 8px 0; padding-top: 6px;">
         <div class="stakes-title" style="font-size:9px;">Filter by Core Narrative Aesthetic</div>
         <div class="stakes-row-chips" id="casinoDynamicGenreChips"></div>
@@ -2997,7 +2999,7 @@
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "8.5";
+const SYSTEM_BUILD_VERSION = "8.6";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -11204,4 +11206,112 @@ PATCH_NOTES.unshift({ v: '8.5', title: 'Look up everything online', date: 'Dec 2
   New: ['Step 2 now looks up everything it can for every book in one go: blurb, cover, page count, ISBN, year and genres, the series and book number, then moods, pace and age group from the new genres, quotes from Wikiquote and movies & TV.',
     'Quotes found online wait for you to tick them (Quotes journal › “quotes found online”), so nothing gets added without you.',
     'The report shows what was filled per field and per book, with Undo.'] } });
+
+// ── 8.6: Tonight's pick shuffle + series starters ──
+// A book is "read" if it was finished before, or the same title is already Complete/Past read.
+function bookAlreadyRead(b) {
+  if ((b.readHistory || []).length || b.dateFinished) return true;
+  const k = dupeKey(b.title);
+  return books.some(o => o !== b && ['Complete', 'Old'].includes(statusKey(o.status)) && dupeKey(o.title) === k);
+}
+// OK to start: a standalone, book 1, or the next book after one you've finished.
+function seriesStartOk(b) {
+  const key = seriesKey(b.series); if (!key) return true;
+  const same = books.filter(o => o !== b && seriesKey(o.series) === key);
+  const isRead = o => ['Complete', 'Old'].includes(statusKey(o.status)) || (o.readHistory || []).length > 0;
+  const n = seriesNumber(b.series);
+  if (n === 999) {
+    // no number: go by publication year
+    const y = parseInt(b.publishedYear) || 0;
+    const earlier = same.filter(o => { const oy = parseInt(o.publishedYear) || 0; return y && oy && oy < y; });
+    return earlier.every(isRead);
+  }
+  if (n === 1) return true;
+  if (n < 1) return false; // prequels and 0.5 novellas
+  const prev = Math.ceil(n) - 1;
+  return same.some(o => seriesNumber(o.series) === prev && isRead(o));
+}
+function pickableTBR(b) { return statusKey(b.status) === 'TBR' && !bookAlreadyRead(b) && seriesStartOk(b); }
+
+const tonightRound = { sig: null, seen: new Set(), current: [], advance: true, note: '', poolSize: 0 };
+tonightPicks = function () {
+  const pool = books.filter(b => pickableTBR(b)).filter(b => {
+    const p = parseInt(b.pages) || 0;
+    if (tonight.len === 'short' && !(p && p < 300)) return false;
+    if (tonight.len === 'medium' && !(p >= 300 && p <= 500)) return false;
+    if (tonight.len === 'long' && !(p > 500)) return false;
+    if (tonight.mood && !(b.moods || []).includes(tonight.mood)) return false;
+    if (tonight.spice != null && (b.spice == null || b.spice > tonight.spice)) return false;
+    return true;
+  });
+  const r = tonightRound;
+  const sig = [tonight.len, tonight.mood, tonight.spice].join('|');
+  r.poolSize = pool.length;
+  const ids = new Set(pool.map(b => b.id));
+  r.current = r.current.filter(id => ids.has(id));
+  if (sig !== r.sig) { r.sig = sig; r.seen = new Set(); r.advance = true; }
+  if (!r.advance && r.current.length === Math.min(3, pool.length)) { r.note = ''; return r.current.map(id => books.find(b => b.id === id)).filter(Boolean); }
+  r.advance = false; r.note = '';
+  const readSeries = new Set(books.filter(b => ['Complete', 'Old'].includes(statusKey(b.status))).map(b => seriesKey(b.series)).filter(Boolean));
+  const rank = list => list.map(b => ({ b, s: (readSeries.has(seriesKey(b.series)) ? 1.5 : 0) + (b.grRating || 3.5) * 0.5 + Math.random() * 3 })).sort((a, c) => c.s - a.s).map(x => x.b);
+  let fresh = rank(pool.filter(b => !r.seen.has(b.id)));
+  let picks = fresh.slice(0, 3);
+  if (picks.length < Math.min(3, pool.length)) {
+    // every match has been shown: start a new round, never repeating what's on screen if we can help it
+    const onScreen = new Set(r.current);
+    r.seen = new Set(picks.map(b => b.id));
+    const refill = rank(pool.filter(b => !r.seen.has(b.id) && !onScreen.has(b.id)));
+    const backup = rank(pool.filter(b => !r.seen.has(b.id) && onScreen.has(b.id)));
+    picks = picks.concat(refill, backup).slice(0, 3);
+    if (pool.length > 3) r.note = "You've seen every match, so it's starting again.";
+  }
+  picks.forEach(b => r.seen.add(b.id));
+  r.current = picks.map(b => b.id);
+  return picks;
+};
+function tonightShuffle() { tonightRound.advance = true; renderTonightsPick(); }
+(function () {
+  const open0 = openTonightsPick;
+  openTonightsPick = function () { tonightRound.advance = true; open0(); };
+  const r0 = renderTonightsPick;
+  renderTonightsPick = function (open) {
+    r0(open);
+    const body = document.getElementById('appSheetBody'); if (!body) return;
+    const btn = [...body.querySelectorAll('button')].find(x => /Shuffle picks/.test(x.textContent));
+    if (btn) {
+      btn.setAttribute('onclick', 'tonightShuffle()');
+      if (tonightRound.poolSize <= 3) { btn.disabled = true; btn.textContent = tonightRound.poolSize === 1 ? 'Only 1 book fits, so nothing to shuffle' : `Only ${tonightRound.poolSize} books fit, so these are all of them`; }
+      if (tonightRound.note) { const p = document.createElement('p'); p.className = 'label-hint'; p.textContent = tonightRound.note; btn.parentNode.insertBefore(p, btn); }
+    }
+    const hint = body.querySelector('.label-hint');
+    if (hint && /Three books/.test(hint.textContent)) hint.textContent = "Three books from your To Read pile that fit tonight. Only standalones, book 1 of a series, or the next book after one you've finished.";
+  };
+})();
+
+// Wheel: standalones & starters chip
+let wheelStartersOnly = false;
+try { wheelStartersOnly = localStorage.getItem('barbies_wheel_starters') === '1'; } catch (e) {}
+(function () {
+  const g0 = getCasinoPoolBooks;
+  getCasinoPoolBooks = function () { return g0().filter(b => !bookAlreadyRead(b) && (!wheelStartersOnly || seriesStartOk(b))); };
+})();
+function toggleWheelStarters() {
+  wheelStartersOnly = !wheelStartersOnly;
+  try { localStorage.setItem('barbies_wheel_starters', wheelStartersOnly ? '1' : '0'); } catch (e) {}
+  const c = document.getElementById('stakeStarters'); if (c) c.classList.toggle('active', wheelStartersOnly);
+  configureRouletteDataPool();
+  if (typeof updateWheelFilterBadge === 'function') updateWheelFilterBadge();
+}
+(function () {
+  const c = document.getElementById('stakeStarters'); if (c) c.classList.toggle('active', wheelStartersOnly);
+  if (typeof updateWheelFilterBadge === 'function') updateWheelFilterBadge();
+  try { configureRouletteDataPool(); } catch (e) {}
+})();
+if (typeof BACKUP_EXTRA_KEYS !== 'undefined') BACKUP_EXTRA_KEYS.push('barbies_wheel_starters');
+
+PATCH_NOTES.unshift({ v: '8.6', title: 'Better picks', date: 'Dec 2026', groups: {
+  New: ['Wheel: new "Standalones & starters only" option under Narrow down the pool. It only spins standalones, book 1 of a series, or the next book after one you\'ve finished.'],
+  Improved: ['Tonight\'s pick: Shuffle now gives you 3 different books every time until you\'ve seen every match, then starts again.',
+    'Tonight\'s pick only suggests standalones, book 1 of a series, or the next book after one you\'ve finished.',
+    'Tonight\'s pick and the wheel never suggest a book you\'ve already read.'] } });
 </script>
