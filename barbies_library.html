@@ -6208,6 +6208,9 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r56-card{display:flex;flex-direction:column;gap:6px;min-width:0}.r56-card>.lw-wcard{flex:1}
 .r56-gem{flex:none;border:1px solid var(--gold,#c9a54a);background:transparent;color:var(--gold,#c9a54a);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;min-height:40px}
 .r58-nc{padding:8px 0;border-bottom:1px solid rgba(201,165,74,.2);font-size:14px;line-height:1.35;word-break:break-word}
+.wof-list{max-height:45vh;overflow:auto;margin:8px 0}.wof-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(201,165,74,.15)}.wof-row span{flex:1;min-width:0}.wof-row small{display:block;opacity:.7}.wof-out{flex:none;padding:6px 12px;min-height:36px}
+.r63-ask{border:1px solid rgba(201,165,74,.5);border-radius:14px;padding:12px;margin:8px 0}.r63-ask small{display:block;opacity:.75;margin:4px 0 8px}
+.r64-it{border-bottom:1px solid rgba(201,165,74,.18);padding:8px 0}.r64-top{display:flex;align-items:center;gap:8px}.r64-top input[type=checkbox]{width:22px;height:22px;flex:none}.r64-n{flex:1;min-width:0;font-weight:600}.r64-d{width:100%;margin-top:6px;font-size:14px}.r64-f{display:block;opacity:.7;margin-top:4px}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7171,7 +7174,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.58";
+const SYSTEM_BUILD_VERSION = "14.64";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -16655,9 +16658,10 @@ lookupOpenLibrary = async function (b) {
   const t = lookTitle(b), sur = authorSurname(b.author);
   const f = 'key,title,subtitle,author_name,isbn,number_of_pages_median,first_publish_year,subject,cover_i,edition_count';
   const urls = [`https://openlibrary.org/search.json?title=${enc(t.split(':')[0])}${sur ? `&author=${enc(sur)}` : ''}&limit=8&fields=${f}`, `https://openlibrary.org/search.json?q=${enc(`${t} ${sur}`.trim())}&limit=8&fields=${f}`];
+  const isbn = String(b.isbn || '').replace(/[^0-9Xx]/g, ''); if (isbn.length >= 10) urls.unshift(`https://openlibrary.org/search.json?isbn=${isbn}&limit=3&fields=${f}`);
   for (const url of urls) {
     const j = await lkJson(url); const docs = (j && j.docs) || [];
-    const hit = lkPick(docs, b, d => d.title + (d.subtitle ? ': ' + d.subtitle : ''), d => d.author_name).sort((x, y) => (y.edition_count || 0) - (x.edition_count || 0));
+    const hit = (url.includes('?isbn=') ? docs.slice() : lkPick(docs, b, d => d.title + (d.subtitle ? ': ' + d.subtitle : ''), d => d.author_name)).sort((x, y) => (y.edition_count || 0) - (x.edition_count || 0));
     if (!hit.length) continue;
     const doc = hit[0];
     const out = { pages: doc.number_of_pages_median || hit.find(d => d.number_of_pages_median)?.number_of_pages_median || null, year: doc.first_publish_year || null,
@@ -23993,7 +23997,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 [{"ref": "<the ref given>", "chars": [{"n": "name", "role": "Main|Love interest|Villain|Side|Found family", "d": "one or two sentences", "bf": true if they are the main romantic interest, "sp": "species or kind, e.g. human, fae, vampire", "traits": ["up to 4 short traits"], "looks": "short appearance", "trope": "their romance trope, e.g. morally grey, grumpy, golden retriever"}], "places": [{"n": "name", "d": "one sentence"}], "magic": [{"n": "name of the magic, power or system", "d": "one or two sentences"}]}]
 Give up to 8 characters, 5 places and 4 magic notes per book. Leave sp, traits, looks and trope out for characters who aren't love interests. Leave magic empty for books without magic.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${typeof fxCtx === 'function' ? fxCtx(b) : ''}`).join('\n')}`;
 }
 async function lbAiNotes(id) {
   const b = lbBook(id); if (!b) return;
@@ -24313,7 +24317,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 [{"ref": "<the ref given>", "chars": [{"n": "name", "role": "FMC|MMC|Main|Love interest|Villain|Side|Found family", "pov": true if they narrate chapters, "bf": true if they are a main romantic interest, "d": "two or three sentence description", "age": "", "looks": "appearance", "pers": "personality", "powers": "powers, magic or skills", "weak": "weaknesses or flaws", "arc": "what they want, spoiler-free", "rel": "key relationships", "squad": "their squad, court, crew or group name if any", "sp": "species or kind, e.g. human, fae, vampire", "traits": ["up to 4 short traits"], "trope": "romance trope for love interests, e.g. morally grey"}], "places": [{"n": "name", "d": "one sentence"}], "magic": [{"n": "magic, power or system name", "d": "one or two sentences"}]}]
 Include every point-of-view narrator, the female and male leads, love interests, the main villain, and the main side characters and squad members (up to 14 characters). Fill the full profile for leads, narrators and love interests; side characters only need n, role, d and squad. Up to 5 places and 4 magic notes. Leave magic empty for books without magic.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${typeof fxCtx === 'function' ? fxCtx(b) : ''}`).join('\n')}`;
 };
 // keep every profile field when adding from the AI
 (function () {
@@ -24724,7 +24728,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 "quotes": [{"text": "a short, well-known line from the book, word for word", "speaker": "who says it", "ctx": "the scene, spoiler-free", "tag": "${LB_QTAGS.join('|')}"}]}]
 Include every point-of-view narrator, the female and male leads, love interests, the main villain, and the main side characters and squad members (up to 14 characters). Fill EVERY field for leads, narrators, love interests and the villain; give side characters as many fields as you know. Up to 6 places and 5 magic notes, with every field filled where the book says it. Leave magic empty for books without magic. Up to 3 quotes, and only lines you are sure are word for word; leave quotes empty if unsure. Use "" for anything the book doesn't say.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${typeof fxCtx === 'function' ? fxCtx(b) : ''}`).join('\n')}`;
 };
 // merging AI answers fills every empty field, adds quotes it's sure of
 function lbMergeAll(b, r, quotes) {
@@ -27130,7 +27134,8 @@ ${fxRules(list)}
 - audioHours: the length of the unabridged audiobook in hours (for example 11.5), only for books marked audiobook.
 
 Books:
-${list.map((b, i) => `B${i + 1} | ${stripQuotes(b.title)} | ${authorFullName(b.author) || 'unknown author'}${b.series ? ' | ' + b.series : ''}${b.edition === 'Audiobook' ? ' | audiobook' : ''}`).join('\n')}`;
+Authors may be written short (surname and initial) and some names may be incomplete. Use the series and the other books listed by the same author to make sure you have the right book.
+${list.map((b, i) => `B${i + 1} | ${stripQuotes(b.title)} | ${authorFullName(b.author) || 'unknown author'}${fxCtx(b)}${b.edition === 'Audiobook' ? ' | audiobook' : ''}`).join('\n')}`;
 }
 // reads a reply: a JSON array, one object per line, or objects anywhere in the text
 function fxParse(t) {
@@ -27684,6 +27689,14 @@ lbFullPct = function (list) { const B = list || books; if (!B.length) return 100
 // Leaving a game cancels its pending animations
 (function () { const c0 = closeArcadeStage; closeArcadeStage = function () { window.__stageGen = (window.__stageGen || 0) + 1; return c0.apply(this, arguments); };
   const o0 = openArcadeStage; openArcadeStage = function (t) { let hlT = []; try { hlT = Object.values(HL_MODES).map(m => `${m.ico} ${m.name}`); } catch (e) {} if (!hlT.includes(String(t || ''))) window.__stageGen = (window.__stageGen || 0) + 1; return o0.apply(this, arguments); }; })();
+
+// extra clues so the AI finds the right book: series, ISBN, year and the other books by the same author
+function fxCtx(b) {
+  const out = []; if (b.series && !/^standalone$/i.test(b.series)) out.push('series: ' + b.series + (b.seriesNum ? ' #' + b.seriesNum : ''));
+  if (b.isbn) out.push('ISBN ' + b.isbn); if (b.publishedYear) out.push('published ' + b.publishedYear);
+  try { const k = authorKey(b.author); const also = books.concat(typeof prospects !== 'undefined' ? prospects : []).filter(x => x !== b && x.title && authorKey(x.author) === k).map(x => stripQuotes(x.title)); const u = [...new Set(also)].slice(0, 5); if (u.length) out.push('also by this author: ' + u.join('; ')); } catch (e) {}
+  return out.length ? ' | ' + out.join(' | ') : '';
+}
 // ══ 14.48 · release fixes ══
 
 // ── 1. Spoilers: only finished books count as read, and every link is checked against its own book ──
@@ -28040,7 +28053,7 @@ lwBuild = function (wk) {
     <div class="as-actions"><button class="cta-button" onclick="lbCopy()">📋 Copy prompt</button></div>
     <label class="lb-lab" for="lwBa">Paste the answer</label><textarea class="simple-text-input" rows="6" id="lwBa" placeholder="Paste the whole answer here"></textarea>
     <div class="as-actions"><button class="cta-button" onclick="lwBuildPasteGo('${escapeAttr(wk)}')">Add to the world</button></div>
-    ${canAi ? `<div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();lwBuildAi0('${escapeAttr(wk)}')">✨ Or ask the AI for me</button></div>` : ''}`);
+    ${canAi ? `<div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();lwBuildAiRev('${escapeAttr(wk)}')">✨ Or ask the AI for me</button></div>` : ''}`);
 };
 function lwBuildPasteGo(wk) {
   let out = lbJson((document.getElementById('lwBa') || {}).value || ''); if (Array.isArray(out)) out = out[0];
@@ -28066,6 +28079,7 @@ async function netCheck() {
   const key = (() => { try { return typeof qKey === 'function' ? qKey() : ''; } catch (e) { return ''; } })();
   const T = [
     ['Google Books', 'https://www.googleapis.com/books/v1/volumes?q=intitle:mockingjay&maxResults=1', j => (j.items || []).length],
+    ...(key ? [['Google Books (your key)', 'https://www.googleapis.com/books/v1/volumes?q=intitle:mockingjay&maxResults=1&key=' + encodeURIComponent(key), j => (j.items || []).length]] : []),
     ['Open Library', 'https://openlibrary.org/search.json?title=mockingjay&limit=1', j => (j.docs || []).length],
     ['Wikipedia', 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Mockingjay%20novel&format=json&origin=*', j => ((j.query || {}).search || []).length],
     ['Apple Books', 'https://itunes.apple.com/search?term=mockingjay&media=ebook&limit=1', j => j.resultCount || 0],
@@ -28085,10 +28099,116 @@ async function netCheck() {
   if (!key) out.insertAdjacentHTML('beforeend', '<div class="r58-nc">Gemini shows ✕ 400 or 403 with no key saved. That still means it was reached.</div>');
 }
 (function () {
-  const add = () => { const body = document.getElementById('appSheetBody'); if (body && !body.querySelector('.r58-ncb')) body.insertAdjacentHTML('beforeend', '<div class="as-actions"><button class="secondary-button r58-ncb" onclick="netCheck()">📶 Connection check</button></div>'); };
+  const add = () => { const body = document.getElementById('appSheetBody'); if (body && !body.querySelector('.r58-ncb')) body.insertAdjacentHTML('afterbegin', '<div class="as-actions"><button class="secondary-button r58-ncb" onclick="netCheck()">📶 Connection check</button></div>'); };
   const a0 = openAiSheet; openAiSheet = function () { const r = a0.apply(this, arguments); try { add(); } catch (e) {} return r; };
   const f0 = fxLibrarySheet; fxLibrarySheet = function () { const r = f0.apply(this, arguments); try { add(); } catch (e) {} return r; };
 })();
+// a Settings row for the check too, right under AI helper
+(function () { if (typeof ossRow !== 'function') return; const r0 = ossRow; ossRow = function (ic, label) { const h = r0.apply(this, arguments); return label === 'AI helper' ? h + r0('📶', 'Connection check', 'See which look-up sources your phone can reach', 'netCheck()') : h; }; })();
+// ── 14.60 · Google Books with your own key: the keyless daily allowance is shared and often used up ──
+let GB_KEY_OK = null; // null untried, true works, false refused
+(function () {
+  const j1 = lkJson;
+  lkJson = async function (url) {
+    const key = (() => { try { return typeof qKey === 'function' ? qKey() : ''; } catch (e) { return ''; } })();
+    if (key && GB_KEY_OK !== false && /googleapis\.com\/books\//.test(url) && !/[?&]key=/.test(url)) {
+      try { const r = await withTimeout(fetch(url + '&key=' + encodeURIComponent(key)), 12000);
+        if (r.ok) { GB_KEY_OK = true; try { googleBlockedUntil = 0; } catch (e) {} const d = await r.json(); return j1.call(this, 'data:application/json,' + encodeURIComponent(JSON.stringify(d))); }
+        if (r.status === 400 || r.status === 403) GB_KEY_OK = false; } catch (e) {}
+    }
+    return j1.apply(this, arguments);
+  };
+})();
+// ── 14.62 · Merge worlds: when one series got saved under two names (e.g. Villain and Villains) ──
+function lwMergeSheet(wk) {
+  const ws = (LW._worlds = lwData()); const w = ws.find(x => x.k === wk); if (!w) return;
+  const sim = x => { const a = w.n.toLowerCase(), b = x.n.toLowerCase(); return (a.includes(b) || b.includes(a) ? 100 : 0) + [...new Set(a.split(/\W+/))].filter(t => t.length > 2 && b.includes(t)).length * 10 + (authorKey(w.books[0].author) === authorKey(x.books[0].author) ? 50 : 0); };
+  const others = ws.filter(x => x.k !== wk).sort((x, y) => sim(y) - sim(x) || x.n.localeCompare(y.n));
+  if (!others.length) { showToast('There is no other world to merge with.'); return; }
+  openAppSheet('Merge worlds', `<p class="label-hint">Move every book and note from <b>${lbEsc(w.n)}</b> into another world. The books' series name changes to match, their numbers stay. Notes from both worlds are kept.</p>
+    <label class="lb-lab" for="lwMgTo">Merge into</label><select id="lwMgTo" class="simple-text-input">${others.map(x => `<option value="${escapeAttr(x.k)}">${lbEsc(x.n)} (${x.books.length} book${x.books.length > 1 ? 's' : ''})</option>`).join('')}</select>
+    <div class="as-actions"><button class="cta-button" onclick="lwMergeGo('${escapeAttr(wk)}', document.getElementById('lwMgTo').value)">🔗 Merge</button></div>`);
+}
+function lwMergeGo(fromK, toK) {
+  const ws = (LW._worlds = lwData()); const f = ws.find(x => x.k === fromK), t = ws.find(x => x.k === toK); if (!f || !t || fromK === toK) return;
+  let n = 0;
+  f.books.forEach(b => { try { const sp = splitSeries(b.series); const s = stripQuotes(b.series || '').trim();
+    if (sp && sp.name) { b.series = t.n + (s.startsWith(sp.name) ? s.slice(sp.name.length) : (lbSerNo(b) < 999 ? ' ' + lbSerNo(b) : '')); }
+    else b.series = t.n + (lbSerNo(b) < 999 ? ' ' + lbSerNo(b) : ''); n++; } catch (e) {} });
+  const S = lwStore(), A = S[fromK], B = (S[toK] = S[toK] || { e: {}, rels: [], pos: {}, stats: {} });
+  if (A) {
+    ['e', 'ai'].forEach(g => { if (!A[g]) return; B[g] = B[g] || {}; Object.keys(A[g]).forEach(k => { B[g][k] = Object.assign({}, A[g][k] || {}, B[g][k] || {}); }); });
+    ['rels', 'airels'].forEach(g => { if (A[g]) B[g] = (B[g] || []).concat(A[g]); });
+    ['pos', 'stats'].forEach(g => { if (A[g]) B[g] = Object.assign({}, A[g], B[g] || {}); });
+    if (A.built && !B.built) B.built = A.built; delete S[fromK];
+  }
+  lbSave(); lwSaveStore(); closeAppSheet(); LW.w = toK; LW._worlds = lwData();
+  if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen('worlds');
+  showToast(`Merged ${n} book${n === 1 ? '' : 's'} into ${t.n} ✓`, null, null, 5000);
+}
+(function () { const w0 = lwWorlds; lwWorlds = function () { let h = w0.apply(this, arguments); if (LW.w && h.includes('<div class="lw-acts">')) h = h.replace('<div class="lw-acts">', `<div class="lw-acts">${lwAct('🔗 Merge with another world', `lwMergeSheet('${escapeAttr(LW.w)}')`)}`); return h; }; })();
+// ── 14.63 · choose which world a book belongs to: add books to a world, move one out (anthologies), and an offer to add the rest ──
+const WOF_KEY = 'barbies_world_of'; try { BACKUP_EXTRA_KEYS.push(WOF_KEY); } catch (e) {}
+let WOF_C = null;
+function wofGet() { if (WOF_C) return WOF_C; try { WOF_C = JSON.parse(localStorage.getItem(WOF_KEY) || '{}') || {}; } catch (e) { WOF_C = {}; } return WOF_C; }
+function wofSet(m) { WOF_C = m; try { localStorage.setItem(WOF_KEY, JSON.stringify(m)); } catch (e) {} }
+(function () {
+  const k0 = lwKey, n0 = lwName;
+  lwKey = function (b) { const o = b && wofGet()[b.id]; return o && o.k ? o.k : k0(b); };
+  lwName = function (b) { const o = b && wofGet()[b.id]; return o && o.n ? o.n : n0(b); };
+  const m0 = lwMergeGo; lwMergeGo = function (fromK, toK) { const t = (lwData().find(x => x.k === toK) || {}).n; const M = wofGet(); Object.keys(M).forEach(id => { if (M[id].k === fromK) M[id] = { k: toK, n: t || M[id].n }; }); wofSet(M); return m0.apply(this, arguments); };
+})();
+function wofJoin(b, w) { const M = wofGet(); M[b.id] = { k: w.k, n: w.n }; wofSet(M); b.lore = b.lore || {}; lwW(w.k); }
+function wofCands(w) { const ids = new Set(w.books.map(b => String(b.id))); const S = lwStore(); const no = new Set(((S[w.k] || {}).noAsk || []).map(String));
+  const ser = w.books.map(b => lbSerOf(b)).filter(Boolean), au = new Set(w.books.map(b => authorKey(b.author)));
+  return books.filter(b => !ids.has(String(b.id)) && !no.has(String(b.id)) && ((lbSerOf(b) && ser.includes(lbSerOf(b))) || au.has(authorKey(b.author)))); }
+function lwAddBookSheet(wk) {
+  const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return; const ids = new Set(w.books.map(b => String(b.id))); const near = new Set(wofCands(w).map(b => String(b.id)));
+  const rest = books.filter(b => !ids.has(String(b.id))).sort((a, b) => (near.has(String(b.id)) - near.has(String(a.id))) || String(a.title).localeCompare(b.title));
+  openAppSheet('Books in this world', `<p class="label-hint">Tick books to add to <b>${lbEsc(w.n)}</b>. Books by the same author or in the same series are listed first.</p>
+    <input class="simple-text-input" placeholder="Search your books" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.wof-row').forEach(r=>r.hidden=q&&!r.dataset.q.includes(q))">
+    <div class="wof-list">${rest.map(b => `<label class="wof-row" data-q="${escapeAttr((b.title + ' ' + b.author).toLowerCase())}"><input type="checkbox" value="${b.id}"> <span>${lbEsc(b.title)} <small>${lbEsc(displayAuthor(b.author))}${near.has(String(b.id)) ? ' · same author or series' : ''}</small></span></label>`).join('')}</div>
+    <div class="as-actions"><button class="cta-button" onclick="lwAddBooksGo('${escapeAttr(wk)}')">➕ Add ticked books</button></div>
+    <div class="lb-lab">In this world now</div>${w.books.map(b => `<div class="wof-row"><span>${lbEsc(b.title)}</span>${w.books.length > 1 ? `<button class="secondary-button wof-out" onclick="lwMoveOut(${b.id},'${escapeAttr(wk)}')">Move out</button>` : ''}</div>`).join('')}`);
+}
+function lwAddBooksGo(wk, idsIn) {
+  const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return; const ids = idsIn || [...document.querySelectorAll('.wof-list input:checked')].map(x => x.value);
+  if (!ids.length) { showToast('Tick at least one book.'); return; } ids.forEach(id => { const b = lbBook(id); if (b) wofJoin(b, w); });
+  lbSave(); lwSaveStore(); closeAppSheet(); LW._worlds = lwData(); if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen('worlds'); showToast(`Added ${ids.length} book${ids.length === 1 ? '' : 's'} to ${w.n} ✓`);
+}
+function lwMoveOut(id, wk) {
+  const b = lbBook(id); if (!b) return; const M = wofGet(); M[b.id] = { k: 'b:' + b.id, n: b.title }; wofSet(M); const S = lwStore(); S[wk] = S[wk] || {}; S[wk].noAsk = [...new Set((S[wk].noAsk || []).concat(String(id)))];
+  lwSaveStore(); closeAppSheet(); LW._worlds = lwData(); if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen('worlds'); showToast(`${b.title} now has its own world ✓`);
+}
+function lwAskNo(wk) { const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; const S = lwStore(); S[wk] = S[wk] || {}; S[wk].noAsk = [...new Set((S[wk].noAsk || []).concat(wofCands(w).map(b => String(b.id))))]; lwSaveStore(); lwOpen('worlds'); }
+(function () { const w0 = lwWorlds; lwWorlds = function (worlds) { let h = w0.apply(this, arguments); if (!LW.w || !h.includes('<div class="lw-acts">')) return h; const w = (worlds || []).find(x => x.k === LW.w); if (!w) return h;
+  const c = wofCands(w); const ask = c.length ? `<div class="r63-ask"><b>${c.length} more book${c.length === 1 ? '' : 's'} by this author or in this series ${c.length === 1 ? 'is' : 'are'} in your library</b><small>${c.slice(0, 4).map(b => lbEsc(b.title)).join(', ')}${c.length > 4 ? '…' : ''}</small><div class="lw-acts"><button class="lw-act" onclick="lwAddBooksGo('${escapeAttr(w.k)}',[${c.map(b => `'${b.id}'`).join(',')}])">Add ${c.length === 1 ? 'it' : 'all'}</button><button class="lw-act" onclick="lwAddBookSheet('${escapeAttr(w.k)}')">Choose</button><button class="lw-act" onclick="lwAskNo('${escapeAttr(w.k)}')">No thanks</button></div></div>` : '';
+  return h.replace('<div class="lw-acts">', `${ask}<div class="lw-acts">${lwAct('➕ Add or move books', `lwAddBookSheet('${escapeAttr(w.k)}')`)}`); }; })();
+// ── 14.64 · Edit or expand this world: review every entry (tick, untick, edit) before anything is added ──
+function lwBuildReview(wk, out) {
+  if (Array.isArray(out)) out = out[0]; if (!out || typeof out !== 'object') { showToast('That answer didn\'t look right. Paste all of it.'); return; }
+  LW._rev = { wk, out }; const lab = Object.fromEntries(LW_KINDS.map(([k, l]) => [k, l])); let n = 0;
+  const html = LW_KINDS.map(([k]) => { const arr = Array.isArray(out[k]) ? out[k] : []; if (!arr.length) return '';
+    return `<div class="lb-lab">${lbEsc(lab[k] || k)} <small>(${arr.length})</small></div>` + arr.map((e, i) => { if (!e || !e.n) return ''; n++;
+      return `<div class="r64-it" data-k="${k}" data-i="${i}"><label class="r64-top"><input type="checkbox" checked> <input class="simple-text-input r64-n" value="${escapeAttr(String(e.n))}" aria-label="Name"></label><textarea class="simple-text-input r64-d" rows="2" aria-label="Description">${lbEsc(String(e.d || ''))}</textarea>${e.first ? `<small class="r64-f">First in: ${lbEsc(String(e.first))}</small>` : ''}</div>`; }).join(''); }).join('');
+  if (!n) { showToast('Nothing in that answer to add.'); return; }
+  openAppSheet('Check before adding', `<p class="label-hint">${n} entries found. Untick anything wrong and fix any names or descriptions. Nothing is added until you tap Add.</p>
+    <div class="lw-acts"><button class="lw-act" onclick="document.querySelectorAll('.r64-it input[type=checkbox]').forEach(x=>x.checked=true)">Tick all</button><button class="lw-act" onclick="document.querySelectorAll('.r64-it input[type=checkbox]').forEach(x=>x.checked=false)">Untick all</button></div>
+    ${html}<div class="as-actions"><button class="cta-button" onclick="lwBuildReviewGo()">✓ Add ticked entries</button></div>`, { tall: true });
+}
+function lwBuildReviewGo() {
+  const R = LW._rev; if (!R) return; const src = R.out, keep = {};
+  document.querySelectorAll('.r64-it').forEach(el => { if (!el.querySelector('input[type=checkbox]').checked) return; const k = el.dataset.k, e = Object.assign({}, src[k][+el.dataset.i]);
+    const nm = el.querySelector('.r64-n').value.trim(); if (!nm) return; e.n = nm; e.d = el.querySelector('.r64-d').value.trim(); (keep[k] = keep[k] || []).push(e); });
+  const tot = Object.values(keep).reduce((a, x) => a + x.length, 0); if (!tot) { showToast('Nothing ticked.'); return; }
+  const n = lwBuildApply(R.wk, keep); LW._rev = null; closeAppSheet(); if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen();
+  showToast(n ? `Added ${n} new entries ✓ ${tot - n ? (tot - n) + ' updated.' : ''}` : `Updated ${tot} entries ✓`, null, null, 5000);
+}
+lwBuildPasteGo = function (wk) { const out = lbJson((document.getElementById('lwBa') || {}).value || ''); closeAppSheet(); setTimeout(() => lwBuildReview(wk, out), 250); };
+async function lwBuildAiRev(wk) {
+  const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; showToast(`Asking about ${w.n}… this can take a minute or two.`, null, null, 6000);
+  try { lwBuildReview(wk, lbJson(await aiAskSearch(lwBuildPrompt(w)))); } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'The lookup failed. Try again.', null, null, 6000); }
+};
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28296,8 +28416,18 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
-PATCH_NOTES.unshift({ v: '14.58', title: 'Connection check', date: 'Dec 2026', groups: {
-  Improved: ["Settings › AI helper and Fill everything have a 📶 Connection check. It tries Google Books, Open Library, Wikipedia, Apple Books and Gemini one by one and shows exactly what each sent back, so a look-up that finds nothing can be traced."] } });
+PATCH_NOTES.unshift({ v: '14.64', title: 'Check before adding', date: 'Dec 2026', groups: {
+  Improved: ["Edit or expand this world: after you paste Gemini's answer (or ask the AI), a Check before adding list shows every entry. Untick anything wrong and fix names or descriptions. Nothing goes in until you tap Add ticked entries."] } });
+PATCH_NOTES.unshift({ v: '14.63', title: 'Choose a book\'s world', date: 'Dec 2026', groups: {
+  New: ["Each world page has ➕ Add or move books. Tick any book to add it to the world, or move a book out into its own world, for example an anthology in the series.", "When a world opens and you have more books by that author or in that series, it offers to add them: Add all, Choose, or No thanks. No thanks isn't asked again for those books."] } });
+PATCH_NOTES.unshift({ v: '14.62', title: 'Merge worlds', date: 'Dec 2026', groups: {
+  New: ["Each world page has a 🔗 Merge with another world button, for when one series got saved under two names (like Villain and Villains). The books move across with their numbers kept, and the notes from both worlds are kept."], Improved: ["Look-ups search Open Library by ISBN first when a book has one, as Google Books already did. Copy prompts and AI fills include the ISBN too."] } });
+PATCH_NOTES.unshift({ v: '14.61', title: 'Better clues for the AI', date: 'Dec 2026', groups: {
+  Improved: ["Copy prompts and AI fills now give more clues for each book: its series, ISBN and year when known, and up to 5 other books by the same author from your library. The AI is told that short author names can be incomplete, so books like By Command Alone are easier to find."] } });
+PATCH_NOTES.unshift({ v: '14.60', title: 'Google Books with your key', date: 'Dec 2026', groups: {
+  Fixed: ["Google Books' free allowance without a key is shared by everyone and often runs out for the day, which left look-ups empty. If you've saved a Google key in Settings › AI helper, look-ups now use it for Google Books too. Open Library, Apple Books and Wikipedia are still used as before.", "The Connection check shows a Google Books (your key) line, so you can see whether your key covers Google Books."] } });
+PATCH_NOTES.unshift({ v: '14.59', title: 'Connection check', date: 'Dec 2026', groups: {
+  Improved: ["Settings › AI helper and Fill everything have a 📶 Connection check. It tries Google Books, Open Library, Wikipedia, Apple Books and Gemini one by one and shows exactly what each sent back, so a look-up that finds nothing can be traced. It also has its own row in Settings, under AI helper."] } });
 PATCH_NOTES.unshift({ v: '14.57', title: 'Fill this deck any time', date: 'Dec 2026', groups: {
   Fixed: ["Every open lore card deck has a 📋 Fill this deck button, so the fill pop-up comes back after you close it. Use it to fill a deck or fix one that's already filled."] } });
 PATCH_NOTES.unshift({ v: '14.56', title: 'Edit or expand a world', date: 'Dec 2026', groups: {
