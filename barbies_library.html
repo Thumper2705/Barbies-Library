@@ -6207,6 +6207,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r56-row{display:flex;align-items:stretch;gap:8px}.r56-row>.lw-row{flex:1;min-width:0}
 .r56-card{display:flex;flex-direction:column;gap:6px;min-width:0}.r56-card>.lw-wcard{flex:1}
 .r56-gem{flex:none;border:1px solid var(--gold,#c9a54a);background:transparent;color:var(--gold,#c9a54a);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;min-height:40px}
+.r58-nc{padding:8px 0;border-bottom:1px solid rgba(201,165,74,.2);font-size:14px;line-height:1.35;word-break:break-word}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7170,7 +7171,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.57";
+const SYSTEM_BUILD_VERSION = "14.58";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -28060,6 +28061,34 @@ function lwBuildPasteGo(wk) {
   const a0 = lwDeckAsk; lwDeckAsk = function (id) { a0.apply(this, arguments); try { const b = lbBook(id); if (b && (lwBookEntries(b).length || lwStory(b).length)) { const t = document.querySelector('#appSheetTitle, .as-title'); const p = document.querySelector('#appSheetBody p'); if (t && /Fill this deck/.test(t.textContent)) t.textContent = 'Fill this deck'; if (p) p.textContent = `Add more to ${b.title}'s deck: characters, places, magic, a story timeline and quotes. Anything new is added; nothing you have is removed.`; } } catch (e) {} };
   const c0 = lwCards; lwCards = function () { const h = c0.apply(this, arguments); if (!LW.deck || !lbBook(LW.deck)) return h; return `<div class="lw-acts r56-fill"><button class="lw-act" onclick="lwDeckAsk(${Number(LW.deck)})">📋 Fill this deck</button></div>` + h; };
 })();
+// ── 14.58 · Connection check: tries every free source and the AI, and shows exactly what came back ──
+async function netCheck() {
+  const key = (() => { try { return typeof qKey === 'function' ? qKey() : ''; } catch (e) { return ''; } })();
+  const T = [
+    ['Google Books', 'https://www.googleapis.com/books/v1/volumes?q=intitle:mockingjay&maxResults=1', j => (j.items || []).length],
+    ['Open Library', 'https://openlibrary.org/search.json?title=mockingjay&limit=1', j => (j.docs || []).length],
+    ['Wikipedia', 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Mockingjay%20novel&format=json&origin=*', j => ((j.query || {}).search || []).length],
+    ['Apple Books', 'https://itunes.apple.com/search?term=mockingjay&media=ebook&limit=1', j => j.resultCount || 0],
+    ['Gemini (AI)', 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key || 'none'), j => (j.models || []).length]];
+  openAppSheet('Connection check', `<p class="label-hint">Checking each place the app looks things up. Screenshot this when it's done.</p><div id="ncOut"></div><p class="label-hint" id="ncInfo"></p>`);
+  const out = document.getElementById('ncOut');
+  document.getElementById('ncInfo').textContent = `Version ${typeof SYSTEM_BUILD_VERSION !== 'undefined' ? SYSTEM_BUILD_VERSION : '?'} · ${location.protocol}//${location.host || 'file'} · online: ${navigator.onLine ? 'yes' : 'no'} · helper: ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'on' : 'off'}`;
+  for (const [name, url, count] of T) {
+    const row = document.createElement('div'); row.className = 'r58-nc'; row.textContent = name + ': checking…'; out.appendChild(row);
+    const t0 = Date.now(); let ctl; try { ctl = new AbortController(); setTimeout(() => ctl.abort(), 15000); } catch (e) {}
+    try {
+      const r = await fetch(url, ctl ? { signal: ctl.signal } : {}); const txt = await r.text(); let j = {}; try { j = JSON.parse(txt); } catch (e) {}
+      const n = r.ok ? count(j) : 0; const msg = !r.ok ? ((j.error && (j.error.message || j.error.status)) || txt.slice(0, 120)) : '';
+      row.textContent = `${r.ok ? (n ? '✓' : '⚠️') : '✕'} ${name}: ${r.status}${r.ok ? (n ? ` · ${n} result${n > 1 ? 's' : ''}` : ' · reached, but no results') : ' · ' + msg} · ${((Date.now() - t0) / 1000).toFixed(1)}s`;
+    } catch (e) { row.textContent = `✕ ${name}: blocked · ${e && e.name === 'AbortError' ? 'no answer in 15s' : (e && (e.name + ': ' + e.message)) || 'unknown'}`; }
+  }
+  if (!key) out.insertAdjacentHTML('beforeend', '<div class="r58-nc">Gemini shows ✕ 400 or 403 with no key saved. That still means it was reached.</div>');
+}
+(function () {
+  const add = () => { const body = document.getElementById('appSheetBody'); if (body && !body.querySelector('.r58-ncb')) body.insertAdjacentHTML('beforeend', '<div class="as-actions"><button class="secondary-button r58-ncb" onclick="netCheck()">📶 Connection check</button></div>'); };
+  const a0 = openAiSheet; openAiSheet = function () { const r = a0.apply(this, arguments); try { add(); } catch (e) {} return r; };
+  const f0 = fxLibrarySheet; fxLibrarySheet = function () { const r = f0.apply(this, arguments); try { add(); } catch (e) {} return r; };
+})();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28267,6 +28296,8 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.58', title: 'Connection check', date: 'Dec 2026', groups: {
+  Improved: ["Settings › AI helper and Fill everything have a 📶 Connection check. It tries Google Books, Open Library, Wikipedia, Apple Books and Gemini one by one and shows exactly what each sent back, so a look-up that finds nothing can be traced."] } });
 PATCH_NOTES.unshift({ v: '14.57', title: 'Fill this deck any time', date: 'Dec 2026', groups: {
   Fixed: ["Every open lore card deck has a 📋 Fill this deck button, so the fill pop-up comes back after you close it. Use it to fill a deck or fix one that's already filled."] } });
 PATCH_NOTES.unshift({ v: '14.56', title: 'Edit or expand a world', date: 'Dec 2026', groups: {
