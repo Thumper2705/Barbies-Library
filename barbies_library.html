@@ -6204,6 +6204,9 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r48-fail button { flex: 1; min-height: 40px; border-radius: 12px; border: 0; font: inherit; font-weight: 600; background: #fff; color: #5a1420; }
 .r48-fail button + button { background: rgba(255,255,255,.16); color: #fff; }
 .r48-wnote { margin: 2px 0 8px; font-size: 13px; opacity: .8; }
+.r56-row{display:flex;align-items:stretch;gap:8px}.r56-row>.lw-row{flex:1;min-width:0}
+.r56-card{display:flex;flex-direction:column;gap:6px;min-width:0}.r56-card>.lw-wcard{flex:1}
+.r56-gem{flex:none;border:1px solid var(--gold,#c9a54a);background:transparent;color:var(--gold,#c9a54a);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;min-height:40px}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7167,7 +7170,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.55";
+const SYSTEM_BUILD_VERSION = "14.57";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -24981,8 +24984,8 @@ function lwFamily(worlds) {
   const w = ws.find(x => x.k === LW.fw) || ws.find(x => x.k === LW.mw) || ws[0]; LW.tw = w.k;
   const R = lwRels(w); const fam = R.filter(r => ['parent', 'spouse', 'sibling', 'relative'].includes(r.t)); const ppl = [...new Set(fam.flatMap(r => [r.a, r.b]))];
   const chips = `<div class="lb-chips">${ws.map(x => `<button class="lb-chip${x === w ? ' on' : ''}" onclick="LW.mw='${escapeAttr(x.k)}';LW.fw='';lwOpen()">${lbEsc(x.n)}</button>`).join('')}</div>`;
-  const tools = `<div class="lb-chips"><button class="lb-chip" onclick="lwRelAdd('${escapeAttr(w.k)}')">＋ Add a relationship</button><button class="lb-chip" onclick="lwBuild('${escapeAttr(w.k)}')">✨ Build this world</button></div>`;
-  if (!ppl.length) return chips + '<p class="lb-empty">No family links yet. Tap ✨ Build this world to look them up, or add them yourself.</p>' + tools + lwRelList(w, R);
+  const tools = `<div class="lb-chips"><button class="lb-chip" onclick="lwRelAdd('${escapeAttr(w.k)}')">＋ Add a relationship</button><button class="lb-chip" onclick="lwBuild('${escapeAttr(w.k)}')">✨ Edit or expand this world</button></div>`;
+  if (!ppl.length) return chips + '<p class="lb-empty">No family links yet. Tap ✨ Edit or expand this world to look them up, or add them yourself.</p>' + tools + lwRelList(w, R);
   // generations: parents above children, partners and siblings level
   const gen = new Map(); ppl.forEach(p => gen.set(p, null)); const q = [];
   ppl.forEach(p => { if (gen.get(p) != null) return; gen.set(p, 0); q.push(p);
@@ -25052,7 +25055,7 @@ async function lwBuild(wk) {
   catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'The lookup failed. Try again.', null, null, 5000); }
 }
 // a Build button on each world page
-(function () { const wd = lwWorlds; lwWorlds = function (worlds) { let h = wd(worlds); if (LW.w) { const w = worlds.find(x => x.k === LW.w); if (w) h = h.replace('<div class="lw-books">', `<div class="lb-chips"><button class="lb-chip on" onclick="lwBuild('${escapeAttr(w.k)}')">✨ Build this world</button><button class="lb-chip" onclick="LW.mw='${escapeAttr(w.k)}';LW.w='';LW.fw='';lwOpen('family')">Family tree</button><button class="lb-chip" onclick="LW.mw='${escapeAttr(w.k)}';LW.w='';LW.fw='';lwOpen('stars')">Star map</button></div>${lwW(w.k).built ? `<p class="lb-empty">Last built ${lbFlDate(lwW(w.k).built)}.</p>` : ''}<div class="lw-books">`); } return h; }; })();
+(function () { const wd = lwWorlds; lwWorlds = function (worlds) { let h = wd(worlds); if (LW.w) { const w = worlds.find(x => x.k === LW.w); if (w) h = h.replace('<div class="lw-books">', `<div class="lb-chips"><button class="lb-chip on" onclick="lwBuild('${escapeAttr(w.k)}')">✨ Edit or expand this world</button><button class="lb-chip" onclick="LW.mw='${escapeAttr(w.k)}';LW.w='';LW.fw='';lwOpen('family')">Family tree</button><button class="lb-chip" onclick="LW.mw='${escapeAttr(w.k)}';LW.w='';LW.fw='';lwOpen('stars')">Star map</button></div>${lwW(w.k).built ? `<p class="lb-empty">Last built ${lbFlDate(lwW(w.k).built)}.</p>` : ''}<div class="lw-books">`); } return h; }; })();
 // ── Compare and who would win ──
 const LW_STATS = [['str', 'Strength'], ['spd', 'Speed'], ['mag', 'Magic or power'], ['cmb', 'Combat'], ['smt', 'Smarts'], ['cun', 'Cunning'], ['end', 'Endurance'], ['hrt', 'Heart']];
 function lwPick(sel, k) { const ws = LW._worlds || []; const list = k === 'books' ? books.filter(b => b.lore && lbCount(b)).map(b => [String(b.id), b.title]) : k === 'worlds' ? ws.map(w => [w.k, w.n]) : ws.flatMap(w => (w[k] || []).map(o => [w.k + '|' + lbPerson(o.n), o.n + (ws.length > 1 ? ' · ' + w.n : '')])).sort((a, b) => a[1].localeCompare(b[1]));
@@ -25181,7 +25184,7 @@ lwWorlds = (function (old) { return function (worlds) {
   if (LW.w) { const w = worlds.find(x => x.k === LW.w);
     if (w) { h = h.replace(/<div class="lb-chips"><button class="lb-chip on" onclick="lwBuild[\s\S]*?<\/div>(<p class="lb-empty">Last built[^<]*<\/p>)?/, '');
       const wk = escapeAttr(w.k);
-      h = h.replace('<div class="lw-books">', `<div class="lw-acts">${lwAct('✨ Build this world', `lwBuild('${wk}')`)}</div>${lwW(w.k).built ? `<p class="lb-empty">Last built ${lbFlDate(lwW(w.k).built)}.</p>` : ''}
+      h = h.replace('<div class="lw-books">', `<div class="lw-acts">${lwAct('✨ Edit or expand this world', `lwBuild('${wk}')`)}</div>${lwW(w.k).built ? `<p class="lb-empty">Last built ${lbFlDate(lwW(w.k).built)}.</p>` : ''}
         <div class="lw-navs">${lwNav('cards', 'Lore cards', 'A card deck for each book', 'cards', { fw: w.k })}${lwNav('family', 'Family tree', 'Parents, partners and siblings', 'inf', { mw: w.k, fw: w.k })}${lwNav('stars', 'Star map', 'The world as a constellation', 'star', { mw: w.k, fw: w.k })}${lwNav('links', 'Links', 'Who is tied to who', 'orb', { mw: w.k, fw: w.k })}${lwNav('timeline', 'Timeline', 'Events in reading order', 'cal', { fw: w.k })}</div><div class="lb-lab">Books</div><div class="lw-books">`); } }
   return h; }; })(lwWorlds);
 lwChars = (function (old) { return function (worlds) { return old(worlds).replace(/<div class="lb-tags"><span>/g, '<div class="lb-tags lw-tapt"><span>').replace(/<span>([^<]+) <i>(\d+)<\/i><\/span>/g, (m, t, n) => `<span role="button" onclick="LW.q=${escapeAttr(JSON.stringify(t))};lwRender()">${t} <i>${n}</i></span>`); }; })(lwChars);
@@ -25222,20 +25225,20 @@ function lwCards(worlds) {
     const list = all.filter(o => !kf || o.kind === kf);
     return `<div class="lb-chips"><button class="lb-chip${!kf ? ' on' : ''}" onclick="LW.deckK='';lwRender()">All ${all.length}</button>${kinds.map(([k, l]) => `<button class="lb-chip${kf === k ? ' on' : ''}" onclick="LW.deckK='${k}';lwRender()">${l} ${all.filter(o => o.kind === k).length}</button>`).join('')}</div>
       <p class="lb-empty">Swipe through the deck. Tap a card for its full details.</p><div class="lw-deck">${list.map(lwCardHtml).join('') || '<p class="lb-empty">No cards for this book yet.</p>'}</div>
-      <div class="lw-acts">${lwAct('Edit this book\'s notes', `lbOpenNotes(${b.id})`)}${lwAct('✨ Build this world', `lwBuild('${escapeAttr(lwKey(b))}')`)}</div>`; }
+      <div class="lw-acts">${lwAct('Edit this book\'s notes', `lbOpenNotes(${b.id})`)}${lwAct('✨ Edit or expand this world', `lwBuild('${escapeAttr(lwKey(b))}')`)}</div>`; }
   const ws = worlds; return `<p class="lb-empty">Every book gets its own deck of lore cards. Tap a deck to open it.</p>${ws.map(w => `<div class="lb-lab">${lbEsc(w.n)}</div><div class="lw-stacks">${w.books.map(b => { const n = lwBookEntries(b).length; return n ? `<button class="lw-stack" onclick="lwGo('cards',{deck:'${b.id}',deckK:''})"><span class="lw-stk">${lbCover(b, 'lw-stkc')}<i></i><i></i></span><b>${lbEsc(b.title)}</b><small>${n} card${n > 1 ? 's' : ''}</small></button>` : ''; }).join('')}</div>`).join('')}`;
 }
 // books in a world open their deck
 lwBookRow = function (list) { return `<div class="lw-books">${list.map(b => `<button class="lw-bk" onclick="${document.getElementById('appSheetOverlay')?.classList.contains('show') ? 'closeAppSheet();' : ''}lwGo('cards',{deck:'${b.id}',deckK:''})" aria-label="${escapeAttr(b.title)}">${lbCover(b, 'lw-bcv')}<span>${lbEsc(b.title)}</span></button>`).join('')}</div>`; };
 // ── Timeline: events in reading order ──
 function lwTimeline(worlds) { const ws = worlds.filter(w => (w.events || []).length);
-  if (!ws.length) return '<p class="lb-empty">No events yet. ✨ Build this world finds the big moments, or add them in Codex.</p>' + lwAddBtn('events');
+  if (!ws.length) return '<p class="lb-empty">No events yet. ✨ Edit or expand this world finds the big moments, or add them in Codex.</p>' + lwAddBtn('events');
   return ws.map(w => { const ord = w.books.map(b => b.id); const ev = w.events.slice().sort((a, b) => { const fa = lwFirstBook(a), fb = lwFirstBook(b); return (fa ? ord.indexOf(fa.id) : 99) - (fb ? ord.indexOf(fb.id) : 99); });
     let last = null; return `<div class="lb-lab">${lbEsc(w.n)}</div><div class="lw-tline">${ev.map(o => { const fb = lwFirstBook(o); const hd = fb && fb !== last ? `<div class="lw-tbk">${lbEsc(fb.title)}</div>` : ''; last = fb || last; return hd + `<div class="lw-tev">${lwEntryCard(o)}${o.c.when ? `<small class="lw-when">${lbEsc(o.c.when)}</small>` : ''}</div>`; }).join('')}</div>`; }).join('') + lwAddBtn('events'); }
 // ── Family tree fits the screen, like the Links map; tap Full screen for room ──
 lwFamily = (function (old) { return function (worlds) { let h = old(worlds);
   h = h.replace(/<svg width="(\d+)" height="(\d+)" viewBox/, (m, w, hh) => `<svg class="lw-tree fit" data-w="${w}" data-h="${hh}" viewBox`).replace('<div class="lw-treebox">', `<div class="lw-treebox" id="lwTreeBox"><button class="lw-fsb" onclick="lwFull('lwTreeBox')">⤢ Full screen</button>`);
-  h = h.replace(/<button class="lb-chip" onclick="lwRelAdd\(([^)]*)\)">＋ Add a relationship<\/button><button class="lb-chip" onclick="lwBuild\(([^)]*)\)">✨ Build this world<\/button>/, (m, a, b) => `${lwAct('＋ Add a relationship', `lwRelAdd(${a})`)}${lwAct('✨ Build this world', `lwBuild(${b})`)}`).replace('<div class="lb-chips"><button class="lw-act"', '<div class="lw-acts"><button class="lw-act"');
+  h = h.replace(/<button class="lb-chip" onclick="lwRelAdd\(([^)]*)\)">＋ Add a relationship<\/button><button class="lb-chip" onclick="lwBuild\(([^)]*)\)">✨ Edit or expand this world<\/button>/, (m, a, b) => `${lwAct('＋ Add a relationship', `lwRelAdd(${a})`)}${lwAct('✨ Edit or expand this world', `lwBuild(${b})`)}`).replace('<div class="lb-chips"><button class="lw-act"', '<div class="lw-acts"><button class="lw-act"');
   return h; }; })(lwFamily);
 // full screen for the tree and the star map
 function lwFull(id) { const el = document.getElementById(id); if (!el) return; const on = !el.classList.contains('lw-full'); el.classList.toggle('lw-full', on); document.body.classList.toggle('lw-fullon', on);
@@ -25638,7 +25641,7 @@ lwCards = function (worlds) {
       <div class="lw-seg wrap"><button class="${!kf ? 'on' : ''}" onclick="LW.deckK='';lwRender()">All <i>${all.length}</i></button>${kinds.map(([k, l]) => `<button class="${kf === k ? 'on' : ''}" onclick="LW.deckK='${k}';lwRender()">${l} <i>${all.filter(o => o.kind === k).length}</i></button>`).join('')}</div>
       <div class="lw-vtog"><span>${view === 'swipe' ? 'Swipe through the deck.' : 'Every card, one under the other.'} Tap a card for its full details.</span><button onclick="LW.dv='${view === 'swipe' ? 'list' : 'swipe'}';lwRender()">${view === 'swipe' ? '☰ List' : '⇆ Swipe'}</button></div>
       <div class="lw-deck${view === 'list' ? ' list' : ''}">${!kf ? lwPack(b) : ''}${list.map((o, j) => lwCardHtml(o, j, list)).join('') || '<p class="lb-empty">No cards for this book yet.</p>'}</div>
-      <div class="lw-acts">${lwAct('🎯 Quiz me on this book', `lwQuizGo(${b.id})`)}${lwAct('📝 Notes for this book', `lbOpenNotes(${b.id})`)}${bfs ? lwAct('💘 Book BFs', "lbClosePage('lbLore');lbOpenBF()") : ''}${lwAct('✨ Build this world', `lwBuild('${escapeAttr(lwKey(b))}')`)}</div>`; }
+      <div class="lw-acts">${lwAct('🎯 Quiz me on this book', `lwQuizGo(${b.id})`)}${lwAct('📝 Notes for this book', `lbOpenNotes(${b.id})`)}${bfs ? lwAct('💘 Book BFs', "lbClosePage('lbLore');lbOpenBF()") : ''}${lwAct('✨ Edit or expand this world', `lwBuild('${escapeAttr(lwKey(b))}')`)}</div>`; }
   const ws = worlds.filter(w => w.books.some(b => lwBookEntries(b).length)); if (!ws.length) return lwEmpty();
   return `<p class="lb-empty">Every book gets its own deck of lore cards. Tap a deck to open it.</p>${ws.map(w => lwSecHead(w) + `<div class="lw-stacks">${w.books.filter(b => !LW.fb || String(b.id) === String(LW.fb)).map((b, i) => { const n = lwBookEntries(b).length; return n ? `<button class="lw-stack" onclick="lwGo('cards',{deck:'${b.id}',deckK:''})"><span class="lw-stk">${lbCover(b, 'lw-stkc')}<i></i><i></i></span><b>${lbEsc(b.title)}</b><small>${w.books.length > 1 ? `Book ${w.books.indexOf(b) + 1} · ` : ''}${n} card${n > 1 ? 's' : ''}</small></button>` : ''; }).join('')}</div>`).join('')}`;
 };
@@ -25656,10 +25659,10 @@ lwChars = function (worlds) {
     ${grouped ? ws2.map(w => lwSecHead(w) + `<div class="lw-list">${list.filter(o => o.w.k === w.k).map(o => lwCharRow(o, false)).join('')}</div>`).join('') : `<div class="lw-list">${list.map(o => lwCharRow(o, true)).join('') || '<p class="lb-empty">No characters match these filters.</p>'}</div>`}`;
 };
 lwPlaces = function (worlds) { const ws = worlds.map(w => ({ w, p: w.places.filter(o => lwMatch(o.n, o.d, w.n, ...Object.values(o.c))) })).filter(x => x.p.length);
-  if (!ws.length) return '<p class="lb-empty">No places yet. They come from each book\'s notes, where characters are from, or ✨ Build this world.</p>' + lwAddBtn('places');
+  if (!ws.length) return '<p class="lb-empty">No places yet. They come from each book\'s notes, where characters are from, or ✨ Edit or expand this world.</p>' + lwAddBtn('places');
   return ws.map(({ w, p }) => lwSecHead(w, `<i class="lw-cnt">${p.length}</i>`) + `<div class="lw-cards">${p.map(lwEntryCard).join('')}</div>`).join('') + lwAddBtn('places'); };
 lwMagic = function (worlds) { const all = worlds.flatMap(w => w.magic.concat(w.powers || [])).filter(o => lwMatch(o.n, o.d, o.w.n, ...Object.values(o.c)));
-  if (!all.length) return '<p class="lb-empty">No magic notes yet. They come from each book\'s notes or ✨ Build this world.</p>' + lwAddBtn('magic');
+  if (!all.length) return '<p class="lb-empty">No magic notes yet. They come from each book\'s notes or ✨ Edit or expand this world.</p>' + lwAddBtn('magic');
   if (LW.so === 'order' || LW.so === 'author' || LW.fw) return worlds.map(w => { const l = all.filter(o => o.w.k === w.k); return l.length ? lwSecHead(w, `<i class="lw-cnt">${l.length}</i>`) + (l.some(o => o.kind === 'magic') ? `<div class="lb-lab">Magic systems</div><div class="lw-cards">${l.filter(o => o.kind === 'magic').map(lwEntryCard).join('')}</div>` : '') + (l.some(o => o.kind === 'powers') ? `<div class="lb-lab">Powers</div><div class="lw-cards">${l.filter(o => o.kind === 'powers').map(lwEntryCard).join('')}</div>` : '') : ''; }).join('') + lwAddBtn('magic');
   const fam = {}; all.forEach(o => lwFamilies(o).forEach(f => (fam[f] = fam[f] || []).push(o))); const keys = Object.keys(fam).sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : fam[b].length - fam[a].length);
   return `<p class="lb-empty">Grouped by the kind of magic. Pick a series above to see one world at a time.</p>${keys.map(k => `<div class="lb-lab">${lbEsc(k)} <i class="lw-cnt">${fam[k].length}</i></div><div class="lw-cards">${fam[k].map(lwEntryCard).join('')}</div>`).join('')}${lwAddBtn('magic')}`; };
@@ -28010,6 +28013,53 @@ aiTest = async function () {
 };
 // a pasted reply that gives the author's full name teaches it to the library
 (function () { if (typeof fxParse !== 'function') return; const p0 = fxParse; fxParse = function () { const out = p0.apply(this, arguments); try { (out || []).forEach(o => { if (o && typeof o.author === 'string') auLearn(o.author); }); } catch (e) {} return out; }; })();
+// ── 14.56 · Edit or expand this world: copy and paste always offered, merges instead of replacing ──
+const lwBuildAi0 = lwBuild;
+const lwBuildPrompt0 = lwBuildPrompt;
+lwBuildPrompt = function (w) {
+  let p = lwBuildPrompt0(w); const W = lwW(w.k); const have = [];
+  LW_KINDS.forEach(([k]) => Object.values((W.ai || {})[k] || {}).forEach(e => { if (e && e.n) have.push(e.n); }));
+  if (have.length) p += `\nAlready saved (${have.length}): ${have.slice(0, 120).join(', ')}. Add anyone and anything missing, and for the saved ones fill any fields you know. Keep the same names.`;
+  return p;
+};
+const lwBuildApply0 = lwBuildApply;
+lwBuildApply = function (wk, out) {
+  const W = lwW(wk); const old = JSON.parse(JSON.stringify(W.ai || {}));
+  const n = lwBuildApply0(wk, out);
+  Object.keys(old).forEach(k => Object.keys(old[k] || {}).forEach(pk => { const o = old[k][pk], e = W.ai[k] && W.ai[k][pk]; if (!e) { W.ai[k] = W.ai[k] || {}; W.ai[k][pk] = o; return; }
+    if (!e.d && o.d) e.d = o.d; if (!e.book && o.book) e.book = o.book; ['role', 'pov', 'bf'].forEach(f => { if (e[f] == null && o[f] != null) e[f] = o[f]; });
+    e.c = e.c || {}; Object.keys(o.c || {}).forEach(f => { if (!e.c[f] || (Array.isArray(e.c[f]) && !e.c[f].length)) e.c[f] = o.c[f]; }); }));
+  if (W.airels) { const seen = new Set(); W.airels = W.airels.filter(r => { const key = [r.a, r.b, r.t].join('|').toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; }); }
+  lwSaveStore(); return n;
+};
+lwBuild = function (wk) {
+  const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; LB.prompt = lwBuildPrompt(w);
+  const canAi = typeof aiOn === 'function' && aiOn() && lbHasKey();
+  openAppSheet('Edit or expand this world', `<p class="label-hint">${lbEsc(w.n)} · ${w.books.length} book${w.books.length === 1 ? '' : 's'}. Copy the prompt into Gemini (or any AI chat), then paste its whole answer below. New entries are added and blank fields filled. Nothing you already have is removed.</p>
+    <div class="as-actions"><button class="cta-button" onclick="lbCopy()">📋 Copy prompt</button></div>
+    <label class="lb-lab" for="lwBa">Paste the answer</label><textarea class="simple-text-input" rows="6" id="lwBa" placeholder="Paste the whole answer here"></textarea>
+    <div class="as-actions"><button class="cta-button" onclick="lwBuildPasteGo('${escapeAttr(wk)}')">Add to the world</button></div>
+    ${canAi ? `<div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();lwBuildAi0('${escapeAttr(wk)}')">✨ Or ask the AI for me</button></div>` : ''}`);
+};
+function lwBuildPasteGo(wk) {
+  let out = lbJson((document.getElementById('lwBa') || {}).value || ''); if (Array.isArray(out)) out = out[0];
+  if (!out || typeof out !== 'object') { showToast('That answer didn\'t look right. Paste all of it.'); return; }
+  const n = lwBuildApply(wk, out); closeAppSheet(); if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen();
+  showToast(n ? `Added ${n} new entries ✓ Blank fields filled.` : 'Nothing new, blank fields filled where it knew them ✓', null, null, 5000);
+}
+// a Gemini copy-and-paste button beside every world in the Lore overview and on the Worlds page
+(function () {
+  const gem = k => `<button class="r56-gem" onclick="event.stopPropagation();lwBuild('${k}')" aria-label="Copy and paste with Gemini">📋 Gemini</button>`;
+  const addRows = h => h.replace(/(<button class="lw-row" onclick="lwGo\('worlds',\{w:'([^']*)'\}\)">[\s\S]*?<\/button>)/g, (m, b, k) => `<div class="r56-row">${b}${gem(k)}</div>`);
+  const addCards = h => h.replace(/(<button class="lw-wcard" onclick="lwOpen\('worlds','([^']*)'\)">[\s\S]*?<\/button>)/g, (m, b, k) => `<div class="r56-card">${b}${gem(k)}</div>`);
+  if (typeof lwHome === 'function') { const h0 = lwHome; lwHome = function () { return addCards(addRows(h0.apply(this, arguments))); }; }
+  if (typeof lwWorlds === 'function') { const w0 = lwWorlds; lwWorlds = function () { return addCards(addRows(w0.apply(this, arguments))); }; }
+})();
+// a "Fill this deck" button on every open lore deck brings the fill pop-up back any time
+(function () {
+  const a0 = lwDeckAsk; lwDeckAsk = function (id) { a0.apply(this, arguments); try { const b = lbBook(id); if (b && (lwBookEntries(b).length || lwStory(b).length)) { const t = document.querySelector('#appSheetTitle, .as-title'); const p = document.querySelector('#appSheetBody p'); if (t && /Fill this deck/.test(t.textContent)) t.textContent = 'Fill this deck'; if (p) p.textContent = `Add more to ${b.title}'s deck: characters, places, magic, a story timeline and quotes. Anything new is added; nothing you have is removed.`; } } catch (e) {} };
+  const c0 = lwCards; lwCards = function () { const h = c0.apply(this, arguments); if (!LW.deck || !lbBook(LW.deck)) return h; return `<div class="lw-acts r56-fill"><button class="lw-act" onclick="lwDeckAsk(${Number(LW.deck)})">📋 Fill this deck</button></div>` + h; };
+})();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28217,6 +28267,10 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.57', title: 'Fill this deck any time', date: 'Dec 2026', groups: {
+  Fixed: ["Every open lore card deck has a 📋 Fill this deck button, so the fill pop-up comes back after you close it. Use it to fill a deck or fix one that's already filled."] } });
+PATCH_NOTES.unshift({ v: '14.56', title: 'Edit or expand a world', date: 'Dec 2026', groups: {
+  Improved: ["Every world and every book's lore page has an \"Edit or expand this world\" button. It always gives you a copy prompt and a box to paste Gemini's answer back, even with a key saved.", "The prompt lists what's already saved, so the answer adds what's missing and fills blank fields. Nothing you already have is removed or replaced with blanks.", "Each world in the Lore overview and on the Worlds page has its own 📋 Gemini button that opens that copy and paste straight away."] } });
 PATCH_NOTES.unshift({ v: '14.55', title: 'Bigger copy batches', date: 'Dec 2026', groups: {
   Improved: ["The copy prompt can now do 15 or 20 books per batch as well as 3, 5 or 10. If the AI's reply stops halfway, pick a smaller batch."] } });
 PATCH_NOTES.unshift({ v: '14.54', title: 'Clearer AI limits', date: 'Dec 2026', groups: {
