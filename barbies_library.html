@@ -6211,6 +6211,8 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .wof-list{max-height:45vh;overflow:auto;margin:8px 0}.wof-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(201,165,74,.15)}.wof-row span{flex:1;min-width:0}.wof-row small{display:block;opacity:.7}.wof-out{flex:none;padding:6px 12px;min-height:36px}
 .r63-ask{border:1px solid rgba(201,165,74,.5);border-radius:14px;padding:12px;margin:8px 0}.r63-ask small{display:block;opacity:.75;margin:4px 0 8px}
 .r64-it{border-bottom:1px solid rgba(201,165,74,.18);padding:8px 0}.r64-top{display:flex;align-items:center;gap:8px}.r64-top input[type=checkbox]{width:22px;height:22px;flex:none}.r64-n{flex:1;min-width:0;font-weight:600}.r64-d{width:100%;margin-top:6px;font-size:14px}.r64-f{display:block;opacity:.7;margin-top:4px}
+.r66-pick{border:1px solid rgba(201,165,74,.45);border-radius:12px;padding:8px 10px 10px;margin-bottom:10px}
+.r68-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(201,165,74,.18);padding:12px 2px;color:inherit;min-height:56px}.r68-row b{display:block}.r68-row small{display:block;opacity:.72;font-size:13px}.r68-row span:nth-child(2){flex:1;min-width:0}.r68-ic{font-size:22px;width:32px;text-align:center}.r68-row i{font-style:normal;opacity:.6}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7174,7 +7176,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.65";
+const SYSTEM_BUILD_VERSION = "14.68";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -28262,6 +28264,79 @@ function lwMissingGo() {
 }
 (function () { const w0 = lwWorlds; lwWorlds = function () { let h = w0.apply(this, arguments); if (!LW.w || !h.includes('<div class="lw-acts">')) return h;
   return h.replace('<div class="lw-acts">', `<div class="lw-acts">${lwAct('📚 Find the rest of this series', `lwSeriesSheet('${escapeAttr(LW.w)}')`)}`); }; })();
+// ── 14.66 · Add buttons can also pick from what's already saved (characters, places, magic and every other kind) ──
+function lwSavedOf(kind, skipWk) {
+  const out = []; let ws = []; try { ws = LW._worlds = lwData(); } catch (e) {}
+  ws.forEach(w => { if (skipWk && w.k === skipWk && kind !== 'chars') return; const v = w[kind]; const arr = !v ? [] : Array.isArray(v) ? v : v.values ? [...v.values()] : [];
+    arr.forEach(o => { if (o && o.n) out.push({ o, w: w.n, wk: w.k }); }); });
+  const seen = new Set(); return out.filter(x => { const k = x.wk + '|' + String(x.o.n).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.w.localeCompare(b.w) || String(a.o.n).localeCompare(b.o.n));
+}
+function lwPickHtml(kind, pre) {
+  const L = lwSavedOf(kind); LW._pick = L; if (!L.length) return '';
+  const groups = {}; L.forEach((x, i) => { (groups[x.w] = groups[x.w] || []).push(`<option value="${i}">${lbEsc(String(x.o.n))}</option>`); });
+  return `<div class="r66-pick"><label class="lb-lab" for="r66Sel">Pick from saved (${L.length})</label><select id="r66Sel" class="simple-text-input" onchange="lwPickFill('${pre}', this.value)"><option value="">Type a new one below, or pick…</option>${Object.keys(groups).map(g => `<optgroup label="${escapeAttr(g)}">${groups[g].join('')}</optgroup>`).join('')}</select></div>`;
+}
+function lwPickFill(pre, i) {
+  const x = (LW._pick || [])[+i]; if (!x) return; const o = x.o, c = o.c || {}; const $ = id => document.getElementById(id);
+  const nm = $(pre === 'le' ? 'leN' : 'lwN'), d = $(pre === 'le' ? 'leD' : 'lwD'); if (nm) nm.value = o.n || ''; if (d) d.value = o.d || '';
+  Object.keys(c).forEach(f => { const el = $((pre === 'le' ? 'le_' : 'lwf_') + f); if (el && c[f] != null) el.value = Array.isArray(c[f]) ? c[f].join(', ') : String(c[f]); });
+  const role = o.role || (o.roles && [...o.roles][0]) || ''; if (role) document.querySelectorAll(`#appSheetBody ${pre === 'le' ? '.lb-chips' : '#lwRole'} .lb-chip`).forEach(b => b.classList.toggle('on', b.textContent === role));
+  const bf = $('leBf'); if (bf && o.bf) bf.checked = true; const pov = $('lePov'); if (pov && o.pov) pov.checked = true;
+  showToast(`Filled in from ${x.w}. Change anything, then Save.`);
+}
+(function () {
+  const b0 = lbEdit; lbEdit = function (id, k, i) { b0.apply(this, arguments); try { if (!(i > -1)) { const n = document.getElementById('leN'); const lab = n && n.previousElementSibling; if (lab) lab.insertAdjacentHTML('beforebegin', lwPickHtml(k, 'le')); } } catch (e) {} };
+  const w0 = lwEdit; lwEdit = function (wk, kind, pk) { w0.apply(this, arguments); try { if (!pk) { const n = document.getElementById('lwN'); const lab = n && n.previousElementSibling; if (lab) lab.insertAdjacentHTML('beforebegin', lwPickHtml(kind, 'lw')); } } catch (e) {} };
+})();
+// ── 14.67 · Share a world's notes with every book in it: write once per series, each book gets pre-filled, then edit any book freely ──
+const SH_KINDS = [['chars', 'Characters'], ['places', 'Places'], ['magic', 'Magic']];
+function lwShareData(wk) {
+  const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return null; const order = [...new Set(w.books.concat(books.filter(b => lwKey(b) === wk)))].sort((a, b) => lbSerNo(a) - lbSerNo(b)); const pos = b => order.findIndex(x => String(x.id) === String(b && b.id != null ? b.id : b));
+  const items = [];
+  SH_KINDS.forEach(([k]) => { const v = w[k]; const arr = !v ? [] : Array.isArray(v) ? v : v.values ? [...v.values()] : [];
+    arr.forEach(o => { if (!o || !o.n) return; let first = 1e9, src = null;
+      (o.refs || []).forEach(r => { const p = pos(r.b); if (p > -1 && p < first) { first = p; src = (r.b.lore[k] || [])[r.i]; } });
+      if (o.book) { const p = pos(o.book); if (p > -1 && p < first) first = p; }
+      if (first === 1e9) first = 0;
+      const rec = src ? JSON.parse(JSON.stringify(src)) : Object.assign({ n: o.n, d: o.d || '' }, o.role ? { role: o.role } : (o.roles && o.roles.size ? { role: [...o.roles][0] } : {}), o.c || {}, o.bf ? { bf: true } : {}, o.pov ? { pov: true } : {});
+      const has = new Set(order.filter(b => ((b.lore || {})[k] || []).some(c => lbPerson(c.n) === lbPerson(o.n))).map(b => String(b.id)));
+      items.push({ k, n: o.n, first, rec, has }); }); });
+  return { w, order, items };
+}
+function lwShareSheet(wk) {
+  const D = lwShareData(wk); if (!D) return; const { w, order, items } = D; LW._share = D;
+  if (order.length < 2) { showToast('Add more books to this world first.'); return; }
+  const todo = items.filter(it => order.some((b, p) => p >= it.first && !it.has.has(String(b.id))));
+  if (!todo.length) { showToast('Every book already has all of this world\'s notes ✓'); return; }
+  openAppSheet('Fill every book in this world', `<p class="label-hint">Copies characters, places and magic to the other books in <b>${lbEsc(w.n)}</b>. Each one only goes to the book it first shows up in and the books after it, so early books stay spoiler-free. Books that already have it are skipped. Afterwards you can remove or change anything in each book's notes.</p>
+    <div class="lb-lab">Books</div><div class="wof-list" style="max-height:28vh">${order.map((b, p) => `<label class="wof-row"><input type="checkbox" class="r67-b" value="${b.id}" checked> <span>${lbSerNo(b) < 999 ? '#' + lbSerNo(b) + ' ' : ''}${lbEsc(b.title)}</span></label>`).join('')}</div>
+    <div class="lb-lab">Notes to copy (${todo.length})</div><div class="wof-list">${SH_KINDS.map(([k, l]) => { const t = todo.filter(x => x.k === k); return t.length ? `<div class="lb-lab">${l}</div>` + t.map(it => `<label class="wof-row"><input type="checkbox" class="r67-i" value="${items.indexOf(it)}" checked> <span>${lbEsc(String(it.n))} <small>from ${lbEsc(order[it.first] ? order[it.first].title : 'book 1')} on</small></span></label>`).join('') : ''; }).join('')}</div>
+    <div class="as-actions"><button class="cta-button" onclick="lwShareGo()">✓ Copy to ticked books</button></div>`, { tall: true });
+}
+function lwShareGo() {
+  const D = LW._share; if (!D) return; const bIds = new Set([...document.querySelectorAll('.r67-b:checked')].map(x => x.value)); const its = [...document.querySelectorAll('.r67-i:checked')].map(x => D.items[+x.value]).filter(Boolean);
+  let n = 0, nb = new Set();
+  D.order.forEach((b, p) => { if (!bIds.has(String(b.id))) return; lbLore(b);
+    its.forEach(it => { if (p < it.first) return; const L = b.lore[it.k] = b.lore[it.k] || []; if (L.some(c => lbPerson(c.n) === lbPerson(it.n))) return; L.push(JSON.parse(JSON.stringify(it.rec))); n++; nb.add(b.id); }); });
+  lbSave(); LW._share = null; closeAppSheet(); LW._worlds = lwData(); if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen('worlds');
+  showToast(n ? `Copied ${n} notes into ${nb.size} book${nb.size === 1 ? '' : 's'} ✓ Edit any book's notes to change them.` : 'Nothing new to copy.', null, null, 6000);
+}
+(function () { const w0 = lwWorlds; lwWorlds = function () { let h = w0.apply(this, arguments); if (!LW.w || !h.includes('<div class="lw-acts">')) return h;
+  return h.replace('<div class="lw-acts">', `<div class="lw-acts">${lwAct('📋 Fill every book in this world', `lwShareSheet('${escapeAttr(LW.w)}')`)}`); }; })();
+// after books are added to a world, offer to fill them straight away
+(function () { const a0 = lwAddBooksGo; lwAddBooksGo = function (wk) { const r = a0.apply(this, arguments); setTimeout(() => { try { const D = lwShareData(wk); if (D && D.order.length > 1 && D.items.some(it => D.order.some((b, p) => p >= it.first && !it.has.has(String(b.id))))) lwShareSheet(wk); } catch (e) {} }, 700); return r; }; })();
+// ── 14.68 · tidy world page: one main button and one World tools sheet instead of a wall of buttons ──
+(function () { const w0 = lwWorlds; lwWorlds = function () { let h = w0.apply(this, arguments); if (!LW.w) return h; const k = escapeAttr(LW.w);
+  h = h.replace(/<button class="lw-act" onclick="(lwShareSheet|lwSeriesSheet|lwAddBookSheet|lwMergeSheet|lwBuild)\('[^']*'\)">(?:📋|📚|➕|🔗|✨)[^<]*<\/button>/gu, '');
+  const tools = `<div class="lw-acts r68-acts">${lwAct('✨ Edit or expand this world', `lwBuild('${k}')`)}${lwAct('🧰 World tools', `lwToolsSheet('${k}')`)}</div>`;
+  const i = h.indexOf('<div class="r63-ask">'); if (i > -1) { const j = h.indexOf('</div></div>', i); return j > -1 ? h.slice(0, j + 12) + tools + h.slice(j + 12) : h; }
+  return h.replace('<div class="lw-acts">', tools + '<div class="lw-acts">'); }; })();
+function lwToolsSheet(wk) { const w = (LW._worlds || lwData()).find(x => x.k === wk); const row = (ic, t, s, fn) => `<button class="r68-row" onclick="closeAppSheet();setTimeout(()=>${fn}('${escapeAttr(wk)}'),200)"><span class="r68-ic">${ic}</span><span><b>${t}</b><small>${s}</small></span><i>›</i></button>`;
+  openAppSheet('World tools', `<p class="label-hint">${lbEsc(w ? w.n : '')}</p>
+    ${row('📋', 'Fill every book', 'Copy characters, places and magic to the other books, spoiler-safe', 'lwShareSheet')}
+    ${row('📚', 'Find the rest of this series', 'Add books from your library, or find ones you don\'t have', 'lwSeriesSheet')}
+    ${row('➕', 'Add or move books', 'Pick any book, or move one out (anthologies)', 'lwAddBookSheet')}
+    ${row('🔗', 'Merge with another world', 'When one series got saved under two names', 'lwMergeSheet')}`); }
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28469,6 +28544,12 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.68', title: 'Tidier world page', date: 'Dec 2026', groups: {
+  Improved: ["A world page now has two buttons instead of a wall of them: ✨ Edit or expand this world, and 🧰 World tools. World tools holds Fill every book, Find the rest of this series, Add or move books and Merge, each with a line saying what it does."] } });
+PATCH_NOTES.unshift({ v: '14.67', title: 'Fill every book in a world', date: 'Dec 2026', groups: {
+  New: ["Each world page has 📋 Fill every book in this world. Write the characters, places and magic once, and they're copied into the other books in the series, every field included. Each one only goes to the book it first shows up in and the books after, so earlier books stay spoiler-free. You tick which books and notes, then change or remove anything in each book's notes afterwards.", "When you add books to a world, it offers to fill them straight away."] } });
+PATCH_NOTES.unshift({ v: '14.66', title: 'Pick from saved', date: 'Dec 2026', groups: {
+  Improved: ["Every Add character, Add place, Add magic and other Add button in Worlds & Lore now has a Pick from saved list at the top, grouped by world. Picking one fills in the name, description and profile, and you can change anything before you save. Typing a new one still works."] } });
 PATCH_NOTES.unshift({ v: '14.65', title: 'Find the rest of a series', date: 'Dec 2026', groups: {
   New: ["Each world page has 📚 Find the rest of this series. It reads the series field of your books and lists the others that belong, including linked series and eras like Mistborn Era 1 and 2. Same-series books come ticked, other books by the author come unticked (so anthologies stay out), and nothing moves until you tap Add.", "From there, 🔎 Find books I don't have yet copies a prompt for Gemini (or asks the AI) and lists every book in the series. Books you already have are marked, and you tick which new ones go on your Wishlist."] } });
 PATCH_NOTES.unshift({ v: '14.64', title: 'Check before adding', date: 'Dec 2026', groups: {
