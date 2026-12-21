@@ -7167,7 +7167,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.50";
+const SYSTEM_BUILD_VERSION = "14.55";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -14144,7 +14144,7 @@ function saveNoteQuoteSuggestions() {
   showToast(`${n} quote${n === 1 ? '' : 's'} saved 📜`);
 }
 // Wikiquote (free, allows apps to read it) and Goodreads (opens in the browser)
-function goodreadsQuotesUrl(b) { return `https://www.goodreads.com/quotes/search?q=${encodeURIComponent(`${stripQuotes(b.title)} ${displayAuthor(b.author)}`)}&commit=Search`; }
+function goodreadsQuotesUrl(b) { return `https://www.goodreads.com/quotes/search?q=${encodeURIComponent(`${stripQuotes(b.title)} ${authorFullName(b.author)}`)}&commit=Search`; }
 function parseWikiquote(wt) {
   const out = []; let skip = false;
   for (const line of String(wt).split('\n')) {
@@ -15934,7 +15934,7 @@ const Q_FROM = { prompt: 'Quiz pack', auto: 'Quick', mine: 'Mine', key: 'Helper'
 // Prompt for any chat app
 function quizPrompt(b, n = 40) {
   const series = b.series ? `, from the series ${stripQuotes(b.series)}` : '';
-  return `Write ${n} multiple-choice quiz questions about the book "${cleanTitle(b)}" by ${displayAuthor(b.author)}${series}.
+  return `Write ${n} multiple-choice quiz questions about the book "${cleanTitle(b)}" by ${authorFullName(b.author)}${series}.
 
 Make it like a school reading quiz: plot events, characters, places, who said or did what, and the ending. Mix easy and harder questions.
 Only use facts you are sure are in the book. Never make up details. If you don't know this book well, reply with only: UNKNOWN BOOK
@@ -15953,7 +15953,7 @@ Leave a blank line between questions.`;
 }
 function factCheckPrompt(b, q) {
   const L = 'ABCD';
-  return `Fact-check this quiz question about the book "${cleanTitle(b)}" by ${displayAuthor(b.author)}.
+  return `Fact-check this quiz question about the book "${cleanTitle(b)}" by ${authorFullName(b.author)}.
 
 Q: ${q.q}
 ${q.o.map((o, i) => `${L[i]}) ${o}`).join('\n')}
@@ -16768,7 +16768,7 @@ Reply with ONE code block and nothing else. One JSON object per line, like this:
 - genre: up to 3 genres, comma separated.
 
 Books:
-${part.map((x, i) => `B${i + 1} | ${stripQuotes(x.b.title)} | ${displayAuthor(x.b.author) || 'unknown author'} | need: ${x.need.join(', ')}`).join('\n')}`;
+${part.map((x, i) => `B${i + 1} | ${stripQuotes(x.b.title)} | ${authorFullName(x.b.author) || 'unknown author'} | need: ${x.need.join(', ')}`).join('\n')}`;
 }
 function pfParse(text) {
   const out = []; const s = String(text || '').replace(/```[a-z]*\n?/gi, '\n');
@@ -18845,7 +18845,7 @@ Reply with ONE code block and nothing else. One JSON object per line, like this:
 - genre: up to 3 genres, comma separated.
 
 Books:
-${part.map((x, i) => `B${i + 1} | ${stripQuotes(x.b.title)} | ${displayAuthor(x.b.author) || 'unknown author'} | need: ${x.need.join(', ')}`).join('\n')}`;
+${part.map((x, i) => `B${i + 1} | ${stripQuotes(x.b.title)} | ${authorFullName(x.b.author) || 'unknown author'} | need: ${x.need.join(', ')}`).join('\n')}`;
 }
 RUN_FIELD_NAMES.moods = 'Moods'; RUN_FIELD_NAMES.pace = 'Pace'; RUN_FIELD_NAMES.warnings = 'Content warnings';
 function applyPromptFill() {
@@ -23935,7 +23935,7 @@ function lbOpenNotes(id, tab) {
   const T = [['chars', 'Characters'], ['places', 'Places'], ['magic', 'Magic'], ['quotes', 'Quotes']];
   const n = k => k === 'quotes' ? (b.myQuotes || []).length : b.lore[k].length;
   lbShell('lbNotes', `<div class="lb-top"><button class="lb-back" onclick="lbClosePage('lbNotes')">‹ Back</button><div class="lb-tt">Notes</div><button class="lb-ai" onclick="lbAiNotes(${b.id})">✨ Fill</button></div>
-    <div class="lb-scroll"><div class="lb-head">${lbCover(b)}<div><div class="lb-bt">${lbEsc(b.title)}</div><div class="lb-ba">${lbEsc(b.author || '')}</div></div></div>
+    <div class="lb-scroll"><div class="lb-head">${lbCover(b)}<div><div class="lb-bt">${lbEsc(b.title)}</div><div class="lb-ba">${lbEsc(displayAuthor(b.author || ''))}</div></div></div>
     <div class="lb-simple"><div class="lb-lab">Quick notes</div><textarea id="lbQuick" rows="3" placeholder="Your thoughts, in a line or two" onchange="lbQuickSave(${b.id}, this.value)">${lbEsc(b.notes ? cleanNotesForCard(b, '') : '')}</textarea></div>
     <div class="lb-tabs">${T.map(([k, l]) => `<button class="lb-tab${LB.tab === k ? ' on' : ''}" onclick="lbOpenNotes(${b.id}, '${k}')">${l}${n(k) ? ` <i>${n(k)}</i>` : ''}</button>`).join('')}</div>
     <div id="lbList">${lbListHtml(b)}</div><div id="lbRev"></div></div>`);
@@ -23989,7 +23989,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 [{"ref": "<the ref given>", "chars": [{"n": "name", "role": "Main|Love interest|Villain|Side|Found family", "d": "one or two sentences", "bf": true if they are the main romantic interest, "sp": "species or kind, e.g. human, fae, vampire", "traits": ["up to 4 short traits"], "looks": "short appearance", "trope": "their romance trope, e.g. morally grey, grumpy, golden retriever"}], "places": [{"n": "name", "d": "one sentence"}], "magic": [{"n": "name of the magic, power or system", "d": "one or two sentences"}]}]
 Give up to 8 characters, 5 places and 4 magic notes per book. Leave sp, traits, looks and trope out for characters who aren't love interests. Leave magic empty for books without magic.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${b.author || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
 }
 async function lbAiNotes(id) {
   const b = lbBook(id); if (!b) return;
@@ -24091,7 +24091,7 @@ function lbRefreshBF() { if (document.getElementById('lbBF')?.classList.contains
 function lbBFOpen(id, i) {
   const b = lbBook(id); const c = b && b.lore && b.lore.chars[i]; if (!c) return;
   const h = n => Array.from({ length: 5 }, (_, k) => `<button class="lb-heart${k < (c.swoon || 0) ? ' on' : ''}" aria-label="${k + 1} hearts" onclick="lbSwoon(${id},${i},${k + 1})">♥</button>`).join('');
-  openAppSheet('💘 ' + c.n, `<div class="lb-bfd">${lbCover(b, 'lb-hcv')}<div><div class="lb-hb">${lbEsc(b.title)}</div><div class="lb-ba">${lbEsc(b.author || '')}</div>${b.myRating ? `<div class="lb-ba">Book: ${b.myRating}/10</div>` : ''}</div></div>
+  openAppSheet('💘 ' + c.n, `<div class="lb-bfd">${lbCover(b, 'lb-hcv')}<div><div class="lb-hb">${lbEsc(b.title)}</div><div class="lb-ba">${lbEsc(displayAuthor(b.author || ''))}</div>${b.myRating ? `<div class="lb-ba">Book: ${b.myRating}/10</div>` : ''}</div></div>
     <div class="lb-lab">Your swoon</div><div class="lb-hrow">${h()}</div>
     ${c.sp ? `<div class="lb-lab">Kind</div><p>${lbEsc(c.sp)}</p>` : ''}${c.trope ? `<div class="lb-lab">Trope</div><p>${lbEsc(c.trope)}</p>` : ''}
     ${c.looks ? `<div class="lb-lab">Looks</div><p>${lbEsc(c.looks)}</p>` : ''}${(c.traits || []).length ? `<div class="lb-lab">Traits</div><div class="lb-tags">${c.traits.map(t => `<span>${lbEsc(t)}</span>`).join('')}</div>` : ''}
@@ -24309,7 +24309,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 [{"ref": "<the ref given>", "chars": [{"n": "name", "role": "FMC|MMC|Main|Love interest|Villain|Side|Found family", "pov": true if they narrate chapters, "bf": true if they are a main romantic interest, "d": "two or three sentence description", "age": "", "looks": "appearance", "pers": "personality", "powers": "powers, magic or skills", "weak": "weaknesses or flaws", "arc": "what they want, spoiler-free", "rel": "key relationships", "squad": "their squad, court, crew or group name if any", "sp": "species or kind, e.g. human, fae, vampire", "traits": ["up to 4 short traits"], "trope": "romance trope for love interests, e.g. morally grey"}], "places": [{"n": "name", "d": "one sentence"}], "magic": [{"n": "magic, power or system name", "d": "one or two sentences"}]}]
 Include every point-of-view narrator, the female and male leads, love interests, the main villain, and the main side characters and squad members (up to 14 characters). Fill the full profile for leads, narrators and love interests; side characters only need n, role, d and squad. Up to 5 places and 4 magic notes. Leave magic empty for books without magic.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${b.author || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
 };
 // keep every profile field when adding from the AI
 (function () {
@@ -24720,7 +24720,7 @@ Return ONLY JSON, an array with one object per book in the same order:
 "quotes": [{"text": "a short, well-known line from the book, word for word", "speaker": "who says it", "ctx": "the scene, spoiler-free", "tag": "${LB_QTAGS.join('|')}"}]}]
 Include every point-of-view narrator, the female and male leads, love interests, the main villain, and the main side characters and squad members (up to 14 characters). Fill EVERY field for leads, narrators, love interests and the villain; give side characters as many fields as you know. Up to 6 places and 5 magic notes, with every field filled where the book says it. Leave magic empty for books without magic. Up to 3 quotes, and only lines you are sure are word for word; leave quotes empty if unsure. Use "" for anything the book doesn't say.
 Books:
-${list.map(b => `ref ${b.id}: "${b.title}" by ${b.author || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
+${list.map(b => `ref ${b.id}: "${b.title}" by ${authorFullName(b.author) || 'unknown'}${b.seriesName ? ` (${b.seriesName}${b.seriesNum ? ' #' + b.seriesNum : ''})` : ''}`).join('\n')}`;
 };
 // merging AI answers fills every empty field, adds quotes it's sure of
 function lbMergeAll(b, r, quotes) {
@@ -25027,7 +25027,7 @@ function lwBuildPrompt(w) {
   const kf = k => lwKF(k).filter(([f]) => f !== 'mine').map(([f, l]) => `"${f}": "${l.toLowerCase().replace(/"/g, '')}"`).join(', ');
   return `Build a detailed reader's codex for this book world. Search the web if you need to. Only include things you are sure are in these books. Keep spoilers out of every field except "secrets", "status" and "outcome".
 Books in reading order:
-${w.books.map((b, i) => `${i + 1}. "${b.title}" by ${b.author || 'unknown'}`).join('\n')}
+${w.books.map((b, i) => `${i + 1}. "${b.title}" by ${authorFullName(b.author) || 'unknown'}`).join('\n')}
 Return ONLY JSON in this shape. For every entry, "first" is the exact title of the book above where it first shows up.
 {"chars": [{"n": "full name", "role": "FMC|MMC|Main|Love interest|Villain|Side|Found family", "pov": true if they narrate, "bf": true if a main romantic interest, "d": "two or three sentences", ${kf('chars')}, "traits": ["up to 4"], "first": "book title", "links": [{"to": "other name", "type": "parent|child|spouse|sibling|relative|lover|mate|bonded|mentor|student|friend|ally|rival|enemy", "note": ""}]}],
 "groups": [{"n": "", "d": "", ${kf('groups')}, "first": ""}], "places": [{"n": "", "d": "", ${kf('places')}, "first": ""}], "magic": [{"n": "", "d": "", ${kf('magic')}, "first": ""}], "powers": [{"n": "", "d": "", ${kf('powers')}, "first": ""}],
@@ -25743,7 +25743,7 @@ lwPack = function (b) {
   const cast = k('chars').sort((a, c) => (['FMC', 'MMC', 'Main', 'Villain', 'Love interest'].indexOf(lwRole(a)) + 1 || 9) - (['FMC', 'MMC', 'Main', 'Villain', 'Love interest'].indexOf(lwRole(c)) + 1 || 9)), mag = k('magic').concat(k('powers')), pl = k('places'), gr = k('groups'), ev = k('events'), st = lwStory(b);
   const q = typeof bookQuotesFor === 'function' ? bookQuotesFor(b) : (b.myQuotes || []).map(x => ({ t: x.text }));
   const genre = String(b.genre || '').split(/[,/|]/).map(s => s.trim()).filter(Boolean); const moods = b.moods || [];
-  out.push(lwPackCard('Book', '#1f5a5a', b.title, 'globe', lbCover(b, 'lw-packcv'), `<p>${lbEsc(b.author || '')}</p><p>${w.books.length > 1 ? `${lbEsc(w.n)} · book ${i + 1} of ${w.books.length}` : 'Standalone'}</p><p><b>Status</b> ${lbEsc(b.status || '–')}</p>${b.myRating ? `<p><b>My rating</b> ${b.myRating}/10</p>` : ''}${b.pages ? `<p><b>Pages</b> ${b.pages}</p>` : ''}`, `typeof openInfoCardOverlay==='function'&&openInfoCardOverlay(${b.id})`, w.books.length));
+  out.push(lwPackCard('Book', '#1f5a5a', b.title, 'globe', lbCover(b, 'lw-packcv'), `<p>${lbEsc(displayAuthor(b.author || ''))}</p><p>${w.books.length > 1 ? `${lbEsc(w.n)} · book ${i + 1} of ${w.books.length}` : 'Standalone'}</p><p><b>Status</b> ${lbEsc(b.status || '–')}</p>${b.myRating ? `<p><b>My rating</b> ${b.myRating}/10</p>` : ''}${b.pages ? `<p><b>Pages</b> ${b.pages}</p>` : ''}`, `typeof openInfoCardOverlay==='function'&&openInfoCardOverlay(${b.id})`, w.books.length));
   out.push(lwPackCard('Vibe', '#6a2a4a', 'The vibe', 'heart', '', [genre.length ? `<p><b>Genre</b> ${lbEsc(genre.join(', '))}</p>` : '', moods.length ? `<p><b>Moods</b> ${lbEsc(moods.join(', '))}</p>` : '', b.pace ? `<p><b>Pace</b> ${lbEsc(b.pace)}</p>` : '', b.spice != null && b.spice !== '' ? `<p><b>Spice</b> ${LW_CHILLI[+b.spice] || lbEsc(b.spice)}</p>` : '', b.pairing ? `<p><b>Pairing</b> ${lbEsc(b.pairing)}</p>` : '', cast.filter(o => o.c.trope).length ? `<p><b>Tropes</b> ${lbEsc([...new Set(cast.map(o => o.c.trope).filter(Boolean))].slice(0, 3).join(', '))}</p>` : ''].join('') || empty('vibe details'), `typeof openInfoCardOverlay==='function'&&openInfoCardOverlay(${b.id})`, genre.length + moods.length));
   if (b.blurb || b.description) out.push(lwPackCard('About', '#3a3a5a', 'The story so far', 'text', '', `<p>${lbEsc(String(b.blurb || b.description).slice(0, 420))}${String(b.blurb || b.description).length > 420 ? '…' : ''}</p>`, `typeof openInfoCardOverlay==='function'&&openInfoCardOverlay(${b.id})`, 1));
   out.push(lwPackCard('Cast', '#7a2a3a', 'The cast', 'user', '', cast.length ? names(cast, 7) : empty('characters'), cast.length ? `lwGo('chars',{fw:'${wk}',fb:'${b.id}'})` : `lbOpenNotes(${b.id},'chars')`, cast.length));
@@ -27118,7 +27118,7 @@ function fxPrompt(list) {
   return `I keep a reading log. For each book below, fill in EVERY field: the book details AND the reader notes (characters, places, magic, story and quotes). Search the web if you need to. Use what is published about the book and what readers widely agree on (for example on Goodreads, StoryGraph and Romance.io). Only include things you are sure are in that exact book. If you are not sure about a field, leave it out. Don't guess. No major spoilers (deaths, twists, endings) anywhere except the story beats.
 
 Reply with ONE code block and nothing else: a JSON array with one object per book, in this shape:
-[{"ref": "B1", "pages": 390, "year": 2010, "isbn": "9780439023511", "genre": "Dystopian, Young Adult", "blurb": "Two or three sentences, no spoilers.", "spice": 0, "series": "The Hunger Games", "seriesNo": 3, "ageGroup": "YA", "moods": ["Tense", "Dark", "Adventurous"], "pace": "Fast", "warnings": ["Violence", "Death"], "pairing": "M/F", "audioHours": 11.5,
+[{"ref": "B1", "author": "the author's full name, e.g. Suzanne Collins", "pages": 390, "year": 2010, "isbn": "9780439023511", "genre": "Dystopian, Young Adult", "blurb": "Two or three sentences, no spoilers.", "spice": 0, "series": "The Hunger Games", "seriesNo": 3, "ageGroup": "YA", "moods": ["Tense", "Dark", "Adventurous"], "pace": "Fast", "warnings": ["Violence", "Death"], "pairing": "M/F", "audioHours": 11.5,
 ${fxLoreShape(list)}
 
 Book details:
@@ -27126,7 +27126,7 @@ ${fxRules(list)}
 - audioHours: the length of the unabridged audiobook in hours (for example 11.5), only for books marked audiobook.
 
 Books:
-${list.map((b, i) => `B${i + 1} | ${stripQuotes(b.title)} | ${displayAuthor(b.author) || 'unknown author'}${b.series ? ' | ' + b.series : ''}${b.edition === 'Audiobook' ? ' | audiobook' : ''}`).join('\n')}`;
+${list.map((b, i) => `B${i + 1} | ${stripQuotes(b.title)} | ${authorFullName(b.author) || 'unknown author'}${b.series ? ' | ' + b.series : ''}${b.edition === 'Audiobook' ? ' | audiobook' : ''}`).join('\n')}`;
 }
 // reads a reply: a JSON array, one object per line, or objects anywhere in the text
 function fxParse(t) {
@@ -27205,7 +27205,7 @@ function fxWikiClean(s) {
 async function fxWiki(b) {
   const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&';
   const title = stripQuotes(b.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ').trim(); const norm = s => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const sr = await (await withTimeout(fetch(api + 'action=query&list=search&srlimit=6&srsearch=' + encodeURIComponent(`${title} ${displayAuthor(b.author) || ''} novel`)), 15000)).json();
+  const sr = await (await withTimeout(fetch(api + 'action=query&list=search&srlimit=6&srsearch=' + encodeURIComponent(`${title} ${authorFullName(b.author) || ''} novel`)), 15000)).json();
   const hit = ((sr.query && sr.query.search) || []).find(h => norm(h.title) === norm(title)); if (!hit) return null;
   const p = await (await withTimeout(fetch(api + 'action=parse&prop=wikitext&redirects=1&page=' + encodeURIComponent(hit.title)), 15000)).json();
   const wt = p && p.parse && p.parse.wikitext && p.parse.wikitext['*']; if (!wt) return null;
@@ -27260,7 +27260,7 @@ function fxProg(t, sub) {
 function fxProgClose() { if (document.getElementById('fxProg')) try { closeAppSheet(); } catch (e) {} }
 async function fxGather(items, label) {
   const online = navigator.onLine && !(typeof inPreviewNow === 'function' && inPreviewNow() && !(typeof desktopFullAccess !== 'undefined' && desktopFullAccess));
-  if (!online) { FX.err = 'You need internet to look books up.'; return items; }
+  if (!online) { FX.err = navigator.onLine ? 'This preview isn\'t allowed to reach the book databases or Google\'s AI, so only what is already built in was used. In the app on your Home Screen the look-ups and the AI work. The copy prompt works here too.' : 'You need internet to look books up.'; return items; }
   for (const it of items) { if (FX.stop) break; fxProg(`Looking online: ${stripQuotes(it.b.title)}`, label);
     const st = faSnap(it.c); try { await fillBookInfo(it.c); } catch (e) {} fxDiff(it, st, 'online');
     if (!it.isP) { try { const w = await fxWiki(it.b); if (w) fxLoreAdd(it.r, w); } catch (e) {} } }
@@ -27268,8 +27268,12 @@ async function fxGather(items, label) {
   if (!FX.stop && need.length && lbHasKey() && !FX.quota && !FX.noAi) {
     for (let i = 0; i < need.length && !FX.stop; i += 3) { const part = need.slice(i, i + 3);
       fxProg(`Asking the AI about ${part.length === 1 ? stripQuotes(part[0].b.title) : part.length + ' books'}… this can take a minute`, label);
+      const t0 = Date.now(), nm = part.length === 1 ? stripQuotes(part[0].b.title) : part.length + ' books', tick = setInterval(() => { if (!FX.waiting) fxProg(`Asking the AI about ${nm}… ${Math.round((Date.now() - t0) / 1000)}s`, `${part.length === 1 ? `Book ${i + 1}` : `Books ${i + 1} to ${i + part.length}`} of ${need.length}. Usually 10 to 40 seconds. Keep the app open.`); }, 1000);
+      let stop = false;
       try { const txt = await aiAskSearch(fxPrompt(part.map(x => x.c))); fxTake(part, txt, 'AI'); part.forEach(fxTried); }
-      catch (e) { const m = String(e && e.message); if (m === 'busy' || m === 'quota') FX.quota = true; else if (m !== 'nokey') FX.err = geminiErrText(e); break; } }
+      catch (e) { const m = String(e && e.message); if (m === 'busy' || m === 'quota' || m === 'day') FX.quota = true; else if (m !== 'nokey') FX.err = geminiErrText(e); stop = true; }
+      finally { clearInterval(tick); }
+      if (stop) break; }
   }
   return items;
 }
@@ -27378,15 +27382,19 @@ function fxRevDone(act, el) {
 }
 
 // ── copy prompt: every field, 3 books at a time ──
+function fxCopyN() { try { return [3, 5, 10, 15, 20].includes(+localStorage.getItem('barbies_copy_n')) ? +localStorage.getItem('barbies_copy_n') : 10; } catch (e) { return 10; } }
+function fxSetCopyN(v) { try { localStorage.setItem('barbies_copy_n', String(v)); } catch (e) {} }
 function fxCopySheet(list, note) {
-  list = (list || []).filter(Boolean).slice(0, 3); if (!list.length) { showToast('Every book there is as full as it can get ✓'); return; }
+  const N = fxCopyN(); list = (list || []).filter(Boolean).slice(0, N); if (!list.length) { showToast('Every book there is as full as it can get ✓'); return; }
   FX.copy = list.map(b => b.id); FX.prompt = fxPrompt(list); const more = (FX.pool || []).filter(id => !FX.copy.includes(id)).length;
   openAppSheet('📋 Copy prompt', `<div class="fx-cp"><p class="label-hint">${note ? lbEsc(note) + ' ' : ''}Copy this into the Gemini or ChatGPT app (or any AI chat), then paste its whole reply below. It asks for every field: details, spice, characters, world, magic, places, story and quotes. You check it all before anything is saved.</p>
+    <label class="fx-sel" style="margin:4px 0 8px">Books per batch<select aria-label="Books per batch" onchange="fxSetCopyN(this.value);fxCopyPool()">${[3, 5, 10, 15, 20].map(n => `<option value="${n}"${n === N ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <p class="label-hint">If the AI's reply stops halfway, pick fewer books per batch.</p>
     <p class="fx-for">${list.map(b => lbEsc(stripQuotes(b.title))).join(' · ')}</p>
     <div class="as-actions"><button class="cta-button" onclick="fxCopyBtn(this)">Copy the prompt</button></div>
     <textarea id="fxPromptBox" class="simple-text-input" rows="3" readonly hidden></textarea>
     <textarea id="fxPaste" class="simple-text-input" rows="6" placeholder="Paste the whole reply here"></textarea>
-    <div class="as-actions"><button class="secondary-button" onclick="fxPasteGo()">Check the reply</button>${more ? `<button class="secondary-button" onclick="fxCopyPool(1)">Skip to the next 3 (${more} left)</button>` : ''}</div></div>`);
+    <div class="as-actions"><button class="secondary-button" onclick="fxPasteGo()">Check the reply</button>${more ? `<button class="secondary-button" onclick="fxCopyPool(1)">Skip to the next ${N} (${more} left)</button>` : ''}</div></div>`);
 }
 function fxCopyBtn(btn) { copyText(FX.prompt, document.getElementById('fxPromptBox')); btn.textContent = '✓ Copied'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Copy the prompt'; }, 2500); }
 function fxCopyPool(skip) {
@@ -27411,16 +27419,16 @@ async function fxPasteGo() {
   if (done && FX.pool.length) setTimeout(() => fxCopyPool(), 300);
 }
 function fxPool(scope, part) { return (scope === 'list' ? [] : lbScopeBooks(scope || 'all')).filter(b => fxBookGaps(b, part).length); }
-function fxCopyLib(scope) { const p = fxPool(scope); FX.pool = p.map(b => b.id); fxCopySheet(p, `${p.length} book${p.length === 1 ? ' has' : 's have'} gaps. 3 at a time keeps the reply from being cut off.`); }
+function fxCopyLib(scope) { const p = fxPool(scope); FX.pool = p.map(b => b.id); fxCopySheet(p, `${p.length} book${p.length === 1 ? ' has' : 's have'} gaps. Smaller batches keep the reply from being cut off.`); }
 
 // ── Fill everything (Library tools, Step 4, the Lore ✨ Fill button) ──
 function fxLibrarySheet(scope) {
   if (FX.run) { showToast('A fill is already running.'); return; }
   const p = fxPool(scope || 'all'); if (!p.length) { openAppSheet('✨ Fill everything', '<p class="lb-empty">Every book there is as full as it can get ✓</p>'); return; }
   const nm = { all: 'in your library', read: "you've read", romance: 'in romance' }[scope || 'all'] || '';
-  openAppSheet('✨ Fill everything', `<p class="label-hint">${p.length} book${p.length === 1 ? '' : 's'} ${nm} ${p.length === 1 ? 'has' : 'have'} gaps. It looks in free book databases and Wikipedia first, then asks the free AI for the rest (spice, characters, world, magic, places, story and quotes), 3 books at a time. You check every book before anything is saved.</p>
-    <label class="fa-tick"><input type="checkbox" ${faUseAi() ? 'checked' : ''} onchange="try{localStorage.setItem('barbies_fill_ai',this.checked?'1':'0')}catch(e){}"><span><b>Also use the AI</b><small>Off: only the quick free look-up runs (blurbs, covers, pages, ISBN, year, Wikipedia). Spice, characters, story and the rest need the AI.</small></span></label>
-    ${lbHasKey() ? '' : '<p class="fx-q">No AI key yet, so it fills what the free sources have, then gives you a copy prompt for the rest. Add a key in Settings › AI helper.</p>'}
+  openAppSheet('✨ Fill everything', `<p class="label-hint">${p.length} book${p.length === 1 ? '' : 's'} ${nm} ${p.length === 1 ? 'has' : 'have'} gaps. It looks in free book databases and Wikipedia first, then asks the free AI for the rest (spice, characters, world, magic, places, story and quotes), one book at a time. You check every book before anything is saved.</p>
+    ${!aiOn() ? '<p class="label-hint">The AI is turned off in Settings › AI helper, so this uses the free sources only.</p>' : ''}<label class="fa-tick"${aiOn() ? '' : ' style="display:none"'}><input type="checkbox" ${faUseAi() ? 'checked' : ''} onchange="try{localStorage.setItem('barbies_fill_ai',this.checked?'1':'0')}catch(e){}"><span><b>Also use the AI</b><small>Off: only the quick free look-up runs (blurbs, covers, pages, ISBN, year, Wikipedia). Spice, characters, story and the rest need the AI.</small></span></label>
+    ${lbHasKey() || !aiOn() ? '' : '<p class="fx-q">No AI key yet, so it fills what the free sources have, then gives you a copy prompt for the rest. Add a key in Settings › AI helper.</p>'}
     <div class="as-actions" style="flex-direction:column"><button class="cta-button" onclick="closeAppSheet();FX.noAi=!faUseAi();setTimeout(()=>Promise.resolve(fxRun(fxPool('${scope || 'all'}'))).finally(()=>{FX.noAi=false}),200)">Start</button><button class="secondary-button" onclick="fxCopyLib('${scope || 'all'}')">📋 Use a copy prompt instead</button></div>`);
 }
 lbFillMany = function (scope) { fxLibrarySheet(scope); };
@@ -27817,6 +27825,7 @@ function fxGemWhy(status, msg) {
   if (status === 429) {
     if (/limit:\s*0\b/i.test(m)) return 'nofree';
     if (/per ?day|daily|PerDay/i.test(m)) return 'day';
+    if (/PerMinute|per ?minute/i.test(m)) return 'minute';
     return 'minute';
   }
   if (status === 400 || status === 403) return /key|permission|denied/i.test(m) ? 'badkey' : 'HTTP ' + status;
@@ -27826,12 +27835,12 @@ aiAskSearch = async function (prompt) {
   if (!aiGemKey()) throw new Error('nokey');
   FX.why = ''; FX.raw = '';
   const call = async (model, search) => {
-    const body = JSON.stringify(Object.assign({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }, search ? { tools: [{ google_search: {} }] } : {}));
-    let r; try { r = await withTimeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=` + enc(aiGemKey()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), 60000); }
-    catch (e) { const er = new Error(String(e && e.message) === 'timeout' ? 'timeout' : 'net'); throw er; }
+    const body = JSON.stringify(Object.assign({ contents: [{ parts: [{ text: prompt }] }], generationConfig: Object.assign({ temperature: 0.3 }, /2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }, search ? { tools: [{ google_search: {} }] } : {}));
+    let r; try { r = await withTimeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=` + enc(aiGemKey()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), 120000); }
+    catch (e) { const er = new Error(String(e && e.message) === 'timeout' ? 'timeout' : 'net'); FX.raw = String(e && e.message || ''); throw er; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const msg = String(j && j.error && j.error.message || ''); const why = fxGemWhy(r.status, msg);
+      const det = JSON.stringify((j && j.error && j.error.details) || []); const msg = String(j && j.error && j.error.message || ''); const why = fxGemWhy(r.status, msg + ' ' + det);
       const e = new Error(why); e.raw = msg.slice(0, 300);
       const rd = ((j && j.error && j.error.details) || []).find(d => d && d.retryDelay); if (rd) e.wait = Math.min(40, parseInt(rd.retryDelay) || 0);
       throw e;
@@ -27839,20 +27848,22 @@ aiAskSearch = async function (prompt) {
     const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n'); if (!t) throw new Error('empty'); return t;
   };
   // models that are on Google's free tier, best first; then the same without web search
-  const plan = [['gemini-2.5-flash', true], ['gemini-flash-latest', true], ['gemini-2.5-flash-lite', true], ['gemini-2.5-flash', false], ['gemini-2.5-flash-lite', false]];
-  const skip = new Set(); let last = null, waited = false;
+  const plan = [['gemini-2.5-flash-lite', true], ['gemini-2.5-flash', true], ['gemini-flash-latest', true], ['gemini-2.5-flash-lite', false], ['gemini-2.5-flash', false]];
+  const skip = new Set(); let last = null, waited = false, tout = 0;
   for (let i = 0; i < plan.length; i++) {
-    const [model, search] = plan[i]; if (FX.stop) break; if (skip.has(model + search)) continue;
+    const [model, search] = plan[i]; if (FX.stop) break; if (skip.has(model + search) || skip.has(model)) continue;
     try { return await call(model, search); }
     catch (e) {
-      last = e; FX.raw = e.raw || FX.raw; const m = String(e.message);
+      const rank = x => ({ day: 6, nofree: 5, minute: 4, badkey: 7, net: 3, timeout: 2 })[String(x && x.message)] || 1;
+      if (!last || rank(e) >= rank(last)) { last = e; FX.raw = e.raw || FX.raw; } const m = String(e.message);
       if (m === 'badkey' || m === 'nokey' || m === 'net') break;
+      if (m === 'timeout' && ++tout >= 2) break;
       if (m === 'minute' && !waited) { // Google asks us to slow down: wait once, out loud, then try the same model again
-        waited = true; const s = e.wait || 25;
+        waited = true; const s = e.wait || 25; FX.waiting = true;
         for (let k = s; k > 0 && !FX.stop; k--) { try { fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); } catch (x) {} await new Promise(r => setTimeout(r, 1000)); }
-        i--; continue;
+        FX.waiting = false; i--; continue;
       }
-      if (m === 'day' || m === 'nofree' || m === 'minute') skip.add(model + search);
+      if (m === 'day' || m === 'nofree') skip.add(model); else if (m === 'minute') skip.add(model + search);
       // anything else (a model that isn't there, an empty answer, a timeout): move on to the next one
     }
   }
@@ -27861,7 +27872,7 @@ aiAskSearch = async function (prompt) {
 };
 fxQuotaText = function () {
   const g = FX.raw ? ` Google said: “${FX.raw}”` : '';
-  if (FX.why === 'day') return `Google's free daily AI allowance for this key is used up. It resets at about ${fxResetTime()} your time.${g}`;
+  if (FX.why === 'day') return `Google's free daily AI allowance is used up. It belongs to your Google project, not the key, so a new key in the same project shares it. It resets at about ${fxResetTime()} your time.${g}`;
   if (FX.why === 'nofree') return `Google says this key has no free allowance for these models. Make a new key at aistudio.google.com in a project without billing, then paste it where you added this one.${g}`;
   if (FX.why === 'minute') return `Google is limiting how many requests come in per minute. Wait a minute and tap Fill again. Your daily allowance is fine.${g}`;
   return `The AI couldn't answer just now. Try again in a minute.${g}`;
@@ -27875,6 +27886,130 @@ fxQuotaText = function () {
     try { const h = document.getElementById('appSheetTitle'); if (h && FX.why !== 'day') h.textContent = FX.why === 'nofree' ? 'Key has no free allowance' : 'Google is busy'; const b = [...document.querySelectorAll('#appSheetOverlay button')].find(x => /Carry on tomorrow/.test(x.textContent)); if (b && FX.why !== 'day') b.textContent = 'OK'; if (FX.why !== 'day') document.querySelectorAll('#appSheetOverlay .label-hint').forEach(p => { p.innerHTML = p.innerHTML.replace('after the reset', 'in a minute'); }); } catch (e) {}
   };
 })();
+
+// ── 14.51 · Authors: shown as "Surname F.", full name kept for searches ──
+const AU_PART = /^(de|del|della|di|du|da|van|von|der|den|le|la|st\.?|mac|bin|al)$/i;
+function auFix(w) { return (w.length > 2 && !w.includes('.') && w === w.toUpperCase() && /[A-Z]/.test(w)) ? w.toLowerCase().replace(/(^|[-'])([a-z])/g, (m, p, c) => p + c.toUpperCase()) : w; }
+function auIsInit(t) { return /^([A-Za-z]\.?)+$/.test(t) && t.replace(/\./g, '').length <= 3 && (t.includes('.') || t.length === 1 || t === t.toUpperCase()); }
+function auParseOne(p) {
+  p = p.replace(/\s+/g, ' ').trim(); if (!p) return null;
+  if (p.includes(',')) { const i = p.indexOf(','); let first = p.slice(i + 1).trim(); if (/^x\.?$/i.test(first)) first = ''; return { first: first.split(' ').map(auFix).join(' '), last: p.slice(0, i).trim().split(' ').map(auFix).join(' ') }; }
+  const t = p.split(' ').map(auFix);
+  if (t.length === 1) return { first: '', last: t[0] };
+  if (auIsInit(t[t.length - 1]) && !auIsInit(t[0])) { let i = t.length; while (i > 1 && auIsInit(t[i - 1])) i--; return { first: t.slice(i).join(' '), last: t.slice(0, i).join(' ') }; }
+  let i = t.length - 1; while (i > 1 && AU_PART.test(t[i - 1])) i--;
+  return { first: t.slice(0, i).join(' '), last: t.slice(i).join(' ') };
+}
+function auParse(raw) { return stripQuotes(raw || '').split(/\s*(?:&|;|\s\/\s|\band\b)\s*/i).map(auParseOne).filter(Boolean); }
+function auHasFull(x) { return !!x && x.first.split(/[\s.]+/).some(w => w.length >= 2); }
+function auShort(x) { const f = x.first.replace(/[^A-Za-z]/g, ''); return x.last + (f ? ', ' + f[0].toUpperCase() + '.' : ''); }
+function auInits(x) { return x.first.split(/[\s.\-]+/).filter(Boolean).map(w => w[0].toUpperCase()).join(''); }
+displayAuthor = function (raw) { const l = auParse(raw); return l.map(auShort).join(' & '); };
+authorSurname = function (raw) { const x = auParse(raw)[0]; return x ? (x.last.split(' ').pop() || '').toLowerCase().replace(/[^a-z]/g, '') : ''; };
+authorKey = function (a) { return displayAuthor(a).toLowerCase().replace(/[^a-z]/g, ''); };
+function auKnown() { try { return JSON.parse(localStorage.getItem('barbies_author_full') || '{}') || {}; } catch (e) { return {}; } }
+// the full name, for look-ups, Wikipedia and the AI: "Sarah J. Maas", never "Maas S."
+function authorFullName(raw) {
+  const K = auKnown();
+  return auParse(raw).map(x => { if (auHasFull(x)) return (x.first + ' ' + x.last).trim(); const f = K[auShort(x).toLowerCase()]; if (f) return f; return ((x.first ? x.first.replace(/([A-Za-z])(?=[A-Za-z])/g, '$1. ').replace(/([A-Za-z])$/, '$1.') + ' ' : '') + x.last).trim(); }).join(' & ');
+}
+// does a full name found online fit the short one we have? (same surname, same first letters)
+function auFits(full, x) { const y = auParseOne(full); if (!y || !auHasFull(y)) return false; if (tnorm(y.last).replace(/ /g, '') !== tnorm(x.last).replace(/ /g, '')) return false; const a = auInits(x), b = auInits(y); return !a || b.startsWith(a); }
+// learn a full name and give it to every book (and wishlist book) by that author that only has initials
+function auLearn(full) {
+  const y = auParseOne(String(full || '')); if (!y || !auHasFull(y)) return 0;
+  const name = (y.first + ' ' + y.last).trim(); let n = 0;
+  const fix = list => (list || []).forEach(b => { const l = auParse(b.author); if (l.length !== 1 || auHasFull(l[0]) || !auFits(name, l[0])) return; b.author = name; n++; });
+  fix(books); if (typeof prospects !== 'undefined') fix(prospects);
+  if (n) { const K = auKnown(); K[auShort(y).toLowerCase()] = name; try { localStorage.setItem('barbies_author_full', JSON.stringify(K)); } catch (e) {} AU.dirty = true; clearTimeout(AU.t); AU.t = setTimeout(auSave, 400); }
+  return n;
+}
+const AU = { dirty: false, t: 0, run: false, stop: false };
+function auSave() { if (!AU.dirty) return; AU.dirty = false; try { persistBooks(); saveProspects(); } catch (e) {} }
+if (typeof BACKUP_EXTRA_KEYS !== 'undefined') BACKUP_EXTRA_KEYS.push('barbies_author_full');
+// every look-up that finds the book also teaches us the author's full name
+(function () {
+  const p0 = lkPick;
+  lkPick = function (items, b, title, authors) {
+    const hit = p0.apply(this, arguments);
+    try { const l = auParse(b.author); if (hit.length && l.length === 1 && !auHasFull(l[0])) { const names = [].concat(authors(hit[0]) || []); const f = names.find(n => auFits(n, l[0])); if (f) { auLearn(f); const y = auParseOne(f); b.author = (y.first + ' ' + y.last).trim(); } } } catch (e) {}
+    return hit;
+  };
+})();
+// ISBN look-ups skip the name check, so also learn from any result whose title matches a book by that author
+(function () {
+  if (typeof lkJson !== 'function') return;
+  const j0 = lkJson;
+  lkJson = async function (url) {
+    const d = await j0.apply(this, arguments);
+    try {
+      const items = d && (d.items ? d.items.map(i => i.volumeInfo || {}).map(v => ({ t: v.title || '', a: v.authors || [] })) : d.docs ? d.docs.map(x => ({ t: x.title || '', a: x.author_name || [] })) : []);
+      if (items && items.length) { const short = books.concat(typeof prospects !== 'undefined' ? prospects : []).filter(b => { const l = auParse(b.author); return l.length === 1 && !auHasFull(l[0]); });
+        items.slice(0, 10).forEach(it => it.a.forEach(n => { const y = auParseOne(n); if (!y || !auHasFull(y)) return; if (short.some(b => titleOk(it.t, b.title) && auFits(n, auParse(b.author)[0]))) auLearn(n); })); }
+    } catch (e) {}
+    return d;
+  };
+})();
+async function auFind(b) {
+  const x = auParse(b.author)[0]; const t = lookTitle(b).split(':')[0];
+  const tries = [`https://www.googleapis.com/books/v1/volumes?q=${enc(`intitle:"${t}" inauthor:${x.last}`)}&maxResults=10&printType=books`, `https://openlibrary.org/search.json?title=${enc(t)}&author=${enc(x.last)}&limit=8&fields=title,author_name`];
+  for (const u of tries) { if (AU.stop) return false; const before = authorKey(b.author); try { await lkJson(u); } catch (e) {} const l = auParse(b.author); if (l.length === 1 && auHasFull(l[0])) return true; }
+  return false;
+}
+// Library tools: find every author's full name in one go (one look-up per author, free sources only)
+function auShortOnly() { const seen = new Map(); books.concat(typeof prospects !== 'undefined' ? prospects : []).forEach(b => { const l = auParse(b.author); if (l.length !== 1 || auHasFull(l[0])) return; const k = auShort(l[0]).toLowerCase(); if (!seen.has(k)) seen.set(k, b); }); return [...seen.values()]; }
+function auSheet(msg) {
+  const left = auShortOnly().length;
+  openAppSheet('👤 Authors\' full names', `<p class="label-hint">Your library shows authors as "Surname, F." Searches work much better with the full name, so the app keeps it in the background. ${left ? `${left} author${left === 1 ? ' only has' : 's only have'} initials saved.` : 'Every author has a full name saved ✓'}</p>
+    <p class="label-hint">This looks each one up once in the free book databases (no AI), using one of their books. You can also type a full name when you edit a book.</p>
+    <div class="fa-status" id="auStatus">${msg ? lbEsc(msg) : ''}</div>
+    <div class="as-actions" style="flex-direction:column">${AU.run ? `<button class="secondary-button" onclick="AU.stop=true;this.textContent='Stopping…'">■ Stop</button>` : `<button class="cta-button" onclick="auRun()" ${left ? '' : 'disabled'}>Find full names</button><button class="secondary-button" onclick="closeAppSheet()">Close</button>`}</div>`);
+}
+async function auRun() {
+  if (AU.run) return; if (!navigator.onLine) { showToast('You need internet for this.'); return; }
+  AU.run = true; AU.stop = false; const list = auShortOnly(); let got = 0; auSheet('Starting…');
+  for (let i = 0; i < list.length && !AU.stop; i++) {
+    const b = list[i]; const before = authorKey(b.author); const el = document.getElementById('auStatus'); if (el) el.textContent = `Looking up ${displayAuthor(b.author)} (${i + 1} of ${list.length})… ${got} found so far`;
+    if (await auFind(b)) got++;
+    await new Promise(r => setTimeout(r, 300));
+  }
+  AU.run = false; auSave(); try { refreshAfterLibraryChange(); } catch (e) { try { renderBooks(); } catch (x) {} }
+  auSheet(`${AU.stop ? 'Stopped. ' : 'Done. '}Found ${got} full name${got === 1 ? '' : 's'}.${auShortOnly().length ? ` ${auShortOnly().length} still only have initials. Nobody listed them, so you can type them in when you edit a book.` : ''}`);
+}
+(function () {
+  if (typeof ossToolsHtml !== 'function') return;
+  const t0 = ossToolsHtml;
+  ossToolsHtml = function () { const h = t0.apply(this, arguments); try { const n = auShortOnly().length; return h + `<div class="u-list" style="margin-top:14px">${ossRow('👤', 'Authors\' full names', n ? `${n} author${n === 1 ? '' : 's'} only have initials` : 'Every author has a full name ✓', 'auSheet()')}</div>`; } catch (e) { return h; } };
+})();
+
+// ── 14.53 · one switch for the AI everywhere (Settings › AI helper) ──
+function aiOn() { try { return localStorage.getItem('barbies_ai_on') !== '0'; } catch (e) { return true; } }
+(function () {
+  const k0 = aiGemKey; aiGemKey = function () { return aiOn() ? k0.apply(this, arguments) : ''; };
+  const g0 = geminiAsk; geminiAsk = async function () { if (!aiOn()) throw new Error('aioff'); try { return await g0.apply(this, arguments); } catch (e) { if (e instanceof TypeError) { FX.raw = String(e.message || ''); throw new Error('net'); } throw e; } };
+  const s0 = aiAskSearch; aiAskSearch = async function () { if (!aiOn()) throw new Error('aioff'); return s0.apply(this, arguments); };
+  const e0 = geminiErrText; geminiErrText = function (e) { if (String(e && e.message || e) === 'aioff') return 'The AI is turned off. Turn it on in Settings › AI helper.'; if (String(e && e.message || e) === 'net') return (typeof inPreviewNow === 'function' && inPreviewNow()) ? 'This preview isn\'t allowed to reach Google\'s AI, so AI fills can only be tested in the app on your Home Screen.' : `Couldn't reach Google's AI. Check your internet and try again.${FX.raw ? ' (' + FX.raw + ')' : ''}`; return e0.apply(this, arguments); };
+  const o0 = openAiSheet;
+  openAiSheet = function () {
+    o0.apply(this, arguments);
+    try {
+      const inp = document.getElementById('aiGem'); if (inp) inp.value = qKey();
+      const body = document.getElementById('appSheetBody'); const on = aiOn();
+      body.insertAdjacentHTML('afterbegin', `<label class="fa-tick"><input type="checkbox" ${on ? 'checked' : ''} onchange="try{localStorage.setItem('barbies_ai_on',this.checked?'1':'0')}catch(e){};openAiSheet();try{ossRender()}catch(e){}"><span><b>Use the AI</b><small>${on ? 'On: fill buttons, Lore and quizzes can ask Gemini.' : 'Off: every fill and search uses only the free book databases and Wikipedia. Your key stays saved for when you turn it back on.'}</small></span></label>`);
+    } catch (e) {}
+  };
+  const l0 = aiLine; aiLine = function () { return aiOn() ? l0.apply(this, arguments) : 'Off. Fills use free sources only'; };
+})();
+// the Test button checks the same path the fills use, and says exactly what went wrong
+aiTest = async function () {
+  if (!aiOn()) { showToast('The AI is turned off. Turn on "Use the AI" first.'); return; }
+  if (!qKey()) { showToast('Paste your key first.'); return; }
+  showToast('Testing…');
+  try { await aiAskSearch('Reply with just OK.'); showToast('Gemini works ✓', null, null, 5000); }
+  catch (e) { showToast('Gemini: ' + geminiErrText(e), null, null, 9000); }
+};
+// a pasted reply that gives the author's full name teaches it to the library
+(function () { if (typeof fxParse !== 'function') return; const p0 = fxParse; fxParse = function () { const out = p0.apply(this, arguments); try { (out || []).forEach(o => { if (o && typeof o.author === 'string') auLearn(o.author); }); } catch (e) {} return out; }; })();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28082,6 +28217,16 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.55', title: 'Bigger copy batches', date: 'Dec 2026', groups: {
+  Improved: ["The copy prompt can now do 15 or 20 books per batch as well as 3, 5 or 10. If the AI's reply stops halfway, pick a smaller batch."] } });
+PATCH_NOTES.unshift({ v: '14.54', title: 'Clearer AI limits', date: 'Dec 2026', groups: {
+  Fixed: ["AI fill: when Google refuses, the app now shows the most useful reason (daily limit, per-minute limit or key problem) instead of a vague \"Couldn't reach the AI helper\" from the last model it tried.", "Daily limits belong to your Google project, so a new key in the same project doesn't reset them. The message now says this.", "AI fill asks about 3 books per request again, so the free daily allowance covers three times as many books. It tries Google's lighter free model first.", "The copy prompt does 10 books per batch (you can pick 3, 5 or 10), asks for every field including the author's full name, and the full name from the reply is saved for all of that author's books."] } });
+PATCH_NOTES.unshift({ v: '14.53', title: 'AI on or off', date: 'Dec 2026', groups: {
+  Improved: ["Settings › AI helper has a \"Use the AI\" switch. Turn it off and every fill, Lore button and search uses only the free book databases and Wikipedia. Your key stays saved for when you turn it back on.", "The AI Test button now checks the same way the fills do, and if Google can't be reached it says why."] } });
+PATCH_NOTES.unshift({ v: '14.52', title: 'Faster AI fill', date: 'Dec 2026', groups: {
+  Fixed: ["AI fill asks about one book at a time and turns off Gemini's slow \"thinking\" step, so each answer comes back much faster and is less likely to time out.", "The Filling in screen counts the seconds while it waits for the AI, so you can see it hasn't frozen.", "Google's limit messages are read properly: the app tells a per-minute limit apart from a daily one, and moves on to Google's other free models when one model's limit is reached.", "If Google takes too long twice in a row, the app stops and says so, instead of trying every model for minutes."] } });
+PATCH_NOTES.unshift({ v: '14.51', title: 'Author names', date: 'Dec 2026', groups: {
+  Improved: ["Authors are now shown as \"Surname, F.\" everywhere, for example \"Sanderson, B.\".", "The full name is kept in the background (it's what you see when you edit a book). Look-ups, Wikipedia and the AI use the full name, so far fewer searches fail.", "Library search finds authors by first name too, once the full name is known.", "The app learns full names on its own whenever a look-up finds one of their books, and fills it in for all of that author's books.", "Library tools › Authors' full names looks up every author who only has initials, once each, using the free book databases (no AI)."] } });
 PATCH_NOTES.unshift({ v: '14.50', title: 'Fill without the AI', date: 'Dec 2026', groups: {
   Improved: ["Library tools › Fill everything has a new switch, \"Also use the AI\". Turn it off to run only the quick free look-up (book databases and Wikipedia) and skip the slower AI. You still check everything before it is saved. The switch is remembered."] } });
 PATCH_NOTES.unshift({ v: '14.49', title: 'Clearer AI fill', date: 'Dec 2026', groups: {
