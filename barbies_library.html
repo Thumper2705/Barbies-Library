@@ -6196,6 +6196,14 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 #osMinRing .fx-sel select { min-width: 0; max-width: 100%; }
 /* Add book: Search and Look up never split mid-word */
 .input-inline-btn-row .action-sub-btn, .action-sub-btn { white-space: nowrap; word-break: keep-all; flex-shrink: 0; }
+/* 14.48 */
+#scrollUpBtn { display: none !important; }
+.r48-fail { position: fixed; z-index: 99999; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px); padding: 14px 16px; border-radius: 16px; background: #5a1420; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.45); display: grid; gap: 6px; font-size: 14px; line-height: 1.35; }
+.r48-fail b { font-size: 15px; }
+.r48-fail div { display: flex; gap: 8px; margin-top: 4px; }
+.r48-fail button { flex: 1; min-height: 40px; border-radius: 12px; border: 0; font: inherit; font-weight: 600; background: #fff; color: #5a1420; }
+.r48-fail button + button { background: rgba(255,255,255,.16); color: #fff; }
+.r48-wnote { margin: 2px 0 8px; font-size: 13px; opacity: .8; }
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7159,7 +7167,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.47";
+const SYSTEM_BUILD_VERSION = "14.50";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -26179,12 +26187,15 @@ function stabBinSave(l) { try { localStorage.setItem(STAB_BIN, JSON.stringify(l)
   try {
     const now = Date.now(), keep = [], gone = [];
     stabBin().forEach(x => (now - x.at > STAB_BIN_DAYS * 864e5 ? gone : keep).push(x));
-    if (gone.length) { stabBinSave(keep); gone.forEach(x => stabForget(x.b.id)); }
+    const live = new Set(books.map(b => String(b.id)));
+    const keep2 = keep.filter(x => !live.has(String(x.b.id)));
+    if (gone.length || keep2.length !== keep.length) { stabBinSave(keep2); gone.forEach(x => { if (!live.has(String(x.b.id))) stabForget(x.b.id); }); }
   } catch (e) {}
 })();
 // remove things that point at a book that is gone for good
 function stabForget(id) {
   const k = String(id);
+  if (books.some(b => String(b.id) === k)) return; // a live book still uses it
   try { if (typeof NK !== 'undefined') { if (NK.img && NK.img[k] != null) { delete NK.img[k]; nkStoreImg(); }
     const S = NK.save || (typeof nkLoad === 'function' ? nkLoad() : null); if (S) { ['face', 'col', 'sty'].forEach(f => { if (S[f]) delete S[f][k]; }); if (S.custom && Array.isArray(S.custom.shelves)) S.custom.shelves.forEach(s => { s.items = (s.items || []).filter(x => String(x) !== k); }); NK.save = S; nkStore(); } } } catch (e) {}
   try { if (typeof OSC !== 'undefined' && OSC.map) delete OSC.map[k]; } catch (e) {}
@@ -26551,7 +26562,7 @@ function navLibActive() {
   try { (activeGenres || []).forEach((g, i) => c.push([g, `navLibDrop('genre',${i})`])); } catch (e) {}
   try { if (activeShelf != null) { let n = 'Shelf'; try { const s = (typeof getShelves === 'function' ? getShelves() : (typeof customShelves !== 'undefined' ? customShelves : [])).find(x => String(x.id) === String(activeShelf)); if (s) n = s.name; } catch (e) {} c.push([n, "navLibDrop('shelf')"]); } } catch (e) {}
   try { const f = tagFilters; if (f.spiceMax != null) c.push([f.spiceMax ? `Spice ${'🌶️'.repeat(f.spiceMax)}` : 'Clean (no spice)', "navLibDrop('tag','spiceMax')"]); (f.moods || []).forEach((m, i) => c.push([m, `navLibDrop('mood',${i})`]));
-    if (f.pace) c.push([`${f.pace} pace`, "navLibDrop('tag','pace')"]); if (f.pairing) c.push([f.pairing, "navLibDrop('tag','pairing')"]); (f.avoid || []).forEach((m, i) => c.push([`No ${m}`, `navLibDrop('avoid',${i})`]));
+    if (f.pace) c.push([`${f.pace} pace`, "navLibDrop('tag','pace')"]); if (f.pairing) c.push([f.pairing, "navLibDrop('tag','pairing')"]); (f.avoid || []).forEach((m, i) => c.push([`No ${m}`, `navLibDrop('avoid',${i})`])); if (f.avoid && f.avoid.length && f.avoidUnknown) c.push(['No unchecked books', "navLibDrop('tag','avoidUnknown')"]);
     if (f.audience) c.push([f.audience, "navLibDrop('tag','audience')"]); if (f.format) c.push([f.format, "navLibDrop('tag','format')"]); } catch (e) {}
   try { const q = document.getElementById('searchInput').value.trim(); if (q) c.push([`“${q}”`, "navLibDrop('q')"]); } catch (e) {}
   return c;
@@ -26858,6 +26869,8 @@ lbFillMany = async function (scope) {
 const FA_KEY = 'barbies_fill_all';
 const FA = { run: false, stop: false, round: 0, msg: '', wait: null, quiet: 0 };
 function faTick() { try { return (JSON.parse(localStorage.getItem(FA_KEY) || '{}') || {}).tick !== false; } catch (e) { return true; } }
+function faUseAi() { try { return localStorage.getItem('barbies_fill_ai') !== '0'; } catch (e) { return true; } }
+function faSetAi(v) { try { localStorage.setItem('barbies_fill_ai', v ? '1' : '0'); } catch (e) {} if (!FA.run) faSheet(); }
 function faSetTick(v) { try { localStorage.setItem(FA_KEY, JSON.stringify({ tick: !!v })); } catch (e) {} }
 function faLeft() { return books.filter(b => (FA.only == null || String(b.id) === String(FA.only)) && lbGaps(b).length).length; }
 function faSheet() { FA.hidden = false;
@@ -26865,17 +26878,18 @@ function faSheet() { FA.hidden = false;
   FA.quiet--; try {
     openAppSheet(FA.only != null ? `✨ Fill ${osEsc(osTitle(books.find(x => String(x.id) === String(FA.only)) || {}))}` : '✨ Fill everything', `<div class="lb-flp fa-p"><b>${pc}% filled in</b><div class="lb-flbar"><i style="width:${pc}%"></i></div><small>${left ? `${left} book${left === 1 ? '' : 's'} still have gaps` : 'Every book is as full as it can get ✓'}</small></div>
       <p class="label-hint">One tap runs everything for you, 10 books at a time: the online look-up (blurbs, covers, pages, ISBN, year), then your AI key for the rest of the details and spice, then characters, story timeline, places, magic and quotes. It keeps going until every book is full or you tap Stop. Only empty fields are filled.</p>
-      ${key ? '' : '<p class="lb-stuck">Add your AI key in Settings › AI first. Without it only the online look-up can run.</p>'}
+      <label class="fa-tick"><input type="checkbox" ${faUseAi() ? 'checked' : ''} onchange="faSetAi(this.checked)" ${FA.run ? 'disabled' : ''}><span><b>Also use the AI</b><small>Off: only the quick online look-up runs (blurbs, covers, pages, ISBN, year). Characters, story, spice and the rest need the AI.</small></span></label>
+      ${key || !faUseAi() ? '' : '<p class="lb-stuck">Add your AI key in Settings › AI first. Without it only the online look-up can run.</p>'}
       <label class="fa-tick"><input type="checkbox" ${faTick() ? 'checked' : ''} onchange="faSetTick(this.checked)" ${FA.run ? 'disabled' : ''}><span><b>Let me tick each batch</b><small>Off: everything found goes straight in, so it runs without you.</small></span></label>
       <div class="fa-status" id="faStatus">${FA.run ? lbEsc(FA.msg || 'Working…') : (FA.msg ? lbEsc(FA.msg) : '')}</div>
-      <div class="as-actions">${FA.run ? `<button class="secondary-button" onclick="FA.stop=true;this.textContent='Stopping after this batch…'">■ Stop</button>` : `${FA.only != null ? `<button class="cta-button" onclick="const i=FA.only;closeAppSheet();FA.only=null;openInfoCardOverlay(i)">Back to the card</button>` : `<button class="cta-button" onclick="faStart()" ${left ? '' : 'disabled'}>Fill everything</button>`}<button class="secondary-button" onclick="FA.only=null;closeAppSheet()">Close</button>`}</div>`, { tall: true });
+      <div class="as-actions">${FA.run ? `<button class="secondary-button" onclick="FA.stop=true;FX.stop=true;this.textContent='Stopping…'">■ Stop</button>` : `${FA.only != null ? `<button class="cta-button" onclick="const i=FA.only;closeAppSheet();FA.only=null;openInfoCardOverlay(i)">Back to the card</button>` : `<button class="cta-button" onclick="faStart()" ${left ? '' : 'disabled'}>Fill everything</button>`}<button class="secondary-button" onclick="FA.only=null;closeAppSheet()">Close</button>`}</div>`, { tall: true });
   } finally { FA.quiet++; }
 }
 function faSay(m) { FA.msg = m; const s = document.getElementById('faStatus'); if (s) s.textContent = m; else if (FA.run && !FA.wait && !FA.hidden) faSheet(); }
 function faPick() { if (FA.only != null) { const b = books.find(x => String(x.id) === String(FA.only)); return b && lbGaps(b).length ? [b] : []; } const T = lbTriedGet(); return books.map((b, i) => ({ b, i, g: lbGaps(b), t: T[b.id] || 0 })).filter(x => x.g.length).sort((x, y) => x.t - y.t || x.i - y.i).slice(0, 10).map(x => x.b); }
 async function faStart() {
   if (FA.run) return; if (!navigator.onLine) { showToast('You need internet for this.'); return; }
-  FA.run = true; FA.stop = false; FA.hidden = false; FA.webDone = new Set(); FA.round = 0; FA.err = ''; FA.msg = 'Starting…'; faSheet();
+  FA.run = true; FA.stop = false; FX.stop = false; FA.hidden = false; FA.webDone = new Set(); FA.round = 0; FA.err = ''; FA.msg = 'Starting…'; faSheet();
   const max = Math.ceil(books.length / 10) * 5 + 5; let last = -1, same = 0;
   try {
     while (!FA.stop && FA.round < max) {
@@ -26887,7 +26901,7 @@ async function faStart() {
       for (let i = 0; i < web.length && !FA.stop; i++) { faSay(`Batch ${FA.round}: looking up ${stripQuotes(web[i].title)} online (${i + 1} of ${web.length})`); try { await fillBookInfo(web[i]); } catch (e) {} await new Promise(r => setTimeout(r, 250)); }
       persistBooks();
       if (FA.stop) break;
-      if (!lbHasKey()) { lbTriedAdd(bs.map(b => b.id)); continue; }
+      if (!lbHasKey() || !faUseAi()) { lbTriedAdd(bs.map(b => b.id)); if (!books.some(b => (FA.only == null || String(b.id) === String(FA.only)) && lbGaps(b).length && missingFields(b).length && !FA.webDone.has(b.id))) break; continue; }
       faSay(`Batch ${FA.round}: asking AI about ${bs.length} books. Keep the app open.`);
       FA.inAi = true; try { await lbFillMany('faBatch'); } finally { FA.inAi = false; }
       if (FA.err) break;
@@ -26897,7 +26911,7 @@ async function faStart() {
     }
   } catch (e) { FA.err = String(e && e.message || e); }
   const left = faLeft(); FA.run = false;
-  FA.msg = FA.err ? `Stopped: ${FA.err}` : FA.stop ? `Stopped after ${FA.round} batch${FA.round === 1 ? '' : 'es'}.` : left ? `Done for now. ${left} book${left === 1 ? '' : 's'} still have parts nobody could find.` : 'All done. Every book is as full as it can get ✓';
+  FA.msg = FA.err ? `Stopped: ${FA.err}` : FA.stop ? `Stopped after ${FA.round} batch${FA.round === 1 ? '' : 'es'}.` : left ? (!faUseAi() ? `Online look-up done. ${left} book${left === 1 ? '' : 's'} still have parts only the AI can fill (characters, story, spice). Tick "Also use the AI" to fill those.` : `Done for now. ${left} book${left === 1 ? '' : 's'} still have parts nobody could find.`) : 'All done. Every book is as full as it can get ✓';
   try { renderBooks(); updateHomeView(); } catch (e) {} if (FA.hidden) FA.toast('Fill everything: ' + FA.msg, 'See', () => faSheet(), 8000); else faSheet(); FA.hidden = false;
 }
 (function () {
@@ -27251,7 +27265,7 @@ async function fxGather(items, label) {
     const st = faSnap(it.c); try { await fillBookInfo(it.c); } catch (e) {} fxDiff(it, st, 'online');
     if (!it.isP) { try { const w = await fxWiki(it.b); if (w) fxLoreAdd(it.r, w); } catch (e) {} } }
   const need = items.filter(it => fxMissing(it).length);
-  if (!FX.stop && need.length && lbHasKey() && !FX.quota) {
+  if (!FX.stop && need.length && lbHasKey() && !FX.quota && !FX.noAi) {
     for (let i = 0; i < need.length && !FX.stop; i += 3) { const part = need.slice(i, i + 3);
       fxProg(`Asking the AI about ${part.length === 1 ? stripQuotes(part[0].b.title) : part.length + ' books'}… this can take a minute`, label);
       try { const txt = await aiAskSearch(fxPrompt(part.map(x => x.c))); fxTake(part, txt, 'AI'); part.forEach(fxTried); }
@@ -27405,8 +27419,9 @@ function fxLibrarySheet(scope) {
   const p = fxPool(scope || 'all'); if (!p.length) { openAppSheet('✨ Fill everything', '<p class="lb-empty">Every book there is as full as it can get ✓</p>'); return; }
   const nm = { all: 'in your library', read: "you've read", romance: 'in romance' }[scope || 'all'] || '';
   openAppSheet('✨ Fill everything', `<p class="label-hint">${p.length} book${p.length === 1 ? '' : 's'} ${nm} ${p.length === 1 ? 'has' : 'have'} gaps. It looks in free book databases and Wikipedia first, then asks the free AI for the rest (spice, characters, world, magic, places, story and quotes), 3 books at a time. You check every book before anything is saved.</p>
+    <label class="fa-tick"><input type="checkbox" ${faUseAi() ? 'checked' : ''} onchange="try{localStorage.setItem('barbies_fill_ai',this.checked?'1':'0')}catch(e){}"><span><b>Also use the AI</b><small>Off: only the quick free look-up runs (blurbs, covers, pages, ISBN, year, Wikipedia). Spice, characters, story and the rest need the AI.</small></span></label>
     ${lbHasKey() ? '' : '<p class="fx-q">No AI key yet, so it fills what the free sources have, then gives you a copy prompt for the rest. Add a key in Settings › AI helper.</p>'}
-    <div class="as-actions" style="flex-direction:column"><button class="cta-button" onclick="closeAppSheet();setTimeout(()=>fxRun(fxPool('${scope || 'all'}')),200)">Start</button><button class="secondary-button" onclick="fxCopyLib('${scope || 'all'}')">📋 Use a copy prompt instead</button></div>`);
+    <div class="as-actions" style="flex-direction:column"><button class="cta-button" onclick="closeAppSheet();FX.noAi=!faUseAi();setTimeout(()=>Promise.resolve(fxRun(fxPool('${scope || 'all'}'))).finally(()=>{FX.noAi=false}),200)">Start</button><button class="secondary-button" onclick="fxCopyLib('${scope || 'all'}')">📋 Use a copy prompt instead</button></div>`);
 }
 lbFillMany = function (scope) { fxLibrarySheet(scope); };
 faSheet = function () { fxLibrarySheet('all'); };
@@ -27657,6 +27672,209 @@ lbFullPct = function (list) { const B = list || books; if (!B.length) return 100
 // Leaving a game cancels its pending animations
 (function () { const c0 = closeArcadeStage; closeArcadeStage = function () { window.__stageGen = (window.__stageGen || 0) + 1; return c0.apply(this, arguments); };
   const o0 = openArcadeStage; openArcadeStage = function (t) { let hlT = []; try { hlT = Object.values(HL_MODES).map(m => `${m.ico} ${m.name}`); } catch (e) {} if (!hlT.includes(String(t || ''))) window.__stageGen = (window.__stageGen || 0) + 1; return o0.apply(this, arguments); }; })();
+// ══ 14.48 · release fixes ══
+
+// ── 1. Spoilers: only finished books count as read, and every link is checked against its own book ──
+(function () {
+  if (typeof lwRels !== 'function') return;
+  lwReadish = function (b) { return !!b && lbIsRead(b); };
+  const unreadRef = o => (o.refs || []).some(r => !lbIsRead(r.b));
+  lwRels = function (w) {
+    const spoil = !!lwStore()._set.spoil;
+    const S = lwW(w.k); const byPk = new Map(w.chars.map(o => [lbPerson(o.n), o]));
+    const find = n => byPk.get(lbPerson(n)) || w.chars.find(o => lbPerson(o.n).split(' ')[0] === lbPerson(n).split(' ')[0] && lbPerson(n).split(' ')[0].length > 2);
+    const out = []; const seen = new Set();
+    const add = (a, b, t, src, note) => { if (!a || !b || a === b) return; t = lwRelNorm(t); if (t === 'child') { [a, b] = [b, a]; t = 'parent'; } if (t === 'student') { [a, b] = [b, a]; t = 'mentor'; }
+      const sym = !['parent', 'mentor'].includes(t); const key = (sym ? [lbPerson(a.n), lbPerson(b.n)].sort().join('|') : lbPerson(a.n) + '>' + lbPerson(b.n)) + '|' + t;
+      if (seen.has(key)) return; seen.add(key); out.push({ a, b, t, src, note: note || '' }); };
+    // a link from your notes only counts if the book it was written for is finished
+    w.chars.forEach(o => o.refs.forEach(r => { if (spoil && !lbIsRead(r.b)) return; const c = r.b.lore && r.b.lore.chars && r.b.lore.chars[r.i]; (c && Array.isArray(c.links) ? c.links : []).forEach(l => add(o, find(l.to || l.n), l.type || l.t, 'notes', l.note)); }));
+    // looked-up links don't say which book they come from, so both people must be from finished books only
+    (S.airels || []).forEach(r => { const a = find(r.a), b = find(r.b); if (spoil && a && b && (unreadRef(a) || unreadRef(b))) return; add(a, b, r.t, 'ai', r.note); });
+    (S.rels || []).forEach(r => { if (r.del) return; add(byPk.get(r.a), byPk.get(r.b), r.t, 'mine', r.note); });
+    const dels = new Set((S.rels || []).filter(r => r.del).map(r => r.key));
+    return out.filter(r => !dels.has(lwRelKey(r)) && (!spoil || r.src === 'mine' || (!lwSpoiler(r.a) && !lwSpoiler(r.b))));
+  };
+  const l0 = lwLinks;
+  lwLinks = function (w) {
+    const out = l0.apply(this, arguments);
+    try {
+      if (!lwStore()._set.spoil) return out;
+      return out.filter(l => {
+        if (lwSpoiler(l.a) || lwSpoiler(l.b)) return false;
+        const m = /is the love interest in (.+)$/.exec(l.why || ''); if (m) { const bk = (w.books || []).find(b => b.title === m[1]); if (bk && !lbIsRead(bk)) return false; }
+        return true;
+      });
+    } catch (e) { return out; }
+  };
+})();
+
+// ── 2. Recently deleted: a book that came back is never cleaned up ──
+function r48BinTidy() { try { const live = new Set(books.map(b => String(b.id))); const l = stabBin(); const k = l.filter(x => !live.has(String(x.b.id))); if (k.length !== l.length) stabBinSave(k); } catch (e) {} }
+
+// ── 3. Saves that fail say so, and keep saying so until one works ──
+const R48 = { fail: false };
+(function () {
+  const s0 = store.set;
+  store.set = function (key, value) { const ok = s0.call(store, key, value); if (key === LIBRARY_STORAGE_KEY) { if (!ok) r48SaveFailed(); else if (R48.fail) r48SaveOk(); } return ok; };
+  const p0 = persistBooks;
+  persistBooks = function () { const r = p0.apply(this, arguments); r48BinTidy(); return r; };
+})();
+function r48SaveFailed() {
+  R48.fail = true; let el = document.getElementById('r48Fail');
+  if (!el) { document.body.insertAdjacentHTML('afterbegin', `<div id="r48Fail" class="r48-fail" role="alert"><b>Your last change wasn't saved.</b><span>This phone's storage for the app is full. Make a backup now so nothing is lost, then remove some photos.</span><div><button type="button" onclick="try{triggerMasterExportPipeline()}catch(e){}">Back up now</button><button type="button" onclick="document.getElementById('r48Fail').remove()">Hide</button></div></div>`); }
+}
+function r48SaveOk() { R48.fail = false; document.getElementById('r48Fail')?.remove(); showToast('Saved again ✓'); }
+
+// ── 4. Backups wait for your spine photos, and say so if they can't be read ──
+(function () {
+  if (typeof triggerMasterExportPipeline !== 'function' || typeof STAB === 'undefined') return;
+  const t0 = triggerMasterExportPipeline;
+  triggerMasterExportPipeline = async function () {
+    if (!STAB.imgOk) { try { STAB.img = (async () => { try { const m = await nkIdbAll(); NK.img = Object.assign({}, m || {}, NK.img || {}); STAB.imgOk = true; return true; } catch (e) { return false; } })(); await stabWait(STAB.img, 12000); } catch (e) {} }
+    const r = await t0.apply(this, arguments);
+    if (!STAB.imgOk) showToast("Your spine photos couldn't be read, so this backup has books and settings but no spine photos.");
+    return r;
+  };
+})();
+
+// ── 5. The welcome name step stays quiet when you keep the name ──
+(function () {
+  const s0 = saveLibName;
+  saveLibName = function () { try { const v = lnRead(); if (!v.own && !v.word && !v.custom && isDefaultName()) return; } catch (e) {} return s0.apply(this, arguments); };
+})();
+
+// ── 6. Start fresh also clears what the sample books earned ──
+(function () {
+  const f0 = firstRunPick;
+  firstRunPick = function (kind, preview) {
+    if (!preview && kind === 'fresh' && window.__freshInstall) {
+      ['barbies_challenge_done', 'barbies_trophies_seen_v2', 'barbies_trophy_dates', 'barbies_adaptations_scanned', 'barbies_quote_misses', 'barbies_fill_tried'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { localStorage.setItem('barbies_id_hw', '0'); } catch (e) {}
+    }
+    return f0.apply(this, arguments);
+  };
+})();
+
+// ── 8. Content warnings: books nobody has checked can be hidden too ──
+(function () {
+  const p0 = passesTagFilters;
+  passesTagFilters = function (b, f) {
+    if (!p0.apply(this, arguments)) return false;
+    if (f.avoid && f.avoid.length && f.avoidUnknown && !(b.warnings || []).length && !b.warningsChecked) return false;
+    return true;
+  };
+  const c0 = tagFilterCount;
+  tagFilterCount = function (f) { return c0.apply(this, arguments) + (f.avoid && f.avoid.length && f.avoidUnknown ? 1 : 0); };
+  const h0 = tagFilterPanelHtml;
+  tagFilterPanelHtml = function (f, which) {
+    const h = h0.apply(this, arguments);
+    if (!/Hide books with/.test(h)) return h;
+    const src = which === 'lib' ? books : prospects; const n = src.filter(b => !(b.warnings || []).length && !b.warningsChecked).length;
+    return h + `<div class="filter-group-title">Books with no warning info</div><p class="r48-wnote">${n} book${n === 1 ? ' has' : 's have'} no content warnings saved yet. That doesn't mean ${n === 1 ? 'it has' : 'they have'} none.</p>
+      <div class="dropdown-chip-grid"><div class="genre-chip ${f.avoidUnknown ? 'active' : ''}" onclick="setTagFilter('${which}', 'avoidUnknown', true)">${f.avoidUnknown ? '🚫 Hiding them' : 'Show them'}</div></div>`;
+  };
+  const r0 = resetTagFilters;
+  resetTagFilters = function (f) { r0.apply(this, arguments); f.avoidUnknown = null; };
+})();
+
+// ── 9. The Deck reads the right date for rereads ──
+dkFin = function (b) { const h = (b.readHistory || []).slice(-1)[0] || {}; return String(b.dateFinished || h.dateFinished || h.finished || ''); };
+
+// ── 10. Higher or lower: a tie counts as right, and the game says so ──
+(function () {
+  if (typeof renderHigherLower !== 'function') return;
+  hlTap = function (side) {
+    if (hl.reveal) return; const m = HL_MODES[hl.mode];
+    const pick = side ? hl.b : hl.a, other = side ? hl.a : hl.b; const tie = m.val(pick) === m.val(other);
+    const ok = m.val(pick) >= m.val(other);
+    hl.reveal = { ok, pick: side, tie }; if (ok) hl.streak++; const tok = hl.tok = (hl.tok || 0) + 1; const gen = window.__stageGen || 0;
+    renderHigherLower();
+    setTimeout(() => {
+      if (hl.tok !== tok || (window.__stageGen || 0) !== gen || !document.getElementById('arcadeStage').classList.contains('show') || !hl.reveal) return;
+      if (!ok) { endHigherLower(); return; }
+      hl.a = hl.b; hl.b = hlNext([hl.a.id]); hl.reveal = null; if (!hl.b) { endHigherLower(); return; } hl.used.add(hl.b.id); renderHigherLower();
+    }, ok ? (tie ? 1500 : 1000) : 1400);
+  };
+  const g0 = hlGuess;
+  hlGuess = function (dir) { const before = hl.reveal; const r = g0.apply(this, arguments); try { if (!before && hl.reveal) { const m = HL_MODES[hl.mode]; if (m.val(hl.a) === m.val(hl.b)) { hl.reveal.tie = true; renderHigherLower(); } } } catch (e) {} return r; };
+  const r0 = renderHigherLower;
+  renderHigherLower = function () {
+    const r = r0.apply(this, arguments);
+    try {
+      const body = document.querySelector('#arcadeStage .as-wrap'); if (!body || HL_MODES[hl.mode].love) return r;
+      const v = body.querySelector('.qz-verdict'); if (v && hl.reveal && hl.reveal.tie) v.textContent = '✓ A tie! Same counts as right';
+      const n = body.querySelector('.as-note'); if (n && !body.querySelector('.r48-tie')) n.insertAdjacentHTML('beforebegin', '<p class="as-note r48-tie">If both are the same, either answer counts.</p>');
+    } catch (e) {}
+    return r;
+  };
+})();
+
+// ── 14.49 · AI fill: clear reasons, no long silent waits ──
+FX.why = ''; FX.raw = '';
+function fxGemWhy(status, msg) {
+  const m = String(msg || '');
+  if (status === 429) {
+    if (/limit:\s*0\b/i.test(m)) return 'nofree';
+    if (/per ?day|daily|PerDay/i.test(m)) return 'day';
+    return 'minute';
+  }
+  if (status === 400 || status === 403) return /key|permission|denied/i.test(m) ? 'badkey' : 'HTTP ' + status;
+  return 'HTTP ' + status;
+}
+aiAskSearch = async function (prompt) {
+  if (!aiGemKey()) throw new Error('nokey');
+  FX.why = ''; FX.raw = '';
+  const call = async (model, search) => {
+    const body = JSON.stringify(Object.assign({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }, search ? { tools: [{ google_search: {} }] } : {}));
+    let r; try { r = await withTimeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=` + enc(aiGemKey()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), 60000); }
+    catch (e) { const er = new Error(String(e && e.message) === 'timeout' ? 'timeout' : 'net'); throw er; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = String(j && j.error && j.error.message || ''); const why = fxGemWhy(r.status, msg);
+      const e = new Error(why); e.raw = msg.slice(0, 300);
+      const rd = ((j && j.error && j.error.details) || []).find(d => d && d.retryDelay); if (rd) e.wait = Math.min(40, parseInt(rd.retryDelay) || 0);
+      throw e;
+    }
+    const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n'); if (!t) throw new Error('empty'); return t;
+  };
+  // models that are on Google's free tier, best first; then the same without web search
+  const plan = [['gemini-2.5-flash', true], ['gemini-flash-latest', true], ['gemini-2.5-flash-lite', true], ['gemini-2.5-flash', false], ['gemini-2.5-flash-lite', false]];
+  const skip = new Set(); let last = null, waited = false;
+  for (let i = 0; i < plan.length; i++) {
+    const [model, search] = plan[i]; if (FX.stop) break; if (skip.has(model + search)) continue;
+    try { return await call(model, search); }
+    catch (e) {
+      last = e; FX.raw = e.raw || FX.raw; const m = String(e.message);
+      if (m === 'badkey' || m === 'nokey' || m === 'net') break;
+      if (m === 'minute' && !waited) { // Google asks us to slow down: wait once, out loud, then try the same model again
+        waited = true; const s = e.wait || 25;
+        for (let k = s; k > 0 && !FX.stop; k--) { try { fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); } catch (x) {} await new Promise(r => setTimeout(r, 1000)); }
+        i--; continue;
+      }
+      if (m === 'day' || m === 'nofree' || m === 'minute') skip.add(model + search);
+      // anything else (a model that isn't there, an empty answer, a timeout): move on to the next one
+    }
+  }
+  const m = String(last && last.message || 'busy'); FX.why = m;
+  throw last || new Error('busy');
+};
+fxQuotaText = function () {
+  const g = FX.raw ? ` Google said: “${FX.raw}”` : '';
+  if (FX.why === 'day') return `Google's free daily AI allowance for this key is used up. It resets at about ${fxResetTime()} your time.${g}`;
+  if (FX.why === 'nofree') return `Google says this key has no free allowance for these models. Make a new key at aistudio.google.com in a project without billing, then paste it where you added this one.${g}`;
+  if (FX.why === 'minute') return `Google is limiting how many requests come in per minute. Wait a minute and tap Fill again. Your daily allowance is fine.${g}`;
+  return `The AI couldn't answer just now. Try again in a minute.${g}`;
+};
+(function () {
+  const ge = geminiErrText;
+  geminiErrText = function (e) { const m = String(e && e.message || e || ''); if (['day', 'nofree', 'minute', 'quota', 'busy'].includes(m)) { if (m !== 'quota' && m !== 'busy') FX.why = m; return fxQuotaText(); } if (m === 'timeout') return 'Google took too long to answer. Try again.'; if (m === 'net') return 'Couldn\'t reach Google. Check your internet and try again.'; return ge.apply(this, arguments); };
+  const q0 = fxQuotaSheet;
+  fxQuotaSheet = function (left) {
+    q0.apply(this, arguments);
+    try { const h = document.getElementById('appSheetTitle'); if (h && FX.why !== 'day') h.textContent = FX.why === 'nofree' ? 'Key has no free allowance' : 'Google is busy'; const b = [...document.querySelectorAll('#appSheetOverlay button')].find(x => /Carry on tomorrow/.test(x.textContent)); if (b && FX.why !== 'day') b.textContent = 'OK'; if (FX.why !== 'day') document.querySelectorAll('#appSheetOverlay .label-hint').forEach(p => { p.innerHTML = p.innerHTML.replace('after the reset', 'in a minute'); }); } catch (e) {}
+  };
+})();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -27864,6 +28082,12 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.50', title: 'Fill without the AI', date: 'Dec 2026', groups: {
+  Improved: ["Library tools › Fill everything has a new switch, \"Also use the AI\". Turn it off to run only the quick free look-up (book databases and Wikipedia) and skip the slower AI. You still check everything before it is saved. The switch is remembered."] } });
+PATCH_NOTES.unshift({ v: '14.49', title: 'Clearer AI fill', date: 'Dec 2026', groups: {
+  Fixed: ["AI fill no longer sits on the Filling in screen for minutes. If Google asks the app to slow down, it counts down out loud, waits once and tries again.", "When the AI can't answer, the message now says the real reason (per-minute limit, daily limit, or a key with no free allowance) and shows what Google said, instead of always saying the daily limit is used up.", "AI fill tries Google's free models in turn, and then without web search, before giving up."] } });
+PATCH_NOTES.unshift({ v: '14.48', title: 'Release checks', date: 'Dec 2026', groups: {
+  Fixed: ["Worlds & Lore spoilers: only finished books count as read now. Facts and relationships from a book you're still reading, or haven't started, stay hidden until you tap them.", "Recently deleted: if you undo a delete, the book leaves the bin straight away, and clearing the bin can never remove a live book's spine photo.", "If the app can't save a change (phone storage full), a red banner says so and offers Back up now. It stays until a save works again.", "Backups wait longer for your spine photos, and tell you if they couldn't be included.", "A new library with no books now starts at level 1, and Start fresh clears the challenges the sample books had earned.", "The welcome tour no longer shows a stray \"Back to Barbie's Library\" message when you keep the name.", "The ▲ back-to-top button is gone, so nothing floats over your pages.", "Library filters: under \"Hide books with\", you can also hide books with no content warnings saved, since no info doesn't mean no warnings.", "The Deck shows the right finish date for rereads.", "Higher or lower: when both books are the same, either answer counts, and the game says so."] } });
 PATCH_NOTES.unshift({ v: '14.47', title: 'Release fixes', date: 'Dec 2026', groups: {
   Fixed: ['Backups never include your AI key. If you ever shared an older backup, make a new key in Google AI Studio.', 'A damaged backup is checked first. Unreadable entries are left out and explained, and nothing is replaced if no books can be read.', 'Imported books marked "Finished" now count as finished, not "Won\'t continue".', 'Editing your reading log moves your current page to match.', 'Undo after logging also removes the listening or reading time it added.', "Tapping Start on a timer that's already running no longer resets it.", 'The audiobook "Saved" message shows what was really stored.', 'Rereads count in the months list, the calendar and Reader Awards.', 'Your quotes stay linked to the right book, even when two books share a title.', "AI answers that don't match a book are thrown away instead of landing on the wrong book.", 'Fill review skips impossible numbers like negative page counts.', '"% filled" only counts parts that are really filled in.', "Stopping a fill partway keeps the books you didn't get to.", 'Search shows a whole series, not one book of it.', "The shelf filter chip shows the shelf's real name, and the spice chip matches what it filters.", 'Just track reading hides games from search too.', 'Page tips wait until pop-ups are closed.', 'Log pages with nothing on the go tells you what to do.', "Higher or lower can't jump back in after you leave it."] } });
 PATCH_NOTES.unshift({ v: '14.46.2', title: 'First-run fixes', date: 'Dec 2026', groups: {
