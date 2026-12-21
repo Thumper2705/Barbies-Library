@@ -7174,7 +7174,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.64";
+const SYSTEM_BUILD_VERSION = "14.65";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -28209,6 +28209,59 @@ async function lwBuildAiRev(wk) {
   const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; showToast(`Asking about ${w.n}… this can take a minute or two.`, null, null, 6000);
   try { lwBuildReview(wk, lbJson(await aiAskSearch(lwBuildPrompt(w)))); } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'The lookup failed. Try again.', null, null, 6000); }
 };
+// ── 14.65 · Smart series: pull the rest of a series (or a wider saga) from your library into a world, and find the books you don't have yet ──
+const SER_STOP = /^(the|and|of|a|an|series|saga|book|books|era|cycle|chronicles|trilogy|duology|novel|novels|collection|vol|volume|part)$/;
+function serToks(b) { const sp = (() => { try { return splitSeries(b.series); } catch (e) { return null; } })(); const s = (sp && sp.name) || ''; return s.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 2 && !SER_STOP.test(t)); }
+function lwSeriesSheet(wk) {
+  const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return; const ids = new Set(w.books.map(b => String(b.id)));
+  const toks = new Set(w.books.flatMap(serToks)), au = new Set(w.books.map(b => authorKey(b.author)));
+  const near = books.filter(b => !ids.has(String(b.id))).map(b => ({ b, s: serToks(b).some(t => toks.has(t)), a: au.has(authorKey(b.author)) })).filter(x => x.s || x.a)
+    .sort((x, y) => (y.s - x.s) || (lbSerNo(x.b) - lbSerNo(y.b)) || String(x.b.title).localeCompare(y.b.title));
+  const row = x => `<label class="wof-row"><input type="checkbox" value="${x.b.id}"${x.s ? ' checked' : ''}> <span>${lbEsc(x.b.title)} <small>${lbEsc(x.b.series && !/^standalone$/i.test(x.b.series) ? x.b.series : 'no series')} · ${lbEsc(displayAuthor(x.b.author))}</small></span></label>`;
+  const s = near.filter(x => x.s), a = near.filter(x => !x.s);
+  openAppSheet('Find the rest of this series', `<p class="label-hint">Books from your library that belong with <b>${lbEsc(w.n)}</b>, found from their series field. Same-series books are ticked. Other books by the author are listed unticked, so anthologies stay out unless you tick them.</p>
+    ${near.length ? `<div class="wof-list">${s.length ? '<div class="lb-lab">Same series or saga</div>' + s.map(row).join('') : ''}${a.length ? '<div class="lb-lab">Also by this author</div>' + a.map(row).join('') : ''}</div>
+    <div class="as-actions"><button class="cta-button" onclick="lwAddBooksGo('${escapeAttr(wk)}')">➕ Add ticked books to this world</button></div>` : '<p class="lb-empty">No other books from this series or author are in your library.</p>'}
+    <div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();lwMissingSheet('${escapeAttr(wk)}')">🔎 Find books I don't have yet</button></div>`, { tall: true });
+}
+function lwMissingPrompt(w) {
+  const b = w.books.slice().sort((x, y) => lbSerNo(x) - lbSerNo(y))[0]; const names = [...new Set(w.books.map(x => { try { const sp = splitSeries(x.series); return sp && sp.name; } catch (e) { return ''; } }).filter(Boolean))];
+  return `List every published book in this series, and in its wider saga if it has eras or linked series (for example Mistborn Era 1 and Era 2). Search the web if you need to.
+Series: ${names.join(' / ') || w.n}
+Author: ${authorFullName(b.author) || b.author}
+Books I already have: ${w.books.map(x => `"${stripQuotes(x.title)}"${x.isbn ? ' (ISBN ' + x.isbn + ')' : ''}`).join(', ')}
+Reply with ONE code block and nothing else: a JSON array in reading order, one object per book:
+[{"title": "", "series": "the series name", "num": 1, "year": 2006, "isbn": "", "pages": 0, "novella": false}]`;
+}
+function lwMissingSheet(wk) {
+  const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; LB.prompt = lwMissingPrompt(w); const canAi = typeof aiOn === 'function' && aiOn() && lbHasKey();
+  openAppSheet('Find books I don\'t have', `<p class="label-hint">Copy the prompt into Gemini, then paste its answer. You'll see a list of the books you don't have yet and can tick which ones go on your Wishlist.</p>
+    <div class="as-actions"><button class="cta-button" onclick="lbCopy()">📋 Copy prompt</button></div>
+    <label class="lb-lab" for="lwMa">Paste the answer</label><textarea class="simple-text-input" rows="5" id="lwMa" placeholder="Paste the whole answer here"></textarea>
+    <div class="as-actions"><button class="cta-button" onclick="lwMissingReview('${escapeAttr(wk)}', lbJson(document.getElementById('lwMa').value))">Check the list</button></div>
+    ${canAi ? `<div class="as-actions"><button class="secondary-button" onclick="lwMissingAi('${escapeAttr(wk)}')">✨ Or ask the AI for me</button></div>` : ''}`);
+}
+async function lwMissingAi(wk) { const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; closeAppSheet(); showToast('Looking up the series… this can take a minute.', null, null, 6000);
+  try { lwMissingReview(wk, lbJson(await aiAskSearch(lwMissingPrompt(w)))); } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'That didn\'t work. Try again.', null, null, 6000); } }
+function lwMissingReview(wk, out) {
+  const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; const arr = (Array.isArray(out) ? out : out && Array.isArray(out.books) ? out.books : []).filter(x => x && x.title);
+  if (!arr.length) { showToast('That answer didn\'t look right. Paste all of it.'); return; }
+  const have = books.concat(prospects); const au = w.books[0].author;
+  const rows = arr.map((x, i) => { const inLib = books.find(b => titleOk(b.title, x.title)), inWish = prospects.find(b => titleOk(b.title, x.title)); return { x, i, inLib, inWish }; });
+  LW._miss = { wk, arr, au };
+  const nNew = rows.filter(r => !r.inLib && !r.inWish).length;
+  openAppSheet('Books in this series', `<p class="label-hint">${arr.length} books found, ${nNew} you don't have. Tick the ones to add to your Wishlist.</p>
+    <div class="wof-list">${rows.map(r => `<label class="wof-row"><input type="checkbox" value="${r.i}"${r.inLib || r.inWish ? ' disabled' : ' checked'}> <span>${r.x.num != null && r.x.num !== '' ? '#' + lbEsc(String(r.x.num)) + ' ' : ''}${lbEsc(String(r.x.title))} <small>${lbEsc(String(r.x.series || ''))}${r.x.year ? ' · ' + lbEsc(String(r.x.year)) : ''}${r.x.novella ? ' · novella' : ''}${r.inLib ? ' · in your library' : r.inWish ? ' · on your Wishlist' : ''}</small></span></label>`).join('')}</div>
+    <div class="as-actions"><button class="cta-button" onclick="lwMissingGo()">➕ Add ticked to Wishlist</button></div>`, { tall: true });
+}
+function lwMissingGo() {
+  const M = LW._miss; if (!M) return; const pick = [...document.querySelectorAll('.wof-list input:checked:not([disabled])')].map(x => M.arr[+x.value]).filter(Boolean);
+  if (!pick.length) { showToast('Tick at least one book.'); return; } let id = Date.now();
+  pick.forEach(x => { const isbn = String(x.isbn || '').replace(/[^0-9Xx]/g, ''); prospects.push({ id: id++, title: String(x.title).slice(0, 200), author: M.au, series: x.series ? `${x.series}${x.num != null && x.num !== '' ? ' #' + x.num : ''}` : '', genre: 'Other', pages: parseInt(x.pages) || 0, grRating: null, isbn: isbn.length >= 10 ? isbn : null, coverUrl: null, dateAdded: todayISO(), publishedYear: parseInt(x.year) || undefined }); });
+  saveProspects(); try { renderProspects(); } catch (e) {} LW._miss = null; closeAppSheet(); showToast(`Added ${pick.length} book${pick.length === 1 ? '' : 's'} to your Wishlist ✓`, null, null, 5000);
+}
+(function () { const w0 = lwWorlds; lwWorlds = function () { let h = w0.apply(this, arguments); if (!LW.w || !h.includes('<div class="lw-acts">')) return h;
+  return h.replace('<div class="lw-acts">', `<div class="lw-acts">${lwAct('📚 Find the rest of this series', `lwSeriesSheet('${escapeAttr(LW.w)}')`)}`); }; })();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28416,6 +28469,8 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.65', title: 'Find the rest of a series', date: 'Dec 2026', groups: {
+  New: ["Each world page has 📚 Find the rest of this series. It reads the series field of your books and lists the others that belong, including linked series and eras like Mistborn Era 1 and 2. Same-series books come ticked, other books by the author come unticked (so anthologies stay out), and nothing moves until you tap Add.", "From there, 🔎 Find books I don't have yet copies a prompt for Gemini (or asks the AI) and lists every book in the series. Books you already have are marked, and you tick which new ones go on your Wishlist."] } });
 PATCH_NOTES.unshift({ v: '14.64', title: 'Check before adding', date: 'Dec 2026', groups: {
   Improved: ["Edit or expand this world: after you paste Gemini's answer (or ask the AI), a Check before adding list shows every entry. Untick anything wrong and fix names or descriptions. Nothing goes in until you tap Add ticked entries."] } });
 PATCH_NOTES.unshift({ v: '14.63', title: 'Choose a book\'s world', date: 'Dec 2026', groups: {
