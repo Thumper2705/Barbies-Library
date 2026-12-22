@@ -6213,6 +6213,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r64-it{border-bottom:1px solid rgba(201,165,74,.18);padding:8px 0}.r64-top{display:flex;align-items:center;gap:8px}.r64-top input[type=checkbox]{width:22px;height:22px;flex:none}.r64-n{flex:1;min-width:0;font-weight:600}.r64-d{width:100%;margin-top:6px;font-size:14px}.r64-f{display:block;opacity:.7;margin-top:4px}
 .r66-pick{border:1px solid rgba(201,165,74,.45);border-radius:12px;padding:8px 10px 10px;margin-bottom:10px}
 .r68-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(201,165,74,.18);padding:12px 2px;color:inherit;min-height:56px}.r68-row b{display:block}.r68-row small{display:block;opacity:.72;font-size:13px}.r68-row span:nth-child(2){flex:1;min-width:0}.r68-ic{font-size:22px;width:32px;text-align:center}.r68-row i{font-style:normal;opacity:.6}
+.r71-trail{margin:8px 0;border:1px solid rgba(201,165,74,.3);border-radius:12px;padding:8px 12px;font-size:14px}.r71-trail summary{font-weight:600;cursor:pointer}.r71-trail ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
@@ -7176,7 +7177,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.70";
+const SYSTEM_BUILD_VERSION = "14.71";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -16034,7 +16035,7 @@ async function wikiPlot(b) {
   const W = 'https://en.wikipedia.org/w/api.php?format=json&origin=*&';
   let found = null;
   try {
-    const s = await getJson(W + `action=query&list=search&srlimit=5&srsearch=${enc(`${title} ${sur} novel`)}`);
+    const s = await getJson(W + `action=query&list=search&srlimit=5&srsearch=${enc(`${title} ${authorFullName(b.author) || sur} novel`)}`);
     const words = qNorm(title).split(' ').filter(w => w.length > 2);
     for (const hit of (s.query?.search || []).slice(0, 4)) {
       const ht = qNorm(hit.title); if (words.length && !words.some(w => ht.includes(w))) continue;
@@ -27867,12 +27868,13 @@ aiAskSearch = async function (prompt) {
     const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n'); if (!t) throw new Error('empty'); return t;
   };
   // models that are on Google's free tier, best first; then the same without web search
-  const plan = [['gemini-2.5-flash-lite', true], ['gemini-2.5-flash', true], ['gemini-flash-latest', true], ['gemini-2.5-flash-lite', false], ['gemini-2.5-flash', false]];
+  const ms = await aiModelList(); FX.tries = [];
+  const plan = ms.slice(0, 2).map(m => [m, true]).concat(ms.map(m => [m, false]));
   const skip = new Set(); let last = null, waited = false, tout = 0;
   for (let i = 0; i < plan.length; i++) {
     const [model, search] = plan[i]; if (FX.stop) break; if (skip.has(model + search) || skip.has(model)) continue;
-    try { return await call(model, search); }
-    catch (e) {
+    try { const t = await call(model, search); FX.tries.push(`${model}${search ? ' + web' : ''}: ✓`); return t; }
+    catch (e) { FX.tries.push(`${model}${search ? ' + web' : ''}: ${String(e && e.message)}`);
       const rank = x => ({ day: 6, used: 5.5, nofree: 5, minute: 4, badkey: 7, net: 3, timeout: 2 })[String(x && x.message)] || 1;
       if (!last || rank(e) >= rank(last)) { last = e; FX.raw = e.raw || FX.raw; } const m = String(e.message);
       if (m === 'badkey' || m === 'nokey' || m === 'net') break;
@@ -27882,7 +27884,7 @@ aiAskSearch = async function (prompt) {
         for (let k = s; k > 0 && !FX.stop; k--) { try { fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); } catch (x) {} await new Promise(r => setTimeout(r, 1000)); }
         FX.waiting = false; i--; continue;
       }
-      if (m === 'day' || m === 'nofree' || m === 'used') skip.add(model); else if (m === 'minute') skip.add(model + search);
+      if (m === 'day' || m === 'nofree') skip.add(model); else if (m === 'minute' || m === 'used') skip.add(model + search);
       // anything else (a model that isn't there, an empty answer, a timeout): move on to the next one
     }
   }
@@ -27890,7 +27892,7 @@ aiAskSearch = async function (prompt) {
   throw last || new Error('busy');
 };
 fxQuotaText = function () {
-  const g = FX.raw ? ` Google said: “${FX.raw}”` : '';
+  const g = (FX.raw ? ` Google said: “${FX.raw}”` : '') + (FX.tries && FX.tries.length ? ` Tried: ${FX.tries.join(' · ')}.` : '');
   if (FX.why === 'day') return `Google's free daily AI allowance is used up. It belongs to your Google project, not the key, so a new key in the same project shares it. It resets at about ${fxResetTime()} your time.${g}`;
   if (FX.why === 'nofree') return `Google says this key has no free allowance for these models. Make a new key at aistudio.google.com in a project without billing, then paste it where you added this one.${g}`;
   if (FX.why === 'used') return `Google says the free AI limit is used up, but didn't say which one. If it's the per-minute limit, wait a minute and try again. If it's the daily one, it resets at about ${fxResetTime()} your time (midnight in California), not at your midnight.${g}`;
@@ -28034,7 +28036,7 @@ aiTest = async function () {
 const lwBuildAi0 = lwBuild;
 const lwBuildPrompt0 = lwBuildPrompt;
 lwBuildPrompt = function (w) {
-  let p = lwBuildPrompt0(w); const W = lwW(w.k); const have = [];
+  let p = lwBuildPrompt0(w); const W = lwW(w.k); const have = []; const isb = w.books.filter(b => b.isbn).map(b => `"${stripQuotes(b.title)}" ISBN ${b.isbn}`); if (isb.length) p += `\nISBNs to identify the books: ${isb.join('; ')}.`;
   LW_KINDS.forEach(([k]) => Object.values((W.ai || {})[k] || {}).forEach(e => { if (e && e.n) have.push(e.n); }));
   if (have.length) p += `\nAlready saved (${have.length}): ${have.slice(0, 120).join(', ')}. Add anyone and anything missing, and for the saved ones fill any fields you know. Keep the same names.`;
   return p;
@@ -28374,6 +28376,107 @@ function undoRow() { return R69_UNDO ? `<button class="r68-row" onclick="undoLas
   const f0 = fxLibrarySheet; fxLibrarySheet = function () { const r = f0.apply(this, arguments); const b = document.getElementById('appSheetBody'); if (b) { b.insertAdjacentHTML('afterbegin', `<div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();setTimeout(nfSheet,250)">🧾 Needs filling list</button></div>`); if (R69_UNDO) b.insertAdjacentHTML('beforeend', undoRow()); } return r; };
   if (typeof ossRow === 'function') { const r0 = ossRow; ossRow = function (ic, label) { const h = r0.apply(this, arguments); return label === 'Library tools' ? h + r0('🧾', 'Needs filling', 'Books missing a blurb, pages, cover or notes', 'nfSheet()') + (R69_UNDO ? r0('↩', 'Undo last change', R69_UNDO.label, 'undoLast()') : '') : h; }; }
 })();
+
+// the Gemini models this key can use, newest Flash first (cached for a day), with the old ones as a fallback
+async function aiModelList() {
+  const base = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+  try { const c = JSON.parse(localStorage.getItem('barbies_ai_models') || 'null'); if (c && Date.now() - c.t < 864e5 && c.k === aiGemKey().slice(-6) && c.m.length) return c.m; } catch (e) {}
+  let list = [];
+  try { const r = await withTimeout(fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + enc(aiGemKey())), 15000); const j = await r.json();
+    list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|audio|live|embed|vision|thinking|exp|-\d{3}$|computer|robotics/.test(n));
+    const ver = n => { const v = n.match(/gemini-(\d+(?:\.\d+)?)/); return v ? parseFloat(v[1]) : 0; };
+    list.sort((a, b) => ver(b) - ver(a) || (/preview/.test(a) - /preview/.test(b)) || (/lite/.test(b) - /lite/.test(a)) || a.length - b.length);
+  } catch (e) {}
+  const m = [...new Set(list.slice(0, 6).concat(base))].slice(0, 8);
+  try { localStorage.setItem('barbies_ai_models', JSON.stringify({ t: Date.now(), k: aiGemKey().slice(-6), m })); } catch (e) {}
+  return m;
+}
+// ── 14.71 · look-ups: ISBN first, the author's full name everywhere, more free sources, and a "where it looked" line ──
+const LK_TRAIL = new Map(); // book id → ['Open Library ✓ blurb, pages', 'Google ✕ limit', …]
+function lkNote(b, s) { if (!b || b.id == null) return; const a = LK_TRAIL.get(String(b.id)) || []; if (!a.includes(s)) a.push(s); LK_TRAIL.set(String(b.id), a); }
+function lkGot(r) { if (!r) return ''; return ['blurb', 'pages', 'isbn', 'year', 'cover', 'author', 'series'].filter(k => r[k]).concat((r.categories || []).length ? ['genres'] : []).join(', '); }
+function lkIsbn(b) { const i = String(b && b.isbn || '').replace(/[^0-9Xx]/g, ''); return i.length >= 10 ? i : ''; }
+// record what each source gave
+(function () {
+  const rec = (fn, name) => { const f = window[fn]; if (typeof f !== 'function') return; window[fn] = async function (b) { try { const r = await f.apply(this, arguments); lkNote(b, r ? `${name} ✓ ${lkGot(r) || 'match'}` : `${name}: nothing`); return r; } catch (e) { lkNote(b, `${name} ✕ ${e && e.busy ? 'limit reached' : 'failed'}`); throw e; } }; };
+  rec('lookupGoogle', 'Google Books'); rec('lookupOpenLibrary', 'Open Library'); rec('lookupApple', 'Apple Books');
+  const w0 = fxWiki; fxWiki = async function (b) { try { const r = await w0.apply(this, arguments); lkNote(b, r ? 'Wikipedia ✓ ' + ['chars', 'places', 'story'].filter(k => r[k] && r[k].length).join(', ') : 'Wikipedia: no page found'); return r; } catch (e) { lkNote(b, 'Wikipedia ✕ failed'); throw e; } };
+})();
+// step 1: identify the book by ISBN (or find its ISBN first), learn the author's full name, and pull every detail Open Library and Wikidata hold
+async function lkIdentify(b) {
+  const out = {}; const t = lookTitle(b);
+  try {
+    if (!lkIsbn(b)) { // find an ISBN by title + author, but only accept a real title match
+      const j = await lkJson(`https://openlibrary.org/search.json?title=${enc(t.split(':')[0])}${authorSurname(b.author) ? '&author=' + enc(authorFullName(b.author) || authorSurname(b.author)) : ''}&limit=5&fields=key,title,author_name,isbn`);
+      const hit = lkPick((j && j.docs) || [], b, d => d.title, d => d.author_name)[0];
+      const isbn = hit && ((hit.isbn || []).find(i => i.length === 13 && /^97[89]/.test(i)) || (hit.isbn || [])[0]);
+      if (isbn) { out.isbn = isbn; b.isbn = b.isbn || isbn; } if (hit && hit.author_name && hit.author_name[0]) out.author = hit.author_name[0];
+      if (hit && hit.key) out.work = hit.key;
+      if (!hit) { // maybe the author is misspelt: same exact title, author surname a letter or two off
+        const j2 = await lkJson(`https://openlibrary.org/search.json?title=${enc(t.split(':')[0])}&limit=10&fields=key,title,author_name,isbn`);
+        const sur = String(authorSurname(b.author) || '').toLowerCase(); const lev = (a, c) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= c.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= c.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === c[j - 1] ? 0 : 1)); return d[a.length][c.length]; };
+        const near = ((j2 && j2.docs) || []).find(x => titleOk(x.title, b.title) && (x.author_name || []).some(n => sur && lev(String(n).toLowerCase().split(/\s+/).pop(), sur) <= 2));
+        if (near) { const n = near.author_name.find(n => lev(String(n).toLowerCase().split(/\s+/).pop(), sur) <= 2); lkNote(b, `Author check: did you mean ${n}? (saved as ${displayAuthor(b.author)})`); out.maybeAuthor = n; }
+      }
+    }
+    const isbn = lkIsbn(b);
+    if (isbn) {
+      const d = await lkJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`); const e = d && d['ISBN:' + isbn];
+      if (e) { if (e.authors && e.authors[0] && e.authors[0].name) out.author = e.authors[0].name; if (e.number_of_pages) out.pages = e.number_of_pages; const y = parseInt(String(e.publish_date || '').match(/\d{4}/)); if (y) out.year = y;
+        if (e.cover && (e.cover.large || e.cover.medium)) out.cover = (e.cover.large || e.cover.medium).replace('http://', 'https://'); out.categories = (e.subjects || []).map(s => s.name || s).slice(0, 20); }
+      if (!out.work) { const x = await lkJson(`https://openlibrary.org/isbn/${isbn}.json`).catch(() => null); if (x && x.works && x.works[0]) out.work = x.works[0].key; }
+    }
+    if (out.work && !bookBlurb(b)) { const w = await lkJson(`https://openlibrary.org${out.work}.json`).catch(() => null); const ds = w && (typeof w.description === 'string' ? w.description : w.description && w.description.value); if (ds && ds.length > 60) out.blurb = cleanDescription(ds); if (w && w.subjects) out.categories = (out.categories || []).concat(w.subjects.slice(0, 20)); }
+    lkNote(b, `Open Library by ISBN ${lkGot(out) ? '✓ ' + lkGot(out) : ': nothing'}`);
+  } catch (e) { lkNote(b, 'Open Library by ISBN ✕ failed'); }
+  // Wikidata: series, number in series and the author's full name, by ISBN
+  try { const isbn = lkIsbn(b); if (isbn) { const w = await lkWikidata(isbn); if (w) { if (w.author) out.author = out.author || w.author; if (w.series) out.series = w.series + (w.num ? ' #' + w.num : ''); if (w.genres) out.categories = (out.categories || []).concat(w.genres); lkNote(b, `Wikidata ✓ ${['author', 'series'].filter(k => w[k]).join(', ') || 'match'}`); } else lkNote(b, 'Wikidata: nothing'); } } catch (e) { lkNote(b, 'Wikidata ✕ failed'); }
+  // the full name is saved for every book by this author
+  try { if (out.author && auHasFull(auParseOne(out.author)) && auFits(out.author, auParse(b.author)[0])) auLearn(out.author); } catch (e) {}
+  return out;
+}
+async function lkWikidata(isbn) {
+  const i13 = isbn.length === 13 ? isbn.replace(/^(\d{3})(\d)(\d{2})(\d{6})(\d)$/, '$1-$2-$3-$4-$5') : '';
+  const vals = [isbn, i13].filter(Boolean).map(v => `"${v}"`).join(' ');
+  const q = `SELECT ?authorLabel ?seriesLabel ?num ?genreLabel WHERE { VALUES ?v { ${vals} } { ?ed wdt:P212 ?v } UNION { ?ed wdt:P957 ?v } UNION { ?ed wdt:P212 ?x . FILTER(REPLACE(?x,"-","") = "${isbn}") }
+    OPTIONAL { ?ed wdt:P629 ?w0 } BIND(COALESCE(?w0, ?ed) AS ?w) OPTIONAL { ?w wdt:P50 ?author } OPTIONAL { ?w p:P179 ?st . ?st ps:P179 ?series . OPTIONAL { ?st pq:P1545 ?num } } OPTIONAL { ?w wdt:P136 ?genre }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 20`;
+  const r = await withTimeout(fetch('https://query.wikidata.org/sparql?format=json&query=' + enc(q), { headers: { Accept: 'application/sparql-results+json' } }), 15000); if (!r.ok) return null;
+  const rows = ((await r.json()).results || {}).bindings || []; if (!rows.length) return null; const v = k => (rows.find(x => x[k]) || {})[k]?.value || '';
+  return { author: v('authorLabel'), series: v('seriesLabel'), num: v('num'), genres: [...new Set(rows.map(x => x.genreLabel && x.genreLabel.value).filter(Boolean))] };
+}
+// Apple Books by ISBN first
+(function () { const a0 = lookupApple; lookupApple = async function (b) { const isbn = lkIsbn(b);
+  if (isbn) { try { const j = await lkJson(`https://itunes.apple.com/lookup?isbn=${isbn}`); const r = j && j.results && j.results[0]; if (r && (r.description || r.artworkUrl100)) { lkNote(b, 'Apple Books by ISBN ✓ ' + [r.description ? 'blurb' : '', r.artworkUrl100 ? 'cover' : ''].filter(Boolean).join(', ')); } if (r && (r.description || r.artworkUrl100)) return { blurb: cleanDescription(r.description || ''), year: parseInt(String(r.releaseDate || '').slice(0, 4)) || null, categories: r.genres || [], cover: r.artworkUrl100 ? r.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.') : null }; } catch (e) {} }
+  return a0.apply(this, arguments); }; })();
+// the whole look-up: identify first (ISBN, full name), then the usual sources with the ISBN and full name, then fill what's still empty from the identify step
+(function () { const f0 = fillBookInfo; fillBookInfo = async function (b) {
+  LK_TRAIL.delete(String(b.id)); const hadIsbn = !!lkIsbn(b); let id = {}; if (missingFields(b).length || !hadIsbn) { try { id = await lkIdentify(b); } catch (e) {} }
+  let r = []; try { r = await f0.apply(this, arguments) || []; } catch (e) { if (!Object.keys(id).length) throw e; }
+  if (!r.length && id.maybeAuthor) { try { const alt = Object.assign({}, b, { author: id.maybeAuthor }); const r2 = await f0.call(this, alt) || [];
+    const map = { blurb: 'blurb', pages: 'pages', isbn: 'isbn', year: 'publishedYear', cover: 'autoCoverUrl', genre: 'genre', spice: 'spice' }; r2.forEach(k => { if (map[k]) { b[map[k]] = alt[map[k]]; if (k === 'cover') b._coverMiss = false; r.push(k); } });
+    if (r2.length) lkNote(b, `Found using ${id.maybeAuthor}. Fix the author on the book if that's right.`); } catch (e) {} }
+  const need = missingFields(b); const put = (k, ok) => { if (ok && !r.includes(k)) r.push(k); };
+  if (!hadIsbn && lkIsbn(b)) put('isbn', true);
+  if (need.includes('blurb') && id.blurb) { b.blurb = id.blurb; put('blurb', true); }
+  if (need.includes('pages') && id.pages) { b.pages = id.pages; put('pages', true); }
+  if (need.includes('year') && id.year) { b.publishedYear = id.year; put('year', true); }
+  if (need.includes('cover') && id.cover && !b.coverLocked) { b.autoCoverUrl = id.cover; b._coverMiss = false; put('cover', true); }
+  if (need.includes('genre') && (id.categories || []).length) { const g = genresFromCategories(id.categories); if (g.length) { b.genre = g.join(', '); put('genre', true); } }
+  if ((!b.series || /^standalone$/i.test(b.series)) && id.series) { b.series = id.series; put('series', true); }
+  return r; }; })();
+// Wikipedia: search with the author's full name and accept "Title (novel)"-style page names
+(function () { const n = s => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const w0 = fxWiki; fxWiki = async function (b) { let r = await w0.apply(this, arguments); if (r) return r;
+    try { const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&'; const title = stripQuotes(b.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ').trim();
+      const sr = await (await withTimeout(fetch(api + 'action=query&list=search&srlimit=8&srsearch=' + enc(`"${title}" ${authorFullName(b.author) || ''}`)), 15000)).json();
+      const hit = ((sr.query && sr.query.search) || []).find(h => { const a = n(h.title), t = n(title); return a && t && (a.startsWith(t) || t.startsWith(a)) && Math.min(a.length, t.length) >= 4; });
+      if (hit && n(hit.title) !== n(title)) r = await w0.call(this, Object.assign({}, b, { title: hit.title.replace(/\s*\(.*?\)\s*$/, '') })); } catch (e) {}
+    return r; }; })();
+// show where each book was looked up, on the check screen
+(function () { const r0 = fxReviewBook; fxReviewBook = function (it) { const out = r0.apply(this, arguments); try { const T = LK_TRAIL.get(String(it && it.b && it.b.id)); const body = document.getElementById('appSheetBody');
+  if (T && T.length && body && !body.querySelector('.r71-trail')) { const p = body.querySelector('.label-hint'); const h = `<details class="r71-trail"><summary>Where it looked (${T.length})</summary><ul>${T.map(x => `<li>${lbEsc(x)}</li>`).join('')}</ul></details>`; if (p) p.insertAdjacentHTML('afterend', h); else body.insertAdjacentHTML('afterbegin', h); } } catch (e) {} return out; }; })();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28581,6 +28684,8 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.71', title: 'AI tries newer free models', date: 'Dec 2026', groups: {
+  Fixed: ["The AI helper now reads which Gemini models your key can use and tries the newest free Flash models first, instead of only three older ones. If web search is what Google refuses, it asks again without search instead of giving up on that model.", "When it still can't get an answer, the message lists every model it tried and what Google said for each."] } });
 PATCH_NOTES.unshift({ v: '14.70', title: 'Honest AI limit message', date: 'Dec 2026', groups: {
   Fixed: ["When Google says the free AI limit is used up without saying which limit, the app no longer guesses \"per minute, your daily allowance is fine\". It says it may be either, and that the daily allowance resets at midnight in California (7 PM in Sydney), not at your midnight."] } });
 PATCH_NOTES.unshift({ v: '14.69', title: 'Fill, Needs filling and Undo', date: 'Dec 2026', groups: {
