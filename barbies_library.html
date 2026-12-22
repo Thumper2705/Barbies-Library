@@ -3199,8 +3199,7 @@ html[data-mode="light"] #os { --card: color-mix(in srgb, #fff 80%, transparent);
 body:not(.os-hub) #os .osHubWrap { opacity: 0; visibility: hidden; pointer-events: none; }
 body.os-hub #os .osHubWrap { transition: opacity .35s; }
 body.os-hub { overflow: hidden !important; }
-html:has(body.os-hub) { overflow: hidden; overscroll-behavior: none; }
-body.os-hub [id$="View"].visible { display: none !important; pointer-events: none !important; }
+body.os-hub > [id$="View"].visible { visibility: hidden !important; pointer-events:none !important; position:fixed!important; inset:0; overflow:hidden!important; }
 /* While an app is open: the real page is the window. Old chrome retired. */
 body.os-on .header, body.os-on .settings-dots-trigger, body.os-on .mini-header, body.os-on .search-trigger, body.os-on .trophies-trigger, body.os-on .bottom-nav, body.os-on #sideDrawerOverlay { display: none !important; }
 body.os-on { padding-top: calc(env(safe-area-inset-top, 0px) + 66px) !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
@@ -6231,9 +6230,11 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r76-scan .lb-rrow span { display: grid; gap: 2px; min-width: 0; } .r76-scan small { opacity: .75; overflow-wrap: anywhere; }
 .r76-cmp { display: grid; gap: 8px; margin: 8px 0 12px; } .r76-cmp select { width: 100%; }
 .r76-ct { width: 100%; border-collapse: collapse; } .r76-ct th { text-align: left; font-weight: 500; opacity: .8; padding: 7px 4px; } .r76-ct td { text-align: right; padding: 7px 4px; font-weight: 600; overflow-wrap: anywhere; } .r76-ct tr + tr { border-top: 1px solid var(--u-edge, rgba(127,127,127,.2)); }
+#globalInfoCardOverlaySleeve .trading-card-perspective { max-height:none } #r78CardEntry {padding:12px 0 4px;position:relative} #r78CardEntry button{width:100%;min-height:46px} #r78CardEntry[hidden],#r78IndexTab[hidden],.r78-hub-tile[hidden]{display:none!important}
+.r78-hub-head{margin-bottom:14px;text-align:left}.r78-hub-head .lb-bt{overflow-wrap:anywhere}.r78-hub-actions,.r78-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 16px}.r78-hub-actions>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0!important}.r78-hub-label{font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--text-parchment);margin:16px 0 8px}.r78-hub-tile{min-width:0;min-height:82px;padding:12px 9px;border:1px solid var(--border-iron);border-radius:14px;color:var(--text-parchment);background:var(--card-slate);text-align:left;display:grid;gap:6px;align-content:start;overflow-wrap:anywhere;font:inherit}.r78-hub-tile .i{width:20px;height:20px;color:var(--gold);fill:none;stroke:currentColor;stroke-width:1.5}.r78-hub-tile small{color:var(--text-muted);font-size:.82em}.r78-hub-tile:focus-visible,#r78CardEntry button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.r78-hub-filter{display:grid;gap:5px;margin:8px 0}#modal[data-tab="index"] .modal-body [data-tab]:not([data-tab="index"]){display:none!important}@media(max-width:350px){.r78-hub-grid,.r78-hub-actions{grid-template-columns:1fr}}
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
-<script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function (e) { if (e.target === window && document.body && document.body.classList.contains('os-on')) document.documentElement.classList.add('bl-up'); });</script>
+<script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000);</script>
 </head>
 <body data-view="home">
 
@@ -6818,6 +6819,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
       <div class="trading-card-chassis card-front" id="infoCardFront"></div>
       <div class="trading-card-chassis card-back" id="infoCardBack"></div>
     </div>
+    <div id="r78CardEntry" hidden></div>
   </div>
 </div>
 
@@ -7036,8 +7038,10 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
       <button type="button" role="tab" data-tab-btn="tags" onclick="setEditTab('tags')">Tags</button>
       <button type="button" role="tab" data-tab-btn="details" onclick="setEditTab('details')">Details</button>
       <button type="button" role="tab" data-tab-btn="movies" onclick="setEditTab('movies')">Movies</button>
+      <button type="button" role="tab" data-tab-btn="index" id="r78IndexTab" onclick="setEditTab('index')">Index</button>
     </div>
     <div class="modal-body">
+      <div class="modal-section" data-tab="index" id="r78IndexBody"></div>
       <div class="modal-section" data-tab="progress" id="modalStatusSection">
         <div class="modal-label">Reading Status</div>
         <div class="status-select-row" id="statusBtns"></div>
@@ -7194,7 +7198,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.77";
+const SYSTEM_BUILD_VERSION = "14.78";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -16740,7 +16744,7 @@ function lkPick(items, b, title, authors) {
 }
 lookupGoogle = async function (b) {
   if (Date.now() < googleBlockedUntil) throw new LookupError('rate_or_quota', 429); // still resting after Google said its limit was reached
-  const t = lookTitle(b), sur = authorSurname(b.author), full = (typeof authorFullName === 'function' ? authorFullName(b.author) : '') || sur; const isbn = validISBN(b.isbn); const cl = x => String(x).replace(/"/g, '');
+  const t = lookTitle(b), sur = authorSurname(b.author), full = (typeof authorFullName === 'function' ? authorFullName(b.author) : '') || sur; const isbn = lkIsbn(b); const cl = x => String(x).replace(/"/g, '');
   const qs = [...new Set([isbn && `isbn:${isbn}`, `intitle:"${cl(t.split(':')[0])}"${full ? ` inauthor:"${cl(full)}"` : ''}`, `${t} ${full}`.trim(), sur && full !== sur ? `intitle:"${cl(t.split(':')[0])}" inauthor:${sur}` : ''].filter(Boolean))];
   for (const q of qs) {
     let data; try { data = await lkJson(`https://www.googleapis.com/books/v1/volumes?q=${enc(q)}&maxResults=10&printType=books`); }
@@ -16748,9 +16752,12 @@ lookupGoogle = async function (b) {
     const vols = ((data && data.items) || []).map(i => i.volumeInfo || {});
     const cls = v => classifyMatch(b, { title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), authors: v.authors, isbns: (v.industryIdentifiers || []).map(i => i.identifier) });
     // an ISBN search must return that exact edition with the right title and author; a title search must match title and author
-    const hit = q.startsWith('isbn:') ? vols.filter(v => cls(v) === 'verified_edition') : vols.filter(v => ['verified_edition', 'verified_work', 'edition_mismatch'].includes(cls(v)) || (!isbn && cls(v) === 'verified_work'));
+    const possible = v => cls(v) === 'needs_confirmation' && titleExact(v.title + (v.subtitle ? ': ' + v.subtitle : ''), b.title) && authorMatch(b.author, v.authors) !== 'conflict' && !!(v.authors || []).length;
+    const hit = q.startsWith('isbn:') ? vols.filter(v => cls(v) === 'verified_edition' || (possible(v) && editionMatch(isbn, (v.industryIdentifiers || []).map(i => i.identifier)))) : vols.filter(v => ['verified_edition', 'verified_work', 'edition_mismatch'].includes(cls(v)) || possible(v));
+    if (hit.length && !hit.some(v => ['verified_edition','verified_work','edition_mismatch'].includes(cls(v)))) LK_CONFIRM.add(bkRef(b));
+    if (hit.length) try { const x=auParse(b.author); if(x.length===1&&!auHasFull(x[0])) {const f=(hit[0].authors||[]).find(n=>auFits(n,x[0])); if(f)auSuggest(b.author,f,bkRef(b));} } catch(e) {}
     if (!hit.length) continue;
-    const sameEd = hit.filter(v => !isbn || cls(v) === 'verified_edition'); // pages, ISBN and cover only from the same edition
+    const sameEd = hit.filter(v => !isbn || cls(v) === 'verified_edition' || (possible(v) && editionMatch(isbn,(v.industryIdentifiers||[]).map(i=>i.identifier)))); // pages, ISBN and cover only from the same edition
     const ed = sameEd[0] || null; const best = ed || hit[0];
     const ids = (ed && ed.industryIdentifiers) || [];
     return {
@@ -16769,7 +16776,7 @@ lookupOpenLibrary = async function (b) {
   const t = lookTitle(b), sur = authorSurname(b.author), full = (typeof authorFullName === 'function' ? authorFullName(b.author) : '') || sur;
   const f = 'key,title,subtitle,author_name,isbn,number_of_pages_median,first_publish_year,subject,cover_i,edition_count';
   const urls = [...new Set([`https://openlibrary.org/search.json?title=${enc(t.split(':')[0])}${full ? `&author=${enc(full)}` : ''}&limit=8&fields=${f}`, sur && full !== sur ? `https://openlibrary.org/search.json?title=${enc(t.split(':')[0])}&author=${enc(sur)}&limit=8&fields=${f}` : '', `https://openlibrary.org/search.json?q=${enc(`${t} ${full}`.trim())}&limit=8&fields=${f}`].filter(Boolean))];
-  const isbn = validISBN(b.isbn); if (isbn) urls.unshift(`https://openlibrary.org/search.json?isbn=${isbn}&limit=3&fields=${f}`);
+  const isbn = lkIsbn(b); if (isbn) urls.unshift(`https://openlibrary.org/search.json?isbn=${isbn}&limit=3&fields=${f}`);
   for (const url of urls) {
     const j = await lkJson(url); const docs = (j && j.docs) || [];
     const hit = (url.includes('?isbn=') ? docs.filter(d => titleOk(d.title || '', b.title) && authorMatch(b.author, d.author_name) !== 'conflict') : lkPick(docs, b, d => d.title + (d.subtitle ? ': ' + d.subtitle : ''), d => d.author_name)).sort((x, y) => (y.edition_count || 0) - (x.edition_count || 0));
@@ -16810,7 +16817,7 @@ function spiceFromTags(tags, b) {
 fillBookInfo = async function (b) {
   const need = missingFields(b);
   const wantSpice = b.spice == null && bookFormat(b) !== 'Non-Fiction';
-  if (!need.length && !wantSpice) return [];
+  if (!need.length && !wantSpice) { lkNote(b, 'Book databases: skipped (no basic metadata gaps); lore search is separate'); return []; }
   const got = []; let busyErr = null, tried = 0, failed = 0;
   const run = async bb => {
     const tryIt = async f => { tried++; try { const r = await f(bb); if (r) got.push(r); } catch (e) { failed++; busyErr = busyErr || e; } };
@@ -16822,7 +16829,7 @@ fillBookInfo = async function (b) {
   await run(b);
   // "Disney: Once Upon a Dream" → also try "Once Upon a Dream"
   const pre = /^([^:]{2,20}):\s*(.{3,})$/.exec(stripQuotes(b.title));
-  if (!got.length && pre && pre[1].trim().split(/\s+/).length <= 2) await run({ ...b, title: pre[2], isbn: null });
+  if (!got.length && pre && pre[1].trim().split(/\s+/).length <= 2) await run(bkTag({ ...b, title: pre[2], isbn: null },bkRef(b)));
   if (!got.length) { if (busyErr && tried && failed === tried) throw busyErr; return []; } // only an error when every source failed; otherwise it's "no match"
   const first = k => { for (const r of got) if (r[k]) return r[k]; return null; };
   const filled = [];
@@ -20790,7 +20797,7 @@ function osOpenApp(k, codeOverride) {
   const a = OS_APPS[k]; const prev = OS.app;
   if (prev && OS.kind === 'view') OS.scroll[prev] = window.scrollY;
   OS.app = k; OS.kind = codeOverride && /showView/.test(codeOverride) ? 'view' : a.kind;
-  document.body.classList.remove('os-hub'); document.body.classList.toggle('os-stage', OS.kind === 'stage');
+  document.body.classList.remove('os-hub'); document.body.classList.toggle('os-stage', OS.kind === 'stage'); r78LegacyViews(false);
   osEl('osWt').textContent = a.n;
   osRun(codeOverride || a.open);
   if (OS.kind === 'view') requestAnimationFrame(() => window.scrollTo(0, OS.scroll[k] || 0));
@@ -20800,7 +20807,7 @@ function osHome() {
   setTimeout(osTopH, 0);
   if (OS.app && OS.kind === 'view') OS.scroll[OS.app] = window.scrollY;
   try { if (document.getElementById('arcadeStage')?.classList.contains('show')) closeArcadeStage(); } catch (e) {}
-  OS.app = null; OS.kind = null; document.body.classList.remove('os-stage'); document.body.classList.add('os-hub'); osSnd('back');
+  OS.app = null; OS.kind = null; document.body.classList.remove('os-stage'); document.body.classList.add('os-hub'); r78LegacyViews(true); osSnd('back');
   osRefresh();
   osEl('osHubIn').animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
 }
@@ -20848,7 +20855,7 @@ window.addEventListener('orientationchange', () => setTimeout(osTopH, 300));
 function osStart() {
   setTimeout(osTopH, 0); setTimeout(osTopH, 600);
   if (!osEl('os')) return;
-  document.body.classList.add('os-on', 'os-hub');
+  document.body.classList.add('os-on', 'os-hub'); r78LegacyViews(true);
   osWireRow(); osBuild(); osRefresh();
   requestAnimationFrame(() => document.documentElement.classList.add('bl-up'));
   osEl('osHub').addEventListener('scroll', () => osEl('os').classList.toggle('solid', osEl('osHub').scrollTop > 4), { passive: true });
@@ -27359,30 +27366,73 @@ function fxWikiClean(s) {
   for (let n = 0; n < 6 && /\{\{[^{}]*\}\}/.test(s); n++) s = s.replace(/\{\{[^{}]*\}\}/g, '');
   return s.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/'''?/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').trim();
 }
+// 14.78 lookup-resilience: complete work title and supported number-spelling alternatives.
+// Preserve data provenance; Wikipedia is only a supplementary source, not book text.
+function r78WikiTitle(s) {
+ const ints=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+ return nameKey(String(s||'').trim().replace(/\s*\((?:novel|book)\)\s*$/i,'')).split(' ').map(w=>ints.indexOf(w)>=0?String(ints.indexOf(w)):w).join(' ');
+}
+function r78WikiAuthor(wt) {
+ const head=String(wt||'').split(/^==\s*[^=]/m)[0];
+ const line=/^\s*\|\s*(?:author|authors)\s*=\s*(.+)$/im.exec(head);
+ if(line) { const names=fxWikiClean(line[1].replace(/<br\s*\/?\s*>/gi,';')).split(/\s*(?:;|&|\band\b)\s*/i).filter(Boolean); if(names.length)return names; }
+ const lead=fxWikiClean(head.replace(/^\s*\|[^\n]*$/gm,'').replace(/\{\{[\s\S]*?\}\}/g,''));
+ const by=/\b(?:novel|book)\s+(?:written\s+)?by\s+([^.,;()\n]+?)(?=\s+(?:published|released|in\s+\d{4})\b|[.,;()\n]|$)/i.exec(lead);
+ return by?[by[1].trim()]:[];
+}
+function r78WikiBook(wt) {
+ const lead=String(wt||'').split(/^==\s*[^=]/m)[0];
+ if(/\{\{\s*Infobox\s+(?:television|film|video game|character|person|album|song|media franchise)\b/i.test(lead))return false;
+ if(/\{\{\s*Infobox\s+book\b/i.test(lead))return true;
+ const clean=fxWikiClean(lead);
+ return /\b(?:is|was)\s+(?:an?\s+)?(?:(?!\b(?:film|series|adaptation|episode|based)\b)[\w-]+\s+){0,10}(?:novel|book)\s+(?:written\s+)?by\b/i.test(clean);
+}
+function r78WikiParse(wt) {
+ const secs={};let cur='_';String(wt).split('\n').forEach(line=>{const m=/^==\s*([^=].*?)\s*==\s*$/.exec(line);if(m){cur=m[1].toLowerCase();secs[cur]='';}else secs[cur]=(secs[cur]||'')+line+'\n';});
+ const sec=re=>{const k=Object.keys(secs).find(x=>re.test(x));return k?secs[k]:'';};
+ const out={_wiki:true};
+ const list=raw=>raw.split('\n').filter(l=>/^\*[^*]/.test(l)).map(l=>{
+   const t=fxWikiClean(l.replace(/^\*\s*/,''));const bold=/'''\[?\[?([^'\]|]+?)(?:\|[^\]]*)?\]?\]?'''/.exec(l);
+   const split=t.match(/^(.{1,70}?)(?:\s[–—-]\s|:\s)(.+)$/);
+   const n=bold?fxWikiClean(bold[1]):split?split[1].trim():'';
+   const d=n&&t.includes(n)?t.slice(t.indexOf(n)+n.length).replace(/^\s*[–—:,-]\s*/,'').trim():'';
+   return n&&n.length<70&&d?{n,d:d.slice(0,300)}:null;
+ }).filter(Boolean);
+ const ch=uniqueBy(list(sec(/^(main )?characters(?:$| and)/)),x=>nameKey(x.n));if(ch.length)out.chars=ch.slice(0,30).map(c=>({...c,role:''}));
+ const pl=uniqueBy(list(sec(/^(setting|locations|places)$/)),x=>nameKey(x.n));if(pl.length)out.places=pl.slice(0,20);
+ // Attributed plot source snippets, without guessed chapter numbers or act structure.
+ const plot=fxWikiClean(sec(/^(plot|synopsis|summary|story)$/)).replace(/\n+/g,' ');
+ const sentences=plot.match(/[^.!?]+[.!?]+(?:\s|$)/g)||[];
+ if(sentences.length)out.story=sentences.slice(0,18).map((line,i)=>({act:'',ch:'',t:'Plot event '+(i+1),d:line.trim().slice(0,500),who:'',where:''}));
+ return out;
+}
 async function fxWiki(b) {
-  const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&';
-  const title = stripQuotes(b.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ').trim(); const norm = s => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const sr = await requestJSON(api + 'action=query&list=search&srlimit=6&srsearch=' + encodeURIComponent(`${title} ${authorFullName(b.author) || ''} novel`), {}, { timeout: 15000, signal: typeof FX !== 'undefined' ? FX.signal : undefined });
-  const hit = ((sr.query && sr.query.search) || []).find(h => norm(h.title) === norm(title)); if (!hit) return null;
-  const p = await requestJSON(api + 'action=parse&prop=wikitext&redirects=1&page=' + encodeURIComponent(hit.title), {}, { timeout: 15000, signal: typeof FX !== 'undefined' ? FX.signal : undefined });
-  const wt = p && p.parse && p.parse.wikitext && p.parse.wikitext['*']; if (!wt) return null;
-  const sur = String(displayAuthor(b.author) || '').trim().split(/\s+/).pop().toLowerCase(); if (sur.length > 2 && !wt.toLowerCase().includes(sur)) return null;
-  const secs = {}; let cur = '_'; wt.split('\n').forEach(line => { const m = /^==\s*([^=].*?)\s*==\s*$/.exec(line); if (m) { cur = m[1].toLowerCase(); secs[cur] = ''; } else secs[cur] = (secs[cur] || '') + line + '\n'; });
-  const sec = re => { const k = Object.keys(secs).find(x => re.test(x)); return k ? secs[k] : ''; };
-  const out = { _wiki: true };
-  const list = raw => raw.split('\n').filter(l => /^[*;:]/.test(l)).map(l => {
-    const bold = /'''\[?\[?([^'\]|]+?)(?:\|[^\]']*)?\]?\]?'''/.exec(l); const t = fxWikiClean(l.replace(/^[*;:]+\s*/, ''));
-    let n = bold ? fxWikiClean(bold[1]) : t.split(/\s[–—-]\s|:|,/)[0]; n = n.trim(); let d = t.slice(t.indexOf(n) + n.length).replace(/^\s*[–—:,-]\s*/, '').trim();
-    return n && n.length < 60 ? { n, d: d.slice(0, 400) } : null; }).filter(Boolean);
-  const ch = list(sec(/^(main )?characters|^cast|^characters and/)); if (ch.length) out.chars = ch.slice(0, 14).map(c => ({ n: c.n, d: c.d, role: '' }));
-  const pl = list(sec(/^setting|^locations|^places/)); if (pl.length) out.places = pl.slice(0, 6);
-  const plot = fxWikiClean(sec(/^plot|^synopsis|^summary|^story/)).replace(/\n+/g, ' ');
-  const sents = plot.match(/[^.!?]+[.!?]+(\s|$)/g) || [];
-  if (sents.length >= 5) { const N = Math.min(12, Math.max(5, Math.round(sents.length / 2))); const per = sents.length / N; const story = [];
-    for (let i = 0; i < N; i++) { const d = sents.slice(Math.round(i * per), Math.round((i + 1) * per)).join(' ').trim(); if (!d) continue; const w = d.split(/\s+/);
-      story.push({ act: LW_ACTS[Math.min(LW_ACTS.length - 1, Math.floor(i * LW_ACTS.length / N))], ch: '', t: w.slice(0, 6).join(' ').replace(/[,.;:]$/, '') + (w.length > 6 ? '…' : ''), d: d.slice(0, 500), who: '', where: '' }); }
-    if (story.length >= 5) out.story = story; }
-  return out.chars || out.places || out.story ? out : null;
+ const api='https://en.wikipedia.org/w/api.php?origin=*&format=json&';
+ const title=stripQuotes(b.title).trim(),full=authorFullName(b.author),sur=authorSurname(b.author);
+ const norm=r78WikiTitle(title),options={timeout:10000,signal:typeof FX!=='undefined'?FX.signal:undefined};
+ const qs=[title+' '+(full||sur)+' novel',title+' '+sur+' book']; const seen=new Set();
+ for(const q of [...new Set(qs)]) {
+   if(options.signal?.aborted)throw new LookupError('cancelled',0);
+   const sr=await requestJSON(api+'action=query&list=search&srlimit=8&srsearch='+enc(q),{},options);
+   const hits=((sr.query&&sr.query.search)||[]).filter(h=>r78WikiTitle(h.title)===norm);
+   for(const hit of hits.slice(0,3)) {
+     if(seen.has(hit.title))continue;seen.add(hit.title);
+     const p=await requestJSON(api+'action=parse&prop=wikitext&redirects=1&page='+enc(hit.title),{},options);
+     const wt=p?.parse?.wikitext?.['*'];if(!wt||!r78WikiBook(wt))continue;
+     const names=r78WikiAuthor(wt);if(!names.length||!sur)continue;
+     const match=authorMatch(b.author,names);if(match==='conflict')continue;
+     if(match==='unknown') {
+       const existing=auParse(b.author);if(existing.length!==1||names.length!==1||!auFits(names[0],existing[0]))continue;
+       auSuggest(b.author,names[0],bkRef(b));LK_CONFIRM.add(bkRef(b));
+     }
+     const out=r78WikiParse(wt),url='https://en.wikipedia.org/wiki/'+encodeURIComponent(hit.title.replace(/ /g,'_'));
+     out._source={title:'Wikipedia: '+hit.title,uri:url};
+     for(const k of ['chars','places','story'])for(const row of out[k]||[]){row.src=url;row.source=url;}
+     if(out.chars||out.places||out.story)return out;
+     lkNote(b,'Wikipedia: matched book, no supported character/place/plot sections');return null;
+   }
+ }
+ return null;
 }
 
 // ── the AI: main free model, then the lighter free model, then wait and try again ──
@@ -27420,7 +27470,13 @@ async function fxGather(items, label) {
   // every source is tried for real, also in the preview; if none can be reached, it says so instead of guessing
   for (const it of items) { if (FX.stop) break; fxProg(`Looking online: ${stripQuotes(it.b.title)}`, label);
     const st = faSnap(it.c); try { await fillBookInfo(it.c); } catch (e) { try { lkNote(it.b, 'Look-up stopped: ' + lkWhy(e)); } catch (x) {} } fxDiff(it, st, 'online'); try { const rf = it.ref || bkRef(it.b, it.isP); if (LK_CONFIRM.has(rf)) Object.keys(it.D).forEach(k => { if (it.D[k].src === 'online' || it.D[k].src === 'guessed') it.D[k].src += ', check: author or title not an exact match'; }); if (LK_ISBN_GUESS.has(rf) && it.D.isbn) it.D.isbn.src = 'online, one edition of this book: check it is yours'; } catch (e) {} try { const m = LK_MAYBE.get(it.ref || bkRef(it.b, it.isP)); it.maybeAuthor = m ? m.author : ''; if (m) Object.keys(m.data || {}).forEach(k => { if (FX_F[k] && !it.D[k] && fxBlank(it.c[k]) !== false || (FX_F[k] && !it.D[k] && !(+it.c[k] > 0) && ['pages', 'publishedYear'].includes(k))) it.D[k] = { v: m.data[k], src: 'if author is ' + m.author }; }); } catch (e) {}
-    if (!it.isP) { try { const w = await fxWiki(it.b); if (w) fxLoreAdd(it.r, w); } catch (e) {} } }
+    if (!it.isP) {
+      const scoped=it.ref||bkRef(it.b,it.isP);
+      const gaps=fxMissing(it);
+      if(gaps.some(f=>['characters','story','places'].includes(f))) {
+        try { const w=await fxWiki(it.b); if(w) {fxLoreAdd(it.r,w);if(w._source)it.sources=[w._source];if(LK_CONFIRM.has(scoped))it.unchecked=true;} } catch(e) {}
+      } else lkNote(it.b,'Wikipedia: skipped (no character, story or place gaps)');
+    } }
   try { const T = items.map(it => (LK_TRAIL.get(it.ref || bkRef(it.b, it.isP)) || []).join(' ')).join(' ');
     const all = items.flatMap(it => LK_TRAIL.get(it.ref || bkRef(it.b, it.isP)) || []); if (all.length && all.every(x => /✕/.test(x)) && /couldn't reach it/.test(T)) FX.err = (typeof inPreviewNow === 'function' && inPreviewNow()) ? 'None of the book databases could be reached from this preview. The Connection check in Settings shows each one. The copy prompt still works here.' : 'None of the book databases could be reached. Check your internet, or run the Connection check in Settings.'; } catch (e) {}
   const need = items.filter(it => fxMissing(it).length);
@@ -27436,7 +27492,7 @@ async function fxGather(items, label) {
         const txt = res.text; const before = part.map(x => Object.keys(x.D).length + fxLoreCount(x.r)); const checked = !!res.grounded;
         const n = fxTake(part, txt, 'AI unchecked', { unchecked: true, strict: true, req, allowQuotes: checked });
         if (!n) { FX.err = fxTake.rejected < 0 ? (aiRejectText(fxTake.err) || 'The AI\'s answer couldn\'t be read, so nothing from it was used. Try again, or use the copy prompt.') : fxTake.rejected ? ((fxTake.bad || []).length && (fxTake.bad || []).every(r => (r.why || []).every(w => /^result\./.test(w))) ? 'The AI\'s reply had details in the wrong shape (for example text where a yes/no was needed), so nothing from it was used. Try again, or use the copy prompt.' : 'The AI answered about a different book, so nothing from it was used. Try again, or use the copy prompt.') : 'The AI answered, but its answer couldn\'t be read, so nothing from it was used. Try again, or use the copy prompt.'; }
-        part.forEach((x, j) => { x.unchecked = true; x.sources = (res.sources || []).slice(); fxTried(x, Object.keys(x.D).length + fxLoreCount(x.r) > before[j]); });
+        part.forEach((x, j) => { x.unchecked = true; x.sources = uniqueBy([...(x.sources||[]),...(res.sources||[])],s=>s.uri); fxTried(x, Object.keys(x.D).length + fxLoreCount(x.r) > before[j]); });
         done += part.length; }
       catch (e) { const m = String(e && e.message); aiNoteFail(e);
         if (m === 'cut' && part.length > 1) { part.slice().reverse().forEach(x => queue.unshift([x])); } // too long: ask about one book at a time
@@ -27450,7 +27506,7 @@ async function fxGather(items, label) {
 async function fxRun(list, opts) {
   opts = opts || {}; list = (list || []).filter(Boolean); if (!list.length) return;
   if (FX.run) { showToast('A fill is already running.'); return; }
-  FX.run = true; FX.stop = false; FX.quota = false; FX.err = ''; let left = [];
+  FX.run = true; FX.stop = false; FX.quota = false; FX.err = ''; FX.why=''; FX.raw=''; FX.tries=[]; FX.waitSeconds=0; FX.httpStatus=0; let left = [];
   try { FX.ctl = new AbortController(); FX.signal = FX.ctl.signal; } catch (e) { FX.signal = undefined; }
   if (list.length === 1) try { fxRestClear(list[0].id); } catch (e) {}
   try { try { closeInfoCardOverlay(); } catch (e) {} try { closeTradingCardOverlay(); } catch (e) {}
@@ -27458,7 +27514,13 @@ async function fxRun(list, opts) {
       const chunk = list.slice(i, i + 3); const label = list.length > 3 ? `Books ${i + 1} to ${Math.min(i + 3, list.length)} of ${list.length}` : '';
       const items = await fxGather(chunk.map(b => fxItem(b, opts.wish)), label);
       if (FX.stop) break;
-      for (let k = 0; k < items.length; k++) { const res = await fxReviewBook(items[k], i + k + 1, list.length, opts);
+      for (let k = 0; k < items.length; k++) {
+        const item=items[k], scoped=item.ref||bkRef(item.b,item.isP);
+        if(list.length>3&&FX.quota&&!Object.keys(item.D||{}).length&&!fxLoreCount(item.r||{})&&!item.maybeAuthor) {
+          const author=auPendBooks()[auShort(auParse(item.b.author)[0]||{first:'',last:''}).toLowerCase()];
+          if(!author||!(author.refs||[]).includes(scoped))continue;
+        }
+        const res = await fxReviewBook(item, i + k + 1, list.length, opts);
         if (res === 'stop' || res === 'copy' || res === 'world') { FX.stop = true; left = items.slice(res === 'copy' ? k : k + 1).map(x => x.b).concat(list.slice(i + 3)); if (res === 'copy') FX.copyAfter = true; break; } }
       if (FX.quota && !FX.stop) { left = left.concat(items.filter(it => fxMissing(fxItem(it.b, opts.wish)).length).map(x => x.b)); }
     }
@@ -27493,7 +27555,7 @@ function fxReviewBook(it, k, n, opts) {
       ${rows ? `<div class="u-sec">Book details</div>${rows}` : ''}
       <div class="fx-lore"></div>
       ${hasStory ? `<div class="u-sec">Story timeline</div><label class="fx-k"><input type="checkbox" ${it.unchecked ? '' : 'checked'} id="fxStoryOn"><b>${storyHad ? `Add ${story.length} missing beat${story.length === 1 ? '' : 's'} to your story` : `Add these ${story.length} beats`}</b><em class="fx-src">${it.r._wikiStory ? 'Wikipedia' : 'AI'}</em></label><div class="fx-beats">${story.map((s, i) => `<div class="fx-beat" data-i="${i}"><small>${lbEsc(s.act || '')}</small><b contenteditable="true" data-f="t">${lbEsc(s.t || '')}</b><p contenteditable="true" data-f="d">${lbEsc(s.d || '')}</p></div>`).join('')}</div>` : ''}
-      ${!rows && !pend ? '<p class="lb-empty">Nothing new was found for this book.</p>' : ''}${(it.sources || []).length ? `<details class="r71-trail"><summary>Web sources the AI used (${it.sources.length})</summary><ul>${it.sources.slice(0, 12).map(x => `<li>${/^https:\/\//.test(x.uri) ? `<a href="${escapeAttr(x.uri)}" target="_blank" rel="noopener">${lbEsc(x.title || x.uri)}</a>` : lbEsc(x.title || '')}</li>`).join('')}</ul></details>` : ''}${!it.isP && typeof lwKey === 'function' && typeof lwBuild === 'function' && lwKey(b) ? `<button type="button" class="secondary-button r73-wk">Save, then fill this world's groups, creatures, items, events, terms and powers</button>` : ''}
+      ${!rows && !pend ? '<p class="lb-empty">Nothing new was found for this book.</p>' : ''}${(it.sources || []).length ? `<details class="r71-trail"><summary>Research sources (${it.sources.length})</summary><ul>${it.sources.slice(0, 12).map(x => `<li>${/^https:\/\//.test(x.uri) ? `<a href="${escapeAttr(x.uri)}" target="_blank" rel="noopener">${lbEsc(x.title || x.uri)}</a>` : lbEsc(x.title || '')}</li>`).join('')}</ul></details>` : ''}${!it.isP && typeof lwKey === 'function' && typeof lwBuild === 'function' && lwKey(b) && !FX.quota ? `<button type="button" class="secondary-button r73-wk">Save, then fill this world's groups, creatures, items, events, terms and powers</button>` : ''}
       ${miss.length ? `<div class="fx-miss"><b>Still missing:</b> ${lbEsc(miss.join(', '))}${miss.includes('magic') ? `<label class="fx-k r73-nm"><input type="checkbox" class="r73-nomagic"><b>This book has no magic</b><em class="fx-src">saved when you tap Save</em></label>` : ''}<button class="secondary-button" onclick="fxRevDone('copy',this)">📋 Save ticked, then copy a prompt for what's left</button></div>` : ''}
       <div class="as-actions fx-acts"><button class="cta-button" onclick="fxRevDone('save',this)">Save ticked</button><button class="secondary-button" onclick="fxRevAll(this)">Untick all</button><button class="secondary-button" onclick="fxRevDone('skip',this)">Skip this book</button>${n > 1 && k < n ? '<button class="secondary-button" onclick="fxRevDone(\'stop\',this)">Save and stop</button>' : ''}</div></div>`;
     openAppSheet(n > 1 ? 'Check what was found' : 'Check before saving', html, { tall: true });
@@ -28068,7 +28130,7 @@ async function aiResearch(prompt, opts) {
 // older callers that only want the text. opts.signal is their own cancel; nothing global.
 aiAskSearch = async function (prompt, opts) { const r = await aiResearch(prompt, opts); return r.text; };
 // copy what a failed fill tried, for the limit message on that screen only
-function aiNoteFail(e) { FX.why = String(e && e.message || 'busy'); FX.raw = (e && e.raw) || ''; FX.tries = (e && e.tries) || []; }
+function aiNoteFail(e) { FX.why = String(e && e.message || 'busy'); FX.raw = ''; FX.tries = (e && e.tries) || []; FX.waitSeconds=Number(e&&e.wait)||0; FX.httpStatus=Number(e&&e.status)||0; }
 fxQuotaText = function () {
   const g = (FX.raw ? ` Google said: “${FX.raw}”` : '') + (FX.tries && FX.tries.length ? ` Tried: ${FX.tries.join(' · ')}.` : '');
   if (FX.why === 'day') return `Google's free daily AI allowance is used up. It belongs to your Google project, not the key, so a new key in the same project shares it. It resets at about ${fxResetTime()} your time.${g}`;
@@ -28262,15 +28324,16 @@ function lwBuildPasteGo(wk) {
 async function netCheck() {
   const gk = gbKey(), ak = (() => { try { return aiGemKey(); } catch (e) { return ''; } })();
   const T = [
-    ['Google Books (no key)', 'https://www.googleapis.com/books/v1/volumes?q=isbn:9780439023511&maxResults=1', j => (j.items || []).length],
+    ...(!gk ? [['Google Books (no key)', 'https://www.googleapis.com/books/v1/volumes?q=isbn:9780439023511&maxResults=1', j => (j.items || []).length]] : []),
     ...(gk ? [[`Google Books (your Books key)`, 'https://www.googleapis.com/books/v1/volumes?q=isbn:9780439023511&maxResults=1&key=' + encodeURIComponent(gk), j => (j.items || []).length]] : []),
     ['Open Library', 'https://openlibrary.org/api/books?bibkeys=ISBN:9780439023511&format=json&jscmd=data', j => Object.keys(j || {}).length],
     ['Wikipedia', 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=Mockingjay%20Suzanne%20Collins%20novel&format=json&origin=*', j => ((j.query || {}).search || []).length],
     ['Apple Books', 'https://itunes.apple.com/lookup?isbn=9780439023511', j => j.resultCount || 0],
     ['Wikidata', 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent('SELECT ?x WHERE { ?x wdt:P212 "978-0-439-02351-1" } LIMIT 1'), j => (((j || {}).results || {}).bindings || []).length]];
   openAppSheet('Connection check', `<p class="label-hint">Checks each place the app looks things up, the same way a real look-up does. Screenshot this when it's done. Keys are never shown.</p><div id="ncOut"></div>
-    <div class="as-actions" style="flex-direction:column"><button class="secondary-button" id="ncLook" onclick="netCheckLookup()">🔎 Run a real look-up (Mockingjay)</button><button class="secondary-button" id="ncAi" onclick="netCheckAi()" ${ak ? '' : 'disabled'}>✨ Test the AI with web search (uses 1 free request)</button></div><div id="ncMore"></div><p class="label-hint" id="ncInfo"></p>`);
+    <div class="as-actions" style="flex-direction:column"><button class="secondary-button" id="ncLook" onclick="netCheckLookup()">🔎 Run a real look-up (Mockingjay)</button><button class="secondary-button" id="ncAi" onclick="netCheckAi()" ${ak ? '' : 'disabled'}>✨ Test AI with web search (up to 1 generation request)</button></div><div id="ncMore"></div><p class="label-hint" id="ncInfo"></p>`);
   const out = document.getElementById('ncOut');
+  if (gk) out.insertAdjacentHTML('afterbegin','<p class="label-hint">Google Books uses your saved Books key; the unnecessary keyless test is skipped.</p>');
   document.getElementById('ncInfo').textContent = `Version ${typeof SYSTEM_BUILD_VERSION !== 'undefined' ? SYSTEM_BUILD_VERSION : '?'} · ${location.protocol}//${location.host || 'file'} · online: ${navigator.onLine ? 'yes' : 'no'} · helper: ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'on' : 'off'} · in a frame: ${(() => { try { return window.top !== window ? 'yes' : 'no'; } catch (e) { return 'yes'; } })()}`;
   const row = t => { const d = document.createElement('div'); d.className = 'r58-nc'; d.textContent = t; out.appendChild(d); return d; };
   for (const [name, url, count] of T) {
@@ -28284,7 +28347,7 @@ async function netCheck() {
 }
 async function netCheckLookup() {
   const host = document.getElementById('ncMore'); if (!host) return; host.innerHTML = '<p class="label-hint">Looking up Mockingjay the normal way…</p>';
-  const b = normalizeBookRecord({ id: 'nc' + Date.now(), title: 'Mockingjay', author: 'Collins, S.', isbn: '9780439023511', status: 'Complete' }); let got = [], err = '';
+  const b = normalizeBookRecord({ id: 'nc' + Date.now(), title: 'Mockingjay', author: 'Suzanne Collins', isbn: '9780439023511', status: 'Complete' }); let got = [], err = '';
   try { got = await fillBookInfo(b) || []; } catch (e) { err = lkWhy(e); }
   const T = LK_TRAIL.get(bkRef(b)) || []; LK_TRAIL.delete(bkRef(b));
   host.innerHTML = `<div class="u-sec">Real look-up</div><p class="label-hint">${got.length ? `Filled: ${lbEsc(got.join(', '))}.` : `Nothing filled${err ? ': ' + lbEsc(err) : ''}.`}</p><ul class="r72-nct">${T.map(x => `<li>${lbEsc(x)}</li>`).join('')}</ul>`;
@@ -28328,7 +28391,7 @@ try { localStorage.removeItem('barbies_gb_key_state'); } catch (e) {}
 // the key box for Google Books, in Settings › AI helper
 function gbKeySave() { const v = (document.getElementById('gbKeyIn')?.value || '').trim(); try { if (v) localStorage.setItem('barbies_gb_key', v); else localStorage.removeItem('barbies_gb_key'); } catch (e) {} GB_REFUSED.clear(); try { lkCacheClear(); } catch (e) {} GB_KEY_OK = null; try { googleBlockedUntil = 0; } catch (e) {} let back = null; try { back = localStorage.getItem('barbies_gb_key'); } catch (e) {} if ((v || null) !== (back || null)) { showToast('Couldn\'t save the Google Books key on this phone. Storage may be full.', null, null, 7000); return; } showToast(v ? 'Google Books key saved ✓' : 'Google Books key removed'); }
 (function () { const a0 = openAiSheet; openAiSheet = function () { const r = a0.apply(this, arguments); try { const body = document.getElementById('appSheetBody'); if (body && !body.querySelector('.r72-gb')) { const st = gbKeyBlocked(gbKey());
-  body.insertAdjacentHTML('beforeend', `<div class="r72-gb"><div class="u-sec">Google Books key (optional)</div><p class="label-hint">Book look-ups without a key share Google's daily allowance with everyone and often run out. A key from your own Google project gets its own free allowance. Turn on the Books API for it at console.cloud.google.com › APIs &amp; Services › Library. Leave this blank to try your AI key.${st ? ` Last try with this key: ${lbEsc(st.why)}. It waits an hour, or until you save a key again.` : ''}</p><input id="gbKeyIn" class="simple-text-input" type="password" autocomplete="off" placeholder="Paste a Google Books key" value="${escapeAttr(gbKeyOwn())}"><div class="as-actions"><button class="secondary-button" onclick="gbKeySave()">Save key</button></div></div>`); } } catch (e) {} return r; }; })();
+  body.insertAdjacentHTML('beforeend', `<div class="r72-gb"><div class="u-sec">Google Books key (optional)</div><p class="label-hint">Book look-ups without a key share Google's daily allowance with everyone and often run out. A key from your own Google project gets its own free allowance. Turn on the Books API for it at console.cloud.google.com › APIs &amp; Services › Library. Leave this blank to use the public Books allowance. Your Gemini key is separate.${st ? ` Last try with this key: ${lbEsc(st.why)}. It waits an hour, or until you save a key again.` : ''}</p><input id="gbKeyIn" class="simple-text-input" type="password" autocomplete="off" placeholder="Paste a Google Books key" value="${escapeAttr(gbKeyOwn())}"><div class="as-actions"><button class="secondary-button" onclick="gbKeySave()">Save key</button></div></div>`); } } catch (e) {} return r; }; })();
 // ── 14.62 · Merge worlds: when one series got saved under two names (e.g. Villain and Villains) ──
 function lwMergeSheet(wk) {
   const ws = (LW._worlds = lwData()); const w = ws.find(x => x.k === wk); if (!w) return;
@@ -28648,7 +28711,7 @@ async function lkIdentify(b) {
   // Wikidata: series, number in series and the author's full name, by ISBN
   try { const isbn = out.rejectedIsbn ? '' : (lkIsbn(b) || out.isbn); if (isbn) { const w = await lkWikidata(isbn); if (w) { if (w.author) out.author = out.author || w.author; if (w.series) out.series = w.series + (w.num ? ' #' + w.num : ''); if (w.genres) out.categories = (out.categories || []).concat(w.genres); lkNote(b, `Wikidata ✓ ${['author', 'series'].filter(k => w[k]).join(', ') || 'match'}`); } else lkNote(b, 'Wikidata: nothing'); } } catch (e) { lkNote(b, 'Wikidata ✕ ' + lkWhy(e)); }
   // the full name is saved for every book by this author
-  try { if (out.author) auSuggest(b.author, out.author); } catch (e) {} // saved only after you approve it
+  try { if (out.author) auSuggest(b.author, out.author, bkRef(b)); } catch (e) {} // saved only after you approve it
   return out;
 }
 async function lkWikidata(isbn) {
@@ -28682,14 +28745,6 @@ async function lkWikidata(isbn) {
   if (need.includes('genre') && (id.categories || []).length) { const g = genresFromCategories(id.categories); if (g.length) { b.genre = g.join(', '); put('genre', true); } }
   if ((!b.series || /^standalone$/i.test(b.series)) && id.series) { b.series = id.series; put('series', true); }
   return r; }; })();
-// Wikipedia: search with the author's full name and accept "Title (novel)"-style page names
-(function () { const n = s => String(s).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const w0 = fxWiki; fxWiki = async function (b) { let r = await w0.apply(this, arguments); if (r) return r;
-    try { const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&'; const title = stripQuotes(b.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ').trim();
-      const sr = await requestJSON(api + 'action=query&list=search&srlimit=8&srsearch=' + enc(`"${title}" ${authorFullName(b.author) || ''}`), {}, { timeout: 15000, signal: typeof FX !== 'undefined' ? FX.signal : undefined });
-      const hit = ((sr.query && sr.query.search) || []).find(h => n(h.title) === n(title));
-      if (hit && n(hit.title) !== n(title)) r = await w0.call(this, Object.assign({}, b, { title: hit.title.replace(/\s*\(.*?\)\s*$/, '') })); } catch (e) {}
-    return r; }; })();
 // show where each book was looked up, on the check screen
 (function () { const r0 = fxReviewBook; fxReviewBook = function (it) { const out = r0.apply(this, arguments); try { const T = it && LK_TRAIL.get(it.ref || bkRef(it.b, it.isP)); const body = document.getElementById('appSheetBody');
   if (T && T.length && body && !body.querySelector('.r71-trail')) { const p = body.querySelector('.label-hint'); const h = `<details class="r71-trail"><summary>Where it looked (${T.length})</summary><ul>${T.map(x => `<li>${lbEsc(x)}</li>`).join('')}</ul></details>`; if (p) p.insertAdjacentHTML('afterend', h); else body.insertAdjacentHTML('afterbegin', h); } } catch (e) {} return out; }; })();
@@ -28982,7 +29037,7 @@ function aiKeyWhy(e) {
   if (/API_KEY_INVALID|API key not valid/i.test(msg) || e.message === 'badkey') return ['badkey', 'Google says this key isn\'t a valid key. Check you copied all of it.'];
   if (/SERVICE_DISABLED|has not been used|is disabled/i.test(msg) || e.message === 'disabled') return ['disabled', 'The key is real, but the Generative Language API is turned off in its Google project. Make the key at aistudio.google.com to have it turned on for you.'];
   if (e.status === 403 || /PERMISSION_DENIED|API_KEY_SERVICE_BLOCKED|referer|restricted/i.test(msg)) return ['provider', 'The key is real, but it isn\'t allowed to use Gemini (it may be limited to other Google services or websites). Make a Gemini key at aistudio.google.com.'];
-  if (e.status === 429 || ['day', 'used', 'minute', 'nofree'].includes(e.message)) { const w = e.message === 'minute' || /PerMinute/i.test(msg) ? ['rate', 'Google\'s per-minute limit was hit. Wait a minute and test again.'] : /limit:\s*0\b/.test(msg) || e.message === 'nofree' ? ['quota', 'This key\'s Google project has no free allowance for these models.'] : ['quota', `The free daily allowance is used up. It resets at about ${fxResetTime()} your time.`]; return w; }
+  if (e.status === 429 || ['day', 'used', 'minute', 'nofree'].includes(e.message)) { const w = e.message === 'minute' || /PerMinute/i.test(msg) ? ['rate', 'Google\'s per-minute limit was hit. Wait a minute and test again.'] : /limit:\s*0\b/.test(msg) || e.message === 'nofree' ? ['quota', 'This key\'s Google project has no free allowance for these models.'] : e.message==='day'||/PerDay|daily/i.test(msg)?['quota', `The daily allowance is used up. It resets at about ${fxResetTime()} your time.`]:['quota','Google reports a quota restriction. Check the project usage dashboard; the exact limit is not known.']; return w; }
   if (e.message === 'badjson' || e.kind === 'invalid_json') return ['badjson', 'Google\'s answer couldn\'t be read.'];
   if (e.message === 'denied') return ['provider', 'Google accepted the key but refused to let it use this model (permission denied). Make a Gemini key at aistudio.google.com.'];
   if (e.status === 404 || e.message === 'nomodel') return ['nomodel', 'That model isn\'t available for this key.'];
@@ -29020,7 +29075,7 @@ async function gbTestRun() {
   const key = (document.getElementById('gbKeyIn')?.value || '').trim(); if (!key) { out.textContent = 'No Books key typed. Without one, look-ups share Google\'s public allowance.'; return; }
   btn.disabled = true; out.textContent = 'Testing…';
   try { const j = await requestJSON('https://www.googleapis.com/books/v1/volumes?q=isbn:9780439023511&maxResults=1&key=' + encodeURIComponent(key), {}, { timeout: 15000 }); const v = ((j.items || [])[0] || {}).volumeInfo || {}; const isb = (v.industryIdentifiers || []).map(x => String(x.identifier)); const right = /mockingjay/i.test(v.title || '') && (v.authors || []).some(a => /collins/i.test(a)) && (isb.includes('9780439023511') || isb.includes('0439023513')); out.textContent = right ? '✓ Google Books accepted this key and found the right test book (Mockingjay, Suzanne Collins, ISBN 9780439023511).' : (j.items || []).length ? `⚠️ Google Books accepted this key, but the test search gave a different book (${(v.title || 'no title')}${(v.authors || []).length ? ', ' + v.authors.join(', ') : ''}), so look-ups may be off.` : '⚠️ Google Books accepted this key, but didn\'t find the test book.'; }
-  catch (e) { const s = e.status; out.textContent = '✕ ' + (s === 401 ? 'Google Books refused it (401). AI Studio keys don\'t work for Books: make a key in console.cloud.google.com with the Books API turned on.' : s === 403 ? 'Google Books refused it (403). Turn on the Books API for this key\'s project, or remove limits on the key.' : s === 400 ? 'Google says this isn\'t a valid key (400).' : s === 429 ? 'This key\'s daily Books allowance is used up (429).' : lkWhy(e)); }
+  catch (e) { const s = e.status; out.textContent = '✕ ' + (s === 401 ? 'Google Books refused it (401). AI Studio keys don\'t work for Books: make a key in console.cloud.google.com with the Books API turned on.' : s === 403 ? 'Google Books refused it (403). Turn on the Books API for this key\'s project, and check that its website/API restrictions allow Google Books for this app.' : s === 400 ? 'Google says this isn\'t a valid key (400).' : s === 429 ? 'This key\'s daily Books allowance is used up (429).' : lkWhy(e)); }
   finally { btn.disabled = false; }
 }
 (function () {
@@ -29874,7 +29929,7 @@ lkJsonRaw = async function (url, tries = 2) {
     try { return await requestJSON(url, {}, { timeout: 12000 }); }
     catch (e) { if (e.kind === 'unavailable') return null;
       const day = e.kind === 'rate_or_quota' && e.body && /per ?day|PerDay|daily/i.test(JSON.stringify(e.body));
-      const again = i < tries - 1 && (e.kind === 'server' || e.kind === 'timeout' || (e.kind === 'rate_or_quota' && !day)); if (!again) throw e;
+      const again = i < tries - 1 && (e.kind === 'server' || e.kind === 'timeout'); if (!again) throw e;
       const ra = parseInt(e.retryAfter); await lkWait(Math.min(/googleapis/.test(url) ? 8000 : 5000, ra > 0 ? ra * 1000 : (/googleapis/.test(url) ? 1500 : 900) * (i + 1) + Math.random() * 400)); } }
   return null;
 };
@@ -30195,7 +30250,11 @@ fxQuotaText=function(){
   if(FX.why==='day')return 'Google reports a daily quota limit. Try again after '+fxResetTime()+' local time.';
   if(FX.why==='nofree')return 'No available quota for this model or tool. Check your project in Google AI Studio.';
   if(FX.why==='minute')return 'Google is rate limiting requests. AI research is paused for at least a minute.';
-  return 'Google reports a quota restriction or temporary failure. AI research is paused; check your project in Google AI Studio. Other book databases are unaffected.';
+  const status=FX.httpStatus?' (HTTP '+FX.httpStatus+')':'';
+  const wait=FX.waitSeconds>0?' Please wait at least '+Math.ceil(FX.waitSeconds/60)+' minute(s).':'';
+  if(['quota','used'].includes(FX.why))return 'Gemini reports a quota restriction'+status+'. AI generation is paused; check your plan and usage in Google AI Studio.'+wait+' Book databases can still run.';
+  if(FX.why==='busy'||/^HTTP 5/.test(FX.why))return 'Gemini is temporarily unavailable'+status+'. Book databases can still run.'+wait;
+  return 'Gemini research is paused'+status+'. Check project usage and retry when available.'+wait+' Book databases can still run.';
 };
 // ── 14.76 · What each book is missing, and a way to look up only that ──
 var R76F = { only: null };
@@ -30827,4 +30886,94 @@ PATCH_NOTES.unshift({v:'14.77',title:'Lookup and data integrity repairs',date:'D
    return [...new Set(gaps)];
  };
 })();
+// 14.78 Book Hub — native sheets, preserve flip cards.
+const R78_HUB_SECTIONS=[['chars','Characters','user'],['world','World & lore','globe'],['bf','Book boyfriends & roles','heart'],['places','Places','globe'],['magic','Magic systems','spark'],['powers','Powers','spark'],['groups','Groups & factions','flag'],['creatures','Creatures','book'],['items','Items & artefacts','book'],['events','Events & history','cal'],['laws','Laws & customs','book'],['terms','Terminology','book'],['story','Story beats','book'],['quotes','Quotes','quote'],['family','Family & relationships','user']];
+function r78HubButton(l,fn,cls='secondary-button'){return '<button type="button" class="'+cls+'" onclick="'+escapeAttr(fn)+'">'+lbEsc(l)+'</button>'}
+function r78HubCall(n,...args){return n+'('+args.map(a=>JSON.stringify(a)).join(',')+')'}
+function r78HubCount(b,k){const L=b.lore||{};if(k==='bf')return (L.chars||[]).filter(c=>c.bf||/love interest/i.test(c.role||'')).length;if(k==='quotes')return (b.myQuotes||[]).length;if(k==='world'||k==='family')return null;return null}
+function r78HubFilter(el){const q=String(el.value||'').trim().toLowerCase(),g=el.parentNode.nextElementSibling;if(g)g.querySelectorAll('.r78-hub-tile').forEach(b=>b.hidden=!!q&&!b.textContent.toLowerCase().includes(q))}
+function r78HubTiles(b,ref,editor){return '<label class="r78-hub-filter"><span class="label-hint">Find an index category</span><input class="simple-text-input" type="search" placeholder="Characters, magic, quotes…" oninput="r78HubFilter(this)"></label><div class="r78-hub-grid">'+R78_HUB_SECTIONS.map(([k,l,i])=>'<button type="button" class="r78-hub-tile" onclick="'+escapeAttr(r78HubCall('r78HubSection',ref,k,!!editor))+'"><svg class="i" aria-hidden="true"><use href="#i-'+i+'"/></svg><span>'+lbEsc(l)+'</span><small>Manage'+(r78HubCount(b,k)===null?'':' · '+r78HubCount(b,k))+'</small></button>').join('')+'</div>'}
+function r78Hub(ref){const b=bkByRef(ref);if(!b){showToast('Book no longer found.');return}const wish=ref.startsWith('W:');const h='<div class="lb-head r78-hub-head">'+lbCover(b)+'<div><div class="lb-bt">'+lbEsc(stripQuotes(b.title))+'</div><div class="lb-ba">'+lbEsc(displayAuthor(b.author||''))+'</div><small>'+lbEsc(b.series||'Standalone')+'</small></div></div><div class="r78-hub-actions">'+r78HubButton('Edit book information',r78HubCall('r78HubEdit',ref,'details'),'cta-button')+r78HubButton('Auto fill / AI research',r78HubCall('r78HubEdit',ref,'details'))+(!wish?r78HubButton('Fill everything',r78HubCall('r78HubResearch',ref,'fill'))+r78HubButton('Copy research prompt',r78HubCall('r78HubResearch',ref,'copy')):'')+'</div>'+(wish?'<p class="label-hint">Move this book to your library to manage its characters and world.</p>':'<div class="r78-hub-label">Explore & edit</div>'+r78HubTiles(b,ref,false))+'<div class="r78-hub-label">Reading & collection</div><div class="r78-hub-actions">'+r78HubButton('Progress & collection',r78HubCall('r78HubEdit',ref,'progress'))+r78HubButton('Rating & quotes',r78HubCall('r78HubEdit',ref,'rating'))+r78HubButton('Tags & genres',r78HubCall('r78HubEdit',ref,'tags'))+(!wish?r78HubButton('Adaptations',r78HubCall('r78HubEdit',ref,'movies')):'')+'</div>';closeInfoCardOverlay(true);openAppSheet('Book Hub',h,{tall:true})}
+function r78HubEdit(ref,tab){const b=bkByRef(ref);if(!b)return;closeAppSheet(true);currentBook=b;currentBookIsProspect=ref.startsWith('W:');pivotToConfigurationModal();setEditTab(tab||'details')}
+function r78HubResearch(ref,mode){const b=bkByRef(ref);if(!b||ref.startsWith('W:'))return;closeAppSheet(true);if(mode==='copy'){FX.pool=[b.id];fxCopySheet([b],'Research this book.')}else faOne(b.id)}
+function r78HubSection(ref,k,editor){const b=bkByRef(ref);if(!b||ref.startsWith('W:'))return;if(typeof r78BookRelations==='function'){r78BookRelations(b.id,k);return}showToast('This editor is unavailable. Please reopen the book.')}
+function r78HubEditorMarkup(b){return '<p class="label-hint">Changes made in individual index editors save independently. Use main Save for book details.</p>'+r78HubTiles(b,bkRef(b,currentBookIsProspect),true)}
+(function(){const p=pivotToConfigurationModal;pivotToConfigurationModal=function(){const r=p.apply(this,arguments),b=currentBook,t=document.getElementById('r78IndexTab'),host=document.getElementById('r78IndexBody');if(t)t.hidden=!!currentBookIsProspect;if(host)host.innerHTML=b&&!currentBookIsProspect?r78HubEditorMarkup(b):'';return r};const o=openInfoCardOverlay;openInfoCardOverlay=async function(id,isP=false){const b=(isP?prospects:books).find(x=>String(x.id)===String(id));if(!b)return;const r=await o.call(this,b.id,isP);if(currentBook!==b||currentBookIsProspect!==!!isP)return r;const m=document.getElementById('r78CardEntry');if(m){m.hidden=false;m.innerHTML=r78HubButton('Book Hub · Explore & edit',r78HubCall('r78Hub',bkRef(b,!!isP)))}return r}})();
+function r78LegacyViews(on){document.querySelectorAll('body > [id$="View"]').forEach(el=>{if(on&&!el.inert){el.inert=true;el.dataset.r78Inert='1'}else if(!on&&el.dataset.r78Inert==='1'){el.inert=false;delete el.dataset.r78Inert}})}
+PATCH_NOTES.unshift({v:'14.78',title:'Book Hub and connected index',date:'Dec 2026',groups:{New:['Original flip card remains. Separate Book Hub and editor Index tab make lore accessible from a book.'],Fixed:['Scoped legacy view isolation on Home and early startup error handling.']}});
+
+
+// 14.78 · Shared reader index: explicit relationships use the existing backed-up world store.
+const R78_TYPES={connected:['Connected to','Connected to'],uses:['Uses or possesses','Used or possessed by'],member:['Member of','Has member'],located:['Located in','Contains'],governs:['Governs','Governed by'],owns:['Owns','Owned by'],appears:['Appears in','Includes'],originates:['Originates in','Origin of'],speaks:['Speaks','Spoken by'],involves:['Involves','Involved in'],related:['Related to','Related to']};
+const R78_ROLES=['FMC','MMC','Main','Love interest','Villain','Antagonist','Antihero','Side','Found family','Mentor'];
+function r78Endpoint(k,w,p){return {k:String(k),w:String(w||''),p:String(p||'')};}
+function r78EK(e){return JSON.stringify([e.k,e.w,e.p]);}
+function r78LinkKey(a,b,t){let A=r78EK(a),B=r78EK(b);if(['connected','related'].includes(t)&&A>B)[A,B]=[B,A];return JSON.stringify([A,B,t]);}
+function r78Graph(create=false){const S=lwStore();if(!S._r78&&create)S._r78={links:[],appearances:{},roles:{}};return S._r78||{links:[],appearances:{},roles:{}};}
+function r78Links(e){const k=r78EK(e);return (r78Graph().links||[]).filter(l=>r78EK(l.a)===k||r78EK(l.b)===k);}
+function r78GraphAdd(a,b,t,note=''){if(r78EK(a)===r78EK(b)||!Object.prototype.hasOwnProperty.call(R78_TYPES,t))return false;const G=r78Graph(true),L=G.links||(G.links=[]),key=r78LinkKey(a,b,t),p=L.find(l=>r78LinkKey(l.a,l.b,l.t)===key);if(p){if(p.note===note)return false;p.note=note;return true;}L.push({id:lbEntId(),a,b,t,note});return true;}
+function r78GraphRename(a,b){const G=r78Graph(true),A=r78EK(a),B=r78EK(b);if(A===B)return;for(const prop of ['appearances','roles']){const S=G[prop]||{};if(S[A]){if(!S[B])S[B]=S[A];delete S[A];}}const seen=new Map();(G.links||[]).map(l=>({...l,a:r78EK(l.a)===A?b:l.a,b:r78EK(l.b)===A?b:l.b})).forEach(l=>{const k=r78LinkKey(l.a,l.b,l.t);if(r78EK(l.a)===r78EK(l.b))return;const x=seen.get(k);if(x){if(l.note&&l.note!==x.note)x.note=[x.note,l.note].filter(Boolean).join(' · ');}else seen.set(k,l);});G.links=[...seen.values()];}
+function r78E(o){return r78Endpoint(o.kind,o.w.k,lwPk(o));}
+function r78Worlds(){const ws=lwData(),M=new Map(ws.map(w=>[w.k,w]));books.forEach(b=>{const k=lwKey(b);if(!M.has(k)){const w={k,n:lwName(b),books:[],all:[]};LW_KINDS.forEach(([t])=>w[t]=[]);M.set(k,w);}const w=M.get(k);if(!w.books.includes(b))w.books.push(b);});return [...M.values()];}
+function r78Find(w,k,p,ws=r78Worlds()){const list=ws.find(x=>x.k===w)?.[k]?.filter(o=>lwPk(o)===p)||[];return list.length===1?list[0]:null;}
+function r78QKey(q){return q._r78id||quoteKey(q);}
+function r78Resolve(e,ws=r78Worlds()){if(e.k==='book'){const b=lbBook(e.p);return b?{name:b.title,detail:'Book',b}:null;}if(e.k==='quote'){const b=lbBook(e.w),q=(b?.myQuotes||[]).filter(q=>r78QKey(q)===e.p);return q.length===1?{name:String(q[0].text||q[0]),detail:'Quote · '+b.title,b,q:q[0]}:null;}const w=ws.find(w=>w.k===e.w);if(e.k==='world')return w?{name:w.n,detail:'World',w}:null;const o=r78Find(e.w,e.k,e.p,ws);return o?{name:o.n,detail:e.k+' · '+w.n,o,w}:null;}
+function r78Appearance(o){const x=r78Graph().appearances?.[r78EK(r78E(o))],a=new Set(o.refs.map(r=>String(r.b.id)));if(o.book)a.add(String(o.book));(x?.add||[]).forEach(id=>a.add(String(id)));(x?.remove||[]).forEach(id=>a.delete(String(id)));return [...a].map(lbBook).filter(Boolean);}
+function r78First(o){const a=r78Appearance(o),x=r78Graph().appearances?.[r78EK(r78E(o))];return a.find(b=>String(b.id)===String(x?.first||o.book||''))||a.sort((a,b)=>lbSerNo(a)-lbSerNo(b))[0]||null;}
+function r78AppearSave(o,ids,first){const base=new Set(o.refs.map(r=>String(r.b.id)));if(o.book)base.add(String(o.book));const want=new Set(ids.map(String)),G=r78Graph(true);G.appearances=G.appearances||{};G.appearances[r78EK(r78E(o))]={add:[...want].filter(x=>!base.has(x)),remove:[...base].filter(x=>!want.has(x)),first:want.has(String(first))?String(first):''};}
+function r78Commit(fn,refs=[]){return lbTx({refs,keys:[LW_KEY]},()=>{const n=fn();if(n)lwSaveStore();return n;});}
+function r78Refresh(){LW._worlds=lwData();try{lbRefreshBF();}catch(e){}if(document.getElementById('lbLore')?.classList.contains('on'))try{lwRender();}catch(e){}}
+function r78Call(fn,...args){return escapeAttr(fn+'('+args.map(a=>JSON.stringify(a)).join(',')+')');}
+function r78Btn(label,fn,...args){return '<button type="button" class="secondary-button" onclick="'+r78Call(fn,...args)+'">'+lbEsc(label)+'</button>';}
+function r78OpenEndpoint(e){const x=r78Resolve(e);if(!x)return showToast('Linked record no longer exists. You can unlink it.');if(e.k==='book')return r78BookRelations(e.p);if(e.k==='world')return r78WorldTools(e.w);if(e.k==='quote')return lbQEdit(x.b.id,x.b.myQuotes.indexOf(x.q));return r78EditEntity(e.w,e.k,e.p);}
+function r78Options(e,ws){const L=[],add=(r,n,d)=>{if(r78EK(r)!==r78EK(e))L.push({e:r,n,d});};ws.forEach(w=>{add(r78Endpoint('world',w.k,''),w.n,'World');w.all.forEach(o=>{if(!lwSpoiler(o))add(r78E(o),o.n,o.kind+' · '+w.n);});});books.forEach(b=>{add(r78Endpoint('book','',b.id),b.title,'Book · '+b.author);if(!lwStore()._set.spoil||lwReadish(b))(b.myQuotes||[]).forEach(q=>add(r78Endpoint('quote',b.id,r78QKey(q)),String(q.text||q),'Quote · '+b.title));});const seen=new Set();return L.filter(x=>{const k=r78EK(x.e);if(seen.has(k))return false;seen.add(k);return true;});}
+var R78_LINK=null,R78_EDIT=null;
+function r78ManageLinks(w,k,p){r78OpenLinks(r78Endpoint(k,w,p));}
+function r78OpenLinks(e){const ws=r78Worlds(),x=r78Resolve(e,ws);if(!x)return showToast('Save this record first.');R78_LINK={e,options:r78Options(e,ws),selected:null,edit:null};const list=r78Links(e).map(l=>{const out=r78EK(l.a)===r78EK(e),other=out?l.b:l.a,y=r78Resolve(other,ws),hidden=y?.o&&lwSpoiler(y.o);return '<div class="lw-item"><b>'+lbEsc(hidden?'Hidden spoiler':y?.name||'Unavailable record')+'</b><p>'+lbEsc(R78_TYPES[l.t]?.[out?0:1]||l.t)+(l.note&&!hidden?' · '+lbEsc(l.note):'')+'</p><div class="lb-chips">'+(y&&!hidden?r78Btn('Open','r78OpenEndpoint',other):'')+r78Btn('Edit link','r78EditLink',l.id)+r78Btn('Unlink','r78DeleteLink',l.id)+'</div></div>';}).join('');openAppSheet('Linked information','<p class="label-hint">'+lbEsc(x.name)+' · Links are visible from both records. Unlink does not delete either record.</p>'+list+'<label class="lb-lab" for="r78LKind">Type</label><select id="r78LKind" class="simple-text-input" onchange="r78FilterLinks()"><option value="">All</option>'+[['book','Books'],['world','Worlds'],['quote','Quotes'],...LW_KINDS.map(x=>[x[0],x[1]])].map(([k,n])=>'<option value="'+k+'">'+lbEsc(n)+'</option>').join('')+'</select><label class="lb-lab" for="r78LQ">Search</label><input id="r78LQ" type="search" class="simple-text-input" placeholder="Search existing records" oninput="r78FilterLinks()"><div id="r78LResults" class="u-list" style="max-height:240px;overflow:auto"></div><p id="r78LPick" aria-live="polite" class="label-hint">Choose a record.</p><label for="r78LT" class="lb-lab">Relationship</label><select id="r78LT" class="simple-text-input">'+Object.entries(R78_TYPES).map(([k,v])=>'<option value="'+k+'">'+lbEsc(v[0])+'</option>').join('')+'</select><label class="lb-lab" for="r78LN">Note</label><input id="r78LN" class="simple-text-input" maxlength="500"><div class="as-actions"><button class="cta-button" onclick="r78SaveLink()">Save link</button>'+r78Btn('Back','r78OpenEndpoint',e)+'</div>',{tall:true});r78FilterLinks();}
+function r78FilterLinks(){const a=R78_LINK,q=nameKey(document.getElementById('r78LQ').value),k=document.getElementById('r78LKind').value;const list=a.options.map((x,i)=>({x,i})).filter(({x})=>(!k||x.e.k===k)&&(!q||nameKey(x.n+' '+x.d).includes(q)));document.getElementById('r78LResults').innerHTML=list.slice(0,80).map(({x,i})=>'<button class="u-row" onclick="r78PickLink('+i+')"><b>'+lbEsc(x.n.slice(0,180))+'</b><small>'+lbEsc(x.d)+'</small></button>').join('')+(list.length>80?'<p class="label-hint">Search to see more results.</p>':!list.length?'<p>No matching records.</p>':'');}
+function r78PickLink(i){const x=R78_LINK.options[i];if(!x)return;R78_LINK.selected=x.e;document.getElementById('r78LPick').textContent='Selected: '+x.n.slice(0,180);}
+function r78EditLink(id){const A=R78_LINK,l=r78Links(A.e).find(x=>x.id===id);if(!l)return;const outbound=r78EK(l.a)===r78EK(A.e);A.edit={id,outbound};A.selected=outbound?l.b:l.a;document.getElementById('r78LPick').textContent='Editing '+(r78Resolve(A.selected)?.name||'unavailable record')+(outbound?' (from this record)':' (to this record)');document.getElementById('r78LT').value=l.t;document.getElementById('r78LN').value=l.note||'';}
+function r78SaveLink(){const A=R78_LINK;if(!A?.selected)return showToast('Choose a record.');let a=A.edit&&!A.edit.outbound?A.selected:A.e,b=A.edit&&!A.edit.outbound?A.e:A.selected;const originIsA=r78EK(a)===r78EK(A.e);const x=r78Resolve(a),y=r78Resolve(b);if(!x||!y||r78EK(a)===r78EK(b))return showToast('Choose two existing records.');const t=document.getElementById('r78LT').value,n=document.getElementById('r78LN').value.trim();if((r78Graph().links||[]).some(l=>l.id!==A.edit?.id&&r78LinkKey(l.a,l.b,l.t)===r78LinkKey(a,b,t)))return showToast('This link already exists.');const refs=[x,y].filter(z=>z.q).map(z=>bkRef(z.b,false));const ok=r78Commit(()=>{const stable=(e,z)=>{if(e.k!=='quote')return e;if(!z.q._r78id){z.q._r78id=lbEntId();const next=r78Endpoint('quote',e.w,z.q._r78id);r78GraphRename(e,next);return next;}return e;};a=stable(a,x);b=stable(b,y);if(A.edit)r78Graph(true).links=r78Graph(true).links.filter(l=>l.id!==A.edit.id);return r78GraphAdd(a,b,t,n)?1:0;},refs);if(ok.ok){r78Refresh();const e=A.e.k==='quote'?(originIsA?a:b):A.e;r78OpenLinks(e);showToast('Saved link ✓');}}
+function r78DeleteLink(id){const A=R78_LINK;if(!A)return;const ok=r78Commit(()=>{const G=r78Graph(true),n=G.links.length;G.links=G.links.filter(l=>l.id!==id);return n-G.links.length;});if(ok.ok){r78Refresh();r78OpenLinks(A.e);}}
+if(!LW_KINDS.some(k=>k[0]==='laws')){LW_KINDS.push(['laws','Laws & customs','law or custom',[['type','Kind'],['authority','Who enforces it'],['scope','Who it affects'],['rule','Rule or custom'],['penalty','Consequences'],['exceptions','Exceptions'],['mine','My notes']]]);LW_CARDK.laws=['Law','#5a4420','flag'];}
+const r78OldLore=lbLore;lbLore=function(b){const L=r78OldLore(b);if(!Array.isArray(L.laws))L.laws=[];return L;};
+function r78EditEntity(w,k,p,id=''){const ws=r78Worlds(),world=ws.find(x=>x.k===w),K=LW_KINDS.find(x=>x[0]===k),o=p?r78Find(w,k,p,ws):null;if(!world||!K||(p&&!o))return showToast('This entry is unavailable or its name is ambiguous.');const fields=lwKF(k)||[],roles=o?[...o.roles]:[],x={n:o?.n||'',d:o?.d||'',fields:Object.fromEntries(fields.map(([f])=>[f,String(o?.c[f]||'')])),roles,bf:!!o?.bf,pov:!!o?.pov,fav:!!o?.fav,ids:o?r78Appearance(o).map(b=>String(b.id)):id?[String(id)]:[],first:String(o?r78First(o)?.id||'':id||'')};R78_EDIT={w,k,p,id,x};const B=books.filter(b=>lwKey(b)===w||x.ids.includes(String(b.id)));const opt=b=>'<option value="'+escapeAttr(String(b.id))+'"'+(x.first===String(b.id)?' selected':'')+'>'+lbEsc(b.title)+'</option>';openAppSheet((p?'Edit ':'Add ')+K[2],'<p class="label-hint">'+lbEsc(world.n)+' · Shared record. Only changed text fields are applied.</p><label class="lb-lab" for="r78N">Name</label><input id="r78N" class="simple-text-input" maxlength="120" value="'+escapeAttr(x.n)+'"><label class="lb-lab" for="r78D">Description</label><textarea id="r78D" class="simple-text-input" rows="3">'+lbEsc(x.d)+'</textarea>'+(k==='chars'?'<div class="lb-lab">Roles</div>'+[...new Set([...R78_ROLES,...roles])].map(t=>'<label class="lb-check"><input type="checkbox" name="r78Role" value="'+escapeAttr(t)+'"'+(roles.includes(t)?' checked':'')+'>'+lbEsc(t)+'</label>').join('')+'<label class="lb-check"><input type="checkbox" id="r78BF"'+(x.bf?' checked':'')+'> Book boyfriend / girlfriend</label><label class="lb-check"><input type="checkbox" id="r78POV"'+(x.pov?' checked':'')+'> POV narrator</label><label class="lb-check"><input type="checkbox" id="r78Fav"'+(x.fav?' checked':'')+'> Favourite</label>':'')+'<details class="lb-fdet"><summary>Full details</summary>'+fields.map(([f,l])=>'<label class="lb-lab" for="r78F_'+f+'">'+lbEsc(l)+'</label><textarea id="r78F_'+f+'" class="simple-text-input" rows="2">'+lbEsc(x.fields[f])+'</textarea>').join('')+'</details><details class="lb-fdet" open><summary>Appears in & first appearance</summary><p class="label-hint">Unticking an appearance keeps the source record intact.</p>'+B.map(b=>'<label class="lb-check"><input type="checkbox" name="r78Book" onchange="r78SyncFirst()" value="'+escapeAttr(String(b.id))+'"'+(x.ids.includes(String(b.id))?' checked':'')+'>'+lbEsc(b.title)+'</label>').join('')+'<label class="lb-lab" for="r78First">First appearance</label><select id="r78First" class="simple-text-input"><option value="">Automatic</option>'+B.map(opt).join('')+'</select></details><div class="as-actions"><button class="cta-button" onclick="r78SaveEntity()">Save</button>'+(id?r78Btn('Back to book','r78BookRelations',id,k):r78Btn('Back to world','r78WorldTools',w))+'</div>'+(p?'<div class="as-actions">'+r78Btn('Manage links','r78ManageLinks',w,k,p)+(k==='chars'?r78Btn('Family & relationships','r78FamilyTools',w,p):'')+'</div>':''),{tall:true});r78SyncFirst();}
+function r78SyncFirst(){const s=document.getElementById('r78First');if(!s)return;const ids=new Set([...document.querySelectorAll('input[name="r78Book"]:checked')].map(x=>x.value));[...s.options].forEach(o=>o.disabled=!!o.value&&!ids.has(o.value));if(s.value&&!ids.has(s.value))s.value='';}
+function r78SaveEntity(){const E=R78_EDIT;if(!E)return;const {w,k,p,id,x}=E,ws=r78Worlds(),W=ws.find(z=>z.k===w),o=p?r78Find(w,k,p,ws):null;if(!W||(p&&!o))return showToast('Reopen this record.');const v=i=>String(document.getElementById(i)?.value||'').trim(),n=v('r78N'),d=v('r78D'),np=lbPerson(n)||n.toLowerCase();if(!n)return showToast('Enter a name.');if(W[k].some(y=>y!==o&&(lbKeysOf({n:y.n,alias:y.c?.alias}).includes(nameKey(n))||(y.refs||[]).some(r=>{const c=r.b?.lore?.[k]?.[r.i];return c&&lbKeysOf(c).includes(nameKey(n));}))))return showToast('Name or alias already exists. Link the existing record instead.');const fields=Object.fromEntries((lwKF(k)||[]).map(([f])=>[f,v('r78F_'+f)])),delta=Object.fromEntries(Object.entries(fields).filter(([f,z])=>z!==x.fields[f])),refs=(o?.refs||[]).filter(r=>r.i>=0),roles=[...document.querySelectorAll('input[name="r78Role"]:checked')].map(z=>z.value),role=roles.includes('Villain')?'Villain':roles[0]||'',bf=!!document.getElementById('r78BF')?.checked,pov=!!document.getElementById('r78POV')?.checked,fav=!!document.getElementById('r78Fav')?.checked,ids=[...document.querySelectorAll('input[name="r78Book"]:checked')].map(z=>z.value),first=v('r78First'),target=!o&&ids.length?lbBook(ids[0]):null,rename=!!p&&p!==np;const B=[...new Set([...refs.map(r=>r.b),...(target?[target]:[]),...(rename&&k==='chars'?W.books:[])])];
+ const result=r78Commit(()=>{const S=lwW(w);S.e=S.e||{};S.e[k]=S.e[k]||{};const prev=S.e[k][p]||{},z={...prev,n,c:{...(prev.c||{}),...delta},src:'mine',r78:true};if(d!==x.d||!o)z.d=d;if(k==='chars')Object.assign(z,{role,bf,pov,roles});if(rename)S.e[k][p]={del:true};S.e[k][np]=z;refs.forEach(r=>{const c=r.b.lore?.[k]?.[r.i];if(!c)return;c.n=n;if(rename)c.al=[...new Set([...(Array.isArray(c.al)?c.al:[]),x.n])];if(d!==x.d)c.d=d;Object.assign(c,delta);if(k==='chars')Object.assign(c,{role,bf,pov,roles});c.src='mine';});if(target){const arr=lbLore(target)[k];if(lbRevMatch(arr,n).how)throw Error('duplicate');arr.push({id:lbEntId(),n,d,...fields,src:'mine',...(k==='chars'?{role,bf,pov,roles}:{})});}const ep=r78Endpoint(k,w,np),old=r78Endpoint(k,w,p);if(rename){r78GraphRename(old,ep);if(k==='chars'){['rels','airels'].forEach(g=>(S[g]||[]).forEach(r=>{if(r.a===p||nameKey(r.a)===nameKey(x.n))r.a=g==='rels'?np:n;if(r.b===p||nameKey(r.b)===nameKey(x.n))r.b=g==='rels'?np:n;}));W.books.forEach(b=>(b.lore?.chars||[]).forEach(c=>(c.links||[]).forEach(l=>{if(nameKey(l.to||l.n)===nameKey(x.n))l.to=n;})));}}const base=new Set(refs.map(r=>String(r.b.id)));if(o?.book)base.add(String(o.book));if(target)base.add(String(target.id));const G=r78Graph(true);G.appearances=G.appearances||{};G.appearances[r78EK(ep)]={add:ids.filter(i=>!base.has(i)),remove:[...base].filter(i=>!ids.includes(i)),first:ids.includes(first)?first:''};if(k==='chars'){G.roles=G.roles||{};G.roles[r78EK(ep)]={roles,bf,pov,fav};}return 1;},B.map(b=>bkRef(b,false)));if(result.ok){r78Refresh();showToast('Saved ✓');if(id)r78BookRelations(id,k);else r78EditEntity(w,k,np);}}
+function r78BackBook(id){const b=lbBook(id);if(!b||document.getElementById('modalOverlay')?.classList.contains('open'))return closeAppSheet();if(typeof r78Hub==='function')return r78Hub(bkRef(b,false));return closeAppSheet();}
+function r78BookItems(b,ws=r78Worlds()){const e=r78Endpoint('book','',b.id),links=new Set(r78Links(e).map(l=>r78EK(r78EK(l.a)===r78EK(e)?l.b:l.a)));return ws.flatMap(w=>w.all.filter(o=>r78Appearance(o).includes(b)||links.has(r78EK(r78E(o)))||(!o.refs.length&&!o.book&&!r78Graph().appearances?.[r78EK(r78E(o))]&&w.books[0]===b)));}
+function r78Row(o,id=''){if(lwSpoiler(o))return '<div class="lw-item"><b>Hidden spoiler</b><p class="label-hint">Reveal spoilers in Worlds & Lore first.</p></div>';const e=r78E(o);return '<div class="lw-item"><b>'+lbEsc(o.n)+'</b>'+(o.kind==='chars'?'<p>'+lbEsc([...o.roles].join(' · '))+(o.bf?' · 💘 Book BF':'')+'</p>':'')+'<div class="lb-chips">'+r78Btn('Edit','r78EditEntity',e.w,e.k,e.p,id)+r78Btn('Links','r78OpenLinks',e)+(o.kind==='chars'?r78Btn('Family','r78FamilyTools',e.w,e.p):'')+'</div></div>';}
+function r78BookRelationSummary(id){const b=lbBook(id);if(!b)return '';const items=r78BookItems(b);return '<div class="lb-chips">'+[...LW_KINDS.map(([k,l])=>[k,l+' ('+items.filter(o=>o.kind===k).length+')']),['quotes','Quotes'],['story','Story beats'],['world','World'],['bf','Book boyfriends'],['family','Family']].map(([k,l])=>r78Btn(l,'r78BookRelations',id,k)).join('')+'</div>';}
+function r78BookRelations(id,k=''){const b=lbBook(id);if(!b)return;const ws=r78Worlds(),w=ws.find(z=>z.k===lwKey(b)),items=r78BookItems(b,ws),K=LW_KINDS.find(z=>z[0]===k);let h='<p class="label-hint">'+lbEsc(b.title)+' · '+lbEsc(w?.n||'')+'</p><div class="as-actions">'+r78Btn('Back to book hub','r78BackBook',id)+r78Btn('All connections','r78OpenLinks',r78Endpoint('book','',b.id))+(k?r78Btn('All information','r78BookRelations',id,''):'')+'</div>';if(k==='world'){h+='<div class="lw-item"><b>Primary world: '+lbEsc(w.n)+'</b>'+r78Btn('World profile','r78WorldTools',w.k)+r78Btn('Change primary world','r78MoveWorld',id)+'</div><p class="label-hint">Link other worlds through All connections without changing the primary world.</p>';}else if(k==='quotes'){h+=r78Btn('Add quote','lbQEdit',b.id,-1)+(b.myQuotes||[]).map((q,i)=>'<div class="lw-item"><b>'+lbEsc(q.text||q)+'</b><p>'+lbEsc(q.speaker||'')+'</p><div class="lb-chips">'+r78Btn('Edit quote','lbQEdit',b.id,i)+r78Btn('Links','r78OpenLinks',r78Endpoint('quote',b.id,r78QKey(q)))+'</div></div>').join('');}else if(k==='story'){h+=r78Btn('Add story beat','lwBeatEdit',b.id,-1)+lwStory(b).map((s,i)=>'<div class="lw-item"><b>'+lbEsc(s.t||s.act)+'</b><p>'+lbEsc(s.ch||'')+'</p>'+r78Btn('Edit','lwBeatEdit',b.id,i)+'</div>').join('');}else if(k==='family'){h+='<p class="label-hint">Choose a character to edit family and relationships.</p>'+items.filter(o=>o.kind==='chars').map(o=>r78Row(o,id)).join('');}else if(K||k==='bf'){const kind=k==='bf'?'chars':k;h+='<div class="as-actions">'+r78Btn('Add '+(K?.[2]||'character'),'r78EditEntity',w.k,kind,'',id)+r78Btn('Link existing record','r78ChooseAppearance',id,kind)+'</div>'+(k==='bf'?'<p class="label-hint">Tick Book boyfriend in a character profile.</p>':'')+(items.filter(o=>o.kind===kind&&(k!=='bf'||o.bf)).map(o=>r78Row(o,id)).join('')||'<p class="lb-empty">Nothing linked yet.</p>');}else h+=r78BookRelationSummary(id);openAppSheet(K?.[1]||({world:'Worlds',quotes:'Quotes',story:'Story beats',family:'Family',bf:'Book boyfriends'})[k]||'Book information index',h,{tall:true});}
+function r78ChooseAppearance(id,k){const b=lbBook(id),w=b&&r78Worlds().find(x=>x.k===lwKey(b));if(!w)return;openAppSheet('Link existing record','<p class="label-hint">Select an existing record in '+lbEsc(w.n)+'. No duplicate is created.</p><div class="u-list">'+(w[k]||[]).filter(o=>!lwSpoiler(o)).map(o=>'<button class="u-row" onclick="'+r78Call('r78LinkAppearance',id,k,lwPk(o))+'"><b>'+lbEsc(o.n)+'</b><small>'+(r78Appearance(o).includes(b)?'Already linked':'Link to book')+'</small></button>').join('')+'</div>'+r78Btn('Back','r78BookRelations',id,k));}
+function r78LinkAppearance(id,k,p){const b=lbBook(id),o=b&&r78Find(lwKey(b),k,p);if(!o)return;const a=r78Appearance(o).map(x=>String(x.id));if(a.includes(String(id)))return showToast('Already linked.');a.push(String(id));const ok=r78Commit(()=>{r78AppearSave(o,a,r78First(o)?.id);return 1;});if(ok.ok){r78Refresh();r78BookRelations(id,k);showToast('Linked ✓');}}
+function r78MoveWorld(id){const b=lbBook(id);if(!b)return;openAppSheet('Primary world','<p class="label-hint">Moves this book’s existing notes into the chosen world grouping.</p><div class="u-list">'+r78Worlds().map(w=>'<button class="u-row" onclick="'+r78Call('r78MoveWorldSave',id,w.k)+'"><b>'+lbEsc(w.n)+'</b><small>'+w.books.length+' books</small></button>').join('')+'</div>'+r78Btn('Back','r78BookRelations',id,'world'));}
+function r78MoveWorldSave(id,wk){const b=lbBook(id),w=r78Worlds().find(x=>x.k===wk);if(!b||!w)return;if(lwKey(b)===wk)return r78BookRelations(id,'world');if(!confirm('Move this book to '+w.n+'? Existing notes will be grouped here.'))return;const old=JSON.stringify(wofGet());const ok=lbTx({refs:[bkRef(b,false)],keys:[LW_KEY,WOF_KEY]},()=>{wofJoin(b,w);lwSaveStore();return 1;});if(!ok.ok){WOF_C=JSON.parse(old);return;}r78Refresh();r78BookRelations(id,'world');}
+function r78WorldTools(wk){const w=r78Worlds().find(x=>x.k===wk);if(!w)return;const native=lwData().some(x=>x.k===wk);openAppSheet(w.n,'<p class="label-hint">'+w.books.length+' books · manage and connect the world index.</p><div class="as-actions">'+r78Btn('Linked information','r78OpenLinks',r78Endpoint('world',wk,''))+(native?r78Btn('Find more books','lwSeriesSheet',wk)+r78Btn('Add or move library books','lwAddBookSheet',wk)+r78Btn('Research world','lwBuild',wk):'')+'</div><div class="u-list">'+LW_KINDS.map(([k,l])=>'<button class="u-row" onclick="'+r78Call('r78WorldCategory',wk,k)+'"><b>'+lbEsc(l)+'</b><small>'+(w[k]||[]).length+' records</small></button>').join('')+'</div><div class="lb-lab">Books</div>'+w.books.map(b=>r78Btn(b.title,'r78BookRelations',String(b.id),'')).join(''),{tall:true});}
+function r78WorldCategory(wk,k){const w=r78Worlds().find(x=>x.k===wk),K=LW_KINDS.find(x=>x[0]===k);if(!w||!K)return;openAppSheet(K[1],'<p class="label-hint">'+lbEsc(w.n)+'</p><div class="as-actions">'+r78Btn('Add '+K[2],'r78EditEntity',wk,k,'',w.books[0]?.id||'')+r78Btn('Back','r78WorldTools',wk)+'</div>'+(w[k]||[]).map(o=>r78Row(o)).join(''),{tall:true});}
+function r78FamilyTools(w,p){const o=r78Find(w,'chars',p);if(!o)return;LW._worlds=lwData();const a=LW._worlds.find(x=>x.k===w),R=lwRels(a).filter(r=>lwPk(r.a)===p||lwPk(r.b)===p);openAppSheet('Family & relationships','<p class="label-hint">'+lbEsc(o.n)+' · saved ties are visible from both characters.</p><div class="as-actions">'+r78Btn('Add relationship','lwRelAdd',w,p)+r78Btn('Other connections','r78ManageLinks',w,'chars',p)+r78Btn('Back','r78EditEntity',w,'chars',p)+'</div>'+R.map(r=>{const out=lwPk(r.a)===p,other=out?r.b:r.a,label=!out&&r.t==='parent'?'Child of':!out&&r.t==='mentor'?'Student of':(LW_REL[r.t]||[r.t])[0];return '<div class="lw-item"><b>'+lbEsc(label+' '+other.n)+'</b><p>'+lbEsc(r.note||'')+'</p><div class="lb-chips">'+r78Btn('Edit relation','r78EditFamily',w,p,lwRelKey(r))+r78Btn('Unlink','r78RemoveFamily',w,p,lwRelKey(r))+'</div></div>';}).join(''));}
+function r78RelCanonical(a,b,t){if(t==='child'){[a,b]=[b,a];t='parent';}if(t==='student'){[a,b]=[b,a];t='mentor';}if(!['parent','mentor'].includes(t)&&a>b)[a,b]=[b,a];return {a,b,t};}
+function r78DeleteFamily(w,key){const S=lwW(w.k),r=lwRels(w).find(x=>lwRelKey(x)===key);if(!r)return false;const target=r78RelCanonical(lwPk(r.a),lwPk(r.b),r.t);S.rels=(S.rels||[]).filter(x=>x.del?x.key!==key:JSON.stringify(r78RelCanonical(x.a,x.b,x.t))!==JSON.stringify(target));S.rels.push({del:true,key});if(!['parent','mentor'].includes(r.t))S.rels.push({del:true,key:lwPk(r.b)+'>'+lwPk(r.a)+'|'+r.t});return true;}
+function r78RemoveFamily(wk,p,key){const w=r78Worlds().find(x=>x.k===wk);if(!w)return;const ok=r78Commit(()=>r78DeleteFamily(w,key)?1:0);if(ok.ok){r78Refresh();r78FamilyTools(wk,p);}}
+function r78EditFamily(wk,p,key){const w=r78Worlds().find(x=>x.k===wk),r=w&&lwRels(w).find(x=>lwRelKey(x)===key);if(!r)return;LW._worlds=lwData();lwRelAdd(wk,p);document.getElementById('lwRa').value=lwPk(r.a);document.getElementById('lwRb').value=lwPk(r.b);document.getElementById('lwRt').value=r.t;document.getElementById('lwRn').value=r.note||'';const save=document.querySelector('#appSheetBody .cta-button');if(save){save.removeAttribute('onclick');save.onclick=()=>r78FamilySave(wk,p,key);}}
+function r78FamilySave(wk,p='',old=''){const w=r78Worlds().find(x=>x.k===wk),a=document.getElementById('lwRa')?.value,b=document.getElementById('lwRb')?.value,t=document.getElementById('lwRt')?.value,n=document.getElementById('lwRn')?.value||'';if(!w||!a||!b||a===b)return showToast('Pick two different characters.');const x=r78RelCanonical(a,b,t);if(lwRels(w).some(r=>lwRelKey(r)!==old&&JSON.stringify(r78RelCanonical(lwPk(r.a),lwPk(r.b),r.t))===JSON.stringify(x)))return showToast('Relationship already exists.');const ok=r78Commit(()=>{if(old)r78DeleteFamily(w,old);const S=lwW(wk),key=x.a+'>'+x.b+'|'+x.t,rev=x.b+'>'+x.a+'|'+x.t;S.rels=(S.rels||[]).filter(r=>!(r.del&&(r.key===key||(!['parent','mentor'].includes(x.t)&&r.key===rev))));S.rels.push({...x,note:n.trim().slice(0,500)});return 1;});if(ok.ok){r78Refresh();r78FamilyTools(wk,p||a);}}
+lwRelSave=function(wk){r78FamilySave(wk);};
+lwEdit=r78EditEntity;const r78OldLbEdit=lbEdit;lbEdit=function(id,k,i){const b=lbBook(id);if(!b||!LW_KINDS.some(x=>x[0]===k))return r78OldLbEdit.apply(this,arguments);const c=i>=0?b.lore?.[k]?.[i]:null;return r78EditEntity(lwKey(b),k,c?(lbPerson(c.n)||c.n.toLowerCase()):'',String(id));};
+const r78OldChar=lwChar;lwChar=function(w,p){const r=r78OldChar.apply(this,arguments),host=document.getElementById('appSheetBody'),o=r78Find(w,'chars',p);if(host&&o&&!host.querySelector('.r78-tools'))host.insertAdjacentHTML('afterbegin','<div class="as-actions r78-tools">'+r78Btn('Edit roles & details','r78EditEntity',w,'chars',p)+r78Btn('Manage links','r78ManageLinks',w,'chars',p)+r78Btn('Family & relationships','r78FamilyTools',w,p)+'</div>');return r;};
+const r78OldEntry=lwEntry;lwEntry=function(w,k,p){const r=r78OldEntry.apply(this,arguments),host=document.getElementById('appSheetBody');if(k!=='chars'&&host&&r78Find(w,k,p)&&!host.querySelector('.r78-tools'))host.insertAdjacentHTML('afterbegin','<div class="as-actions r78-tools">'+r78Btn('Edit details','r78EditEntity',w,k,p)+r78Btn('Manage links','r78ManageLinks',w,k,p)+'</div>');return r;};
+const r78OldWorlds=lwWorlds;lwWorlds=function(){const h=r78OldWorlds.apply(this,arguments);return LW.w?'<div class="as-actions">'+r78Btn('Manage world information','r78WorldTools',LW.w)+'</div>'+h:h;};
+const r78OldData=lwData;lwData=function(){const ws=r78OldData.apply(this,arguments),G=r78Graph();ws.forEach(w=>w.all.forEach(o=>{const m=lwStore()[w.k]?.e?.[o.kind]?.[lwPk(o)];if(m?.r78){if(Object.prototype.hasOwnProperty.call(m,'d'))o.d=m.d;Object.assign(o.c,m.c||{});}if(o.kind==='chars'){const x=G.roles?.[r78EK(r78E(o))];if(x){o.roles=new Set(x.roles||[]);o.bf=!!x.bf;o.pov=!!x.pov;o.fav=!!x.fav;}}}));return ws;};
+const r78OldFirst=lwFirstBook;lwFirstBook=function(o){return o&&r78Graph().appearances?.[r78EK(r78E(o))]?r78First(o):r78OldFirst(o);};const r78OldInBook=lwInBook;lwInBook=function(o){return LW.fb&&r78Graph().appearances?.[r78EK(r78E(o))]?r78Appearance(o).some(b=>String(b.id)===String(LW.fb)):r78OldInBook(o);};lwBookEntries=function(b){return r78BookItems(b,LW._worlds||lwData());};
+
+const r78NativeDelQuote=lbDelQuote;lbDelQuote=function(id,i){const b=lbBook(id),q=b?.myQuotes?.[i];if(!q)return;const e=r78Endpoint('quote',b.id,r78QKey(q));if(!r78Links(e).length)return r78NativeDelQuote.apply(this,arguments);if(!confirm('Remove this quote and its links? Connected characters and other records will be kept.'))return;const ok=r78Commit(()=>{b.myQuotes.splice(i,1);const G=r78Graph(true),key=r78EK(e);G.links=G.links.filter(l=>r78EK(l.a)!==key&&r78EK(l.b)!==key);return 1;},[bkRef(b,false)]);if(ok.ok){try{syncMyQuotes();}catch(e){}r78Refresh();r78BookRelations(id,'quotes');}};
+// Changing a primary world can invalidate name-based legacy world keys. Block destructive moves when
+// the source world has explicit index state; retain all records and let the reader unlink/reassign first.
+function r78WorldHasLinks(w){const G=r78Graph(),key=k=>{try{return JSON.parse(k)[1]===w;}catch(e){return false;}};return (G.links||[]).some(l=>l.a.w===w||l.b.w===w)||Object.keys(G.appearances||{}).some(key)||Object.keys(G.roles||{}).some(key);}
+function r78MayMove(b,to){if(!b||lwKey(b)===to||!r78WorldHasLinks(lwKey(b)))return true;showToast('This world has manually linked index records. Moving its books would break those links. Keep the primary world, or link an additional world instead.',null,null,8000);return false;}
+const r78Move0=r78MoveWorldSave;r78MoveWorldSave=function(id,w){if(r78MayMove(lbBook(id),w))return r78Move0(id,w);};
+const r78Merge0=lwMergeGo;lwMergeGo=function(a,b){if(r78WorldHasLinks(a)||r78WorldHasLinks(b)){showToast('These worlds contain manually linked records. Merging could break their connections. Link the worlds instead.');return;}return r78Merge0.apply(this,arguments);};
+const r78MoveOut0=lwMoveOut;lwMoveOut=function(id,w){if(r78MayMove(lbBook(id),'b:'+id))return r78MoveOut0.apply(this,arguments);};
+const r78AddBooks0=lwAddBooksGo;lwAddBooksGo=function(w,idsIn){const ids=idsIn||[...document.querySelectorAll('.wof-list input:checked')].map(x=>x.value);if(ids.some(id=>!r78MayMove(lbBook(id),w)))return;return r78AddBooks0.apply(this,arguments);};
+
 </script>
