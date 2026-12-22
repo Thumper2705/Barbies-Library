@@ -3199,6 +3199,8 @@ html[data-mode="light"] #os { --card: color-mix(in srgb, #fff 80%, transparent);
 body:not(.os-hub) #os .osHubWrap { opacity: 0; visibility: hidden; pointer-events: none; }
 body.os-hub #os .osHubWrap { transition: opacity .35s; }
 body.os-hub { overflow: hidden !important; }
+html:has(body.os-hub) { overflow: hidden; overscroll-behavior: none; }
+body.os-hub [id$="View"].visible { display: none !important; pointer-events: none !important; }
 /* While an app is open: the real page is the window. Old chrome retired. */
 body.os-on .header, body.os-on .settings-dots-trigger, body.os-on .mini-header, body.os-on .search-trigger, body.os-on .trophies-trigger, body.os-on .bottom-nav, body.os-on #sideDrawerOverlay { display: none !important; }
 body.os-on { padding-top: calc(env(safe-area-inset-top, 0px) + 66px) !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
@@ -6231,7 +6233,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r76-ct { width: 100%; border-collapse: collapse; } .r76-ct th { text-align: left; font-weight: 500; opacity: .8; padding: 7px 4px; } .r76-ct td { text-align: right; padding: 7px 4px; font-weight: 600; overflow-wrap: anywhere; } .r76-ct tr + tr { border-top: 1px solid var(--u-edge, rgba(127,127,127,.2)); }
 </style>
 <style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
-<script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function () { document.documentElement.classList.add('bl-up'); });</script>
+<script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000); addEventListener('error', function (e) { if (e.target === window && document.body && document.body.classList.contains('os-on')) document.documentElement.classList.add('bl-up'); });</script>
 </head>
 <body data-view="home">
 
@@ -7192,7 +7194,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.76";
+const SYSTEM_BUILD_VERSION = "14.77";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -13856,7 +13858,7 @@ function renderOnThisDay() {
   const el = document.getElementById('onThisDayMount'); if (!el) return;
   const d = onThisDayItems();
   el.innerHTML = `<div class="chart-card otd-card"><div class="chart-title">🕰️ ${d ? d.title : 'On this day'}</div>
-    ${d ? `<div class="pick-list">${d.items.slice(0, 3).map(({ e, kind, ago, month }) => `<button class="pick-row" onclick="openInfoCardOverlay(${e.book.id})">${thumbHtml(e.book)}<span class="pick-main"><b>${escapeHtml(stripQuotes(e.book.title))}</b><small>${month ? `You finished it on ${formatDate(e.date)}` : `${ago} year${ago === 1 ? '' : 's'} ago today you ${kind} it`}</small></span></button>`).join('')}</div>`
+    ${d ? `<div class="pick-list">${d.items.slice(0, 1).map(({ e, kind, ago, month }) => `<button class="pick-row" onclick="openInfoCardOverlay(${e.book.id})">${thumbHtml(e.book)}<span class="pick-main"><b>${escapeHtml(stripQuotes(e.book.title))}</b><small>${month ? `You finished it on ${formatDate(e.date)}` : `${ago} year${ago === 1 ? '' : 's'} ago today you ${kind} it`}</small></span></button>`).join('')}</div>`
       : '<p class="label-hint">Your reading memories will show here. A year from now, this card will remind you what you were reading today.</p>'}</div>`;
   hydrateThumbs(el);
 }
@@ -24006,7 +24008,7 @@ function nkStudioBuilt(n) {
 // Quotes stay in b.myQuotes. Simple notes stay in b.notes.
 const LB_ROLES = ['Main', 'Love interest', 'Villain', 'Side', 'Found family'];
 const LB = { tab: 'chars', bfSort: 'swoon', review: null };
-function lbLore(b) { b.lore = b.lore || {}; ['chars', 'places', 'magic'].forEach(k => { if (!Array.isArray(b.lore[k])) b.lore[k] = []; }); return b.lore; }
+function lbLore(b) { b.lore = b.lore || {}; ['chars', 'places', 'magic', 'groups', 'powers', 'creatures', 'items', 'events', 'terms'].forEach(k => { if (!Array.isArray(b.lore[k])) b.lore[k] = []; }); return b.lore; }
 function lbCount(b) { const L = b.lore || {}; return (L.chars || []).length + (L.places || []).length + (L.magic || []).length + (b.myQuotes || []).length; }
 function lbBook(id) { return books.find(b => String(b.id) === String(id)); }
 function lbEsc(s) { return escapeHtml(String(s == null ? '' : s)); }
@@ -24919,7 +24921,7 @@ function lwData() {
   const world = (k, n) => { let w = W.get(k); if (!w) { w = { k, n, books: [] }; LW_KINDS.forEach(([kk]) => w[kk] = new Map()); W.set(k, w); } return w; };
   books.forEach(b => { const L = b.lore; if (!L) return; const has = LW_KINDS.some(([kk]) => (L[kk] || []).length); if (!has && !S[lwKey(b)]) return;
     const w = world(lwKey(b), lwName(b)); w.books.push(b);
-    LW_KINDS.forEach(([kk]) => (L[kk] || []).forEach((c, i) => { if (!c || !c.n) return; const pk = lbPerson(c.n) || String(c.n).toLowerCase(); let o = w[kk].get(pk);
+    LW_KINDS.forEach(([kk]) => (L[kk] || []).forEach((c, i) => { if (!c || !c.n) return; const base = lbPerson(c.n) || String(c.n).toLowerCase(); const pk = (L[kk] || []).filter(x => x && lbPerson(x.n) === base).length > 1 ? base + '|' + String(c.id || i) : base; let o = w[kk].get(pk);
       if (!o) { o = { n: c.n, kind: kk, w, refs: [], c: {}, roles: new Set(), d: '' }; w[kk].set(pk, o); }
       o.refs.push({ b, i }); o.d = lwMergeTxt(o.d, c.d); if (c.role) o.roles.add(c.role); if (c.pov) o.pov = true; if (c.bf) o.bf = true; if (c.swoon) o.swoon = Math.max(o.swoon || 0, c.swoon);
       lwKF(kk).forEach(([f]) => { o.c[f] = lwMergeTxt(o.c[f], c[f]); }); if (c.traits) o.c.traits = [...new Set([].concat(o.c.traits || [], c.traits))].slice(0, 6); })); });
@@ -25159,7 +25161,7 @@ Give up to 30 characters (every narrator, lead, love interest, villain, family m
 }
 function lwBuildApply(wk, out) {
   const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w || !out || typeof out !== 'object') return 0; const W = lwW(wk); W.ai = W.ai || {}; W.airels = W.airels || []; let n = 0;
-  const bookId = t => { const b = w.books.find(x => String(x.title).toLowerCase() === String(t || '').toLowerCase()) || w.books.find(x => t && String(x.title).toLowerCase().includes(String(t).toLowerCase().slice(0, 12))); return b ? String(b.id) : ''; };
+  const bookId = t => { const b = w.books.find(x => String(x.title).toLowerCase() === String(t || '').toLowerCase()); return b ? String(b.id) : ''; };
   LW_KINDS.forEach(([k]) => (Array.isArray(out[k]) ? out[k] : []).forEach(src => { if (!src || !src.n) return; const pk = lbPerson(src.n) || String(src.n).toLowerCase(); W.ai[k] = W.ai[k] || {};
     const e = { n: String(src.n).slice(0, 80), d: String(src.d || '').slice(0, 2000), c: {}, book: bookId(src.first) }; if (k === 'chars') { if (src.role) e.role = src.role; if (src.pov) e.pov = true; if (src.bf) e.bf = true; }
     lwKF(k).forEach(([f]) => { if (src[f]) e.c[f] = String(src[f]).slice(0, 4000); }); if (Array.isArray(src.traits)) e.c.traits = src.traits.slice(0, 4).map(String);
@@ -27262,7 +27264,7 @@ function fxParse(t) {
 }
 (function () { const pp = pfParse; pfParse = function (t) { const r = pp.apply(this, arguments); if (r && r.length) return r; return fxParse(t).filter(o => o && o.ref != null); }; })();
 const FX_DET = ['pages', 'year', 'isbn', 'genre', 'blurb', 'spice', 'series', 'seriesNo', 'ageGroup', 'moods', 'pace', 'warnings', 'pairing'];
-const FX_LORE = ['chars', 'places', 'magic', 'quotes', 'story'];
+const FX_LORE = ['chars', 'places', 'magic', 'quotes', 'story', 'groups', 'powers', 'creatures', 'items', 'events', 'terms'];
 
 // ── what was found, kept apart from the book until you say yes ──
 const FX_F = { blurb: 'Blurb', pages: 'Pages', isbn: 'ISBN', publishedYear: 'Year', genre: 'Genre', autoCoverUrl: 'Cover', audience: 'Age group', spice: 'Spice (0 to 5)', moods: 'Moods', pace: 'Pace', warnings: 'Content warnings', pairing: 'Pairing', series: 'Series', format: 'Format', audioHours: 'Audio hours' };
@@ -27294,12 +27296,20 @@ function fxMapDetails(c, r, isP) {
   if (has('warnings') && Array.isArray(r.warnings)) { const ws = r.warnings.map(x => String(x).trim()).filter(x => x && x.length < 40).map(x => WARNING_SUGGESTIONS.find(w => w.toLowerCase() === x.toLowerCase()) || x.charAt(0).toUpperCase() + x.slice(1)); if (ws.length) c.warnings = [...new Set(ws)].slice(0, 10); }
   if (has('pairing') && r.pairing) { const t = String(r.pairing).trim().toLowerCase(); const p = PAIRING_LIST.find(x => x.toLowerCase() === t) || (/why ?choose|reverse harem/.test(t) ? 'Why choose' : null); if (p) c.pairing = p; }
 }
-function fxLoreAdd(r, src) {
-  if (!src || typeof src !== 'object') return;
-  ['chars', 'places', 'magic'].forEach(k => { const a = Array.isArray(src[k]) ? src[k].filter(x => x && x.n) : []; if (!a.length) return; const cur = Array.isArray(r[k]) ? r[k] : [];
-    const names = new Set(a.map(x => lbPerson(x.n))); r[k] = a.concat(cur.filter(x => !names.has(lbPerson(x.n)))); });
-  if (Array.isArray(src.quotes) && src.quotes.length) r.quotes = src.quotes.filter(q => q && q.text).concat(Array.isArray(r.quotes) ? r.quotes : []).slice(0, 6);
-  if (Array.isArray(src.story) && src.story.length && !(Array.isArray(r.story) && r.story.length && !r._wikiStory)) { r.story = src.story; r._wikiStory = !!src._wiki; }
+function fxLoreAdd(r,src){
+  if(!src||typeof src!=='object')return;
+  for(const k of FX_LORE){
+    if(!Array.isArray(src[k]))continue;
+    const cur=Array.isArray(r[k])?r[k]:[];
+    const rows=src[k].filter(x=>x&&typeof x==='object'&&String(k==='quotes'?x.text||'':k==='story'?x.t||'':x.n||'').trim());
+    for(const row of rows){
+      const same=cur.find(x=>k==='quotes'?quoteKey(x)===quoteKey(row):k==='story'?beatKey(x)===beatKey(row):r77EntityKey(x)===r77EntityKey(row));
+      if(!same)cur.push(Object.assign({},row));else Object.keys(row).forEach(f=>{if(lbBlank(same[f]))same[f]=row[f];});
+    }
+    if(cur.length)r[k]=cur;
+  }
+  if(src._wiki&&r.story&&r.story.length)r._wikiStory=true;
+  if(src.noMagic===true||src.hasMagic===false)r.noMagic=true;
 }
 function fxLoreCount(r) { return FX_LORE.reduce((a, k) => a + (Array.isArray(r && r[k]) ? r[k].length : 0), 0); }
 function fxTake(items, txt, src, opts) {
@@ -27420,13 +27430,13 @@ async function fxGather(items, label) {
     while (queue.length && !FX.stop) { const part = queue.shift();
       const t0 = Date.now(), nm = part.length === 1 ? stripQuotes(part[0].b.title) : part.length + ' books';
       fxProg(`Asking the AI about ${nm}… this can take a minute`, label);
-      const tick = setInterval(() => { if (!FX.waiting) fxProg(`Asking the AI about ${nm}… ${Math.round((Date.now() - t0) / 1000)}s`, `${part.length === 1 ? `Book ${done + 1}` : `Books ${done + 1} to ${done + part.length}`} of ${need.length}. ${Date.now() - t0 > 60000 ? 'Google is slow right now. Each try waits up to 2 minutes, then it tries another AI model. Tap Stop any time: nothing is saved without your OK.' : 'Usually 10 to 40 seconds. Keep the app open.'}`); }, 1000);
+      const tick = setInterval(() => { if (!FX.waiting) fxProg(`Asking the AI about ${nm}… ${Math.round((Date.now() - t0) / 1000)}s`, `${part.length === 1 ? `Book ${done + 1}` : `Books ${done + 1} to ${done + part.length}`} of ${need.length}. ${Date.now() - t0 > 60000 ? 'Google is slow right now. Each request waits up to 45 seconds; only an unsupported model can trigger one alternative. Tap Stop any time: nothing is saved without your OK.' : 'Usually 10 to 40 seconds. Keep the app open.'}`); }, 1000);
       let stop = false;
-      try { const res = await aiResearch(fxPrompt(part.map(x => x.c)), { signal: FX.signal, onWait: k => { FX.waiting = true; fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); if (k <= 1) FX.waiting = false; } });
+      try { const prompt = fxPrompt(part.map(x => x.c)); const req = r77PromptReq(prompt); if (!req) throw aiErr('wrongrequest'); const res = await aiResearch(prompt, { signal: FX.signal, onWait: k => { FX.waiting = true; fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); if (k <= 1) FX.waiting = false; } });
         const txt = res.text; const before = part.map(x => Object.keys(x.D).length + fxLoreCount(x.r)); const checked = !!res.grounded;
-        const n = fxTake(part, txt, checked ? 'AI + web' : 'AI unchecked', { unchecked: !checked, strict: true });
+        const n = fxTake(part, txt, 'AI unchecked', { unchecked: true, strict: true, req, allowQuotes: checked });
         if (!n) { FX.err = fxTake.rejected < 0 ? (aiRejectText(fxTake.err) || 'The AI\'s answer couldn\'t be read, so nothing from it was used. Try again, or use the copy prompt.') : fxTake.rejected ? ((fxTake.bad || []).length && (fxTake.bad || []).every(r => (r.why || []).every(w => /^result\./.test(w))) ? 'The AI\'s reply had details in the wrong shape (for example text where a yes/no was needed), so nothing from it was used. Try again, or use the copy prompt.' : 'The AI answered about a different book, so nothing from it was used. Try again, or use the copy prompt.') : 'The AI answered, but its answer couldn\'t be read, so nothing from it was used. Try again, or use the copy prompt.'; }
-        part.forEach((x, j) => { if (!checked) x.unchecked = true; else x.sources = (res.sources || []).slice(); fxTried(x, Object.keys(x.D).length + fxLoreCount(x.r) > before[j]); });
+        part.forEach((x, j) => { x.unchecked = true; x.sources = (res.sources || []).slice(); fxTried(x, Object.keys(x.D).length + fxLoreCount(x.r) > before[j]); });
         done += part.length; }
       catch (e) { const m = String(e && e.message); aiNoteFail(e);
         if (m === 'cut' && part.length > 1) { part.slice().reverse().forEach(x => queue.unshift([x])); } // too long: ask about one book at a time
@@ -27450,7 +27460,7 @@ async function fxRun(list, opts) {
       if (FX.stop) break;
       for (let k = 0; k < items.length; k++) { const res = await fxReviewBook(items[k], i + k + 1, list.length, opts);
         if (res === 'stop' || res === 'copy' || res === 'world') { FX.stop = true; left = items.slice(res === 'copy' ? k : k + 1).map(x => x.b).concat(list.slice(i + 3)); if (res === 'copy') FX.copyAfter = true; break; } }
-      if (FX.quota && !FX.stop) { left = items.filter(it => fxMissing(fxItem(it.b, opts.wish)).length).map(x => x.b).concat(list.slice(i + 3)); break; }
+      if (FX.quota && !FX.stop) { left = left.concat(items.filter(it => fxMissing(fxItem(it.b, opts.wish)).length).map(x => x.b)); }
     }
   } finally { FX.run = false; FX.signal = undefined; fxProgClose(); }
   try { renderBooks(); updateHomeView(); if (document.getElementById('lbLore')?.classList.contains('on')) lwRender(); } catch (e) {}
@@ -27478,8 +27488,8 @@ function fxReviewBook(it, k, n, opts) {
     FX.wait = res; FX.cur = it;
     const html = `<div class="fx-rev"><p class="label-hint">${n > 1 ? `Book ${k} of ${n}. ` : ''}Untick anything that's wrong, or tap a value to change it. Nothing is saved until you tap Save.</p>
       <div class="fx-book">${typeof lbCover === 'function' ? lbCover(b, 'fx-bcv') : ''}<div><b>${lbEsc(stripQuotes(b.title))}</b><small>${lbEsc(displayAuthor(b.author) || '')}</small></div></div>
-      ${FX.err ? `<p class="fx-q">${lbEsc(FX.err)}</p>` : ''}${it.unchecked ? '<p class="fx-q">The AI couldn\'t check this book on the web, so its answers are unticked and quotes were left out. Tick only what you know is right.</p>' : ''}
-      ${(() => { const full = auPendFor(b.author); const may = it.maybeAuthor; return (full ? `<div class="u-sec">Author</div><label class="fx-k"><input type="checkbox" checked class="r72-au" data-full="${escapeAttr(full)}"><b>Full name: ${lbEsc(full)}</b><em class="fx-src">found</em></label><p class="label-hint">Saved for every book by ${lbEsc(displayAuthor(b.author))} so look-ups use it.</p>` : '') + (may ? `<label class="fx-k"><input type="checkbox" class="r72-may" data-full="${escapeAttr(may)}"><b>Change author to ${lbEsc(may)}?</b><em class="fx-src">spelling check</em></label>` : ''); })()}${FX.quota ? `<p class="fx-q">${lbEsc(fxQuotaText())}</p>` : ''}
+      ${FX.err ? `<p class="fx-q">${lbEsc(FX.err)}</p>` : ''}${it.unchecked ? '<p class="fx-q">AI claims are not independently verified. They start unticked; only approve claims you can confirm.</p>' : ''}
+      ${(() => { const full = auPendFor(b.author); const may = it.maybeAuthor; return (full ? `<div class="u-sec">Author</div><label class="fx-k"><input type="checkbox" class="r72-au" data-full="${escapeAttr(full)}"><b>Full name: ${lbEsc(full)}</b><em class="fx-src">found</em></label><p class="label-hint">Only saved for the selected book by ${lbEsc(displayAuthor(b.author))} so look-ups use it.</p>` : '') + (may ? `<label class="fx-k"><input type="checkbox" class="r72-may" data-full="${escapeAttr(may)}"><b>Change author to ${lbEsc(may)}?</b><em class="fx-src">spelling check</em></label>` : ''); })()}${FX.quota ? `<p class="fx-q">${lbEsc(fxQuotaText())}</p>` : ''}
       ${rows ? `<div class="u-sec">Book details</div>${rows}` : ''}
       <div class="fx-lore"></div>
       ${hasStory ? `<div class="u-sec">Story timeline</div><label class="fx-k"><input type="checkbox" ${it.unchecked ? '' : 'checked'} id="fxStoryOn"><b>${storyHad ? `Add ${story.length} missing beat${story.length === 1 ? '' : 's'} to your story` : `Add these ${story.length} beats`}</b><em class="fx-src">${it.r._wikiStory ? 'Wikipedia' : 'AI'}</em></label><div class="fx-beats">${story.map((s, i) => `<div class="fx-beat" data-i="${i}"><small>${lbEsc(s.act || '')}</small><b contenteditable="true" data-f="t">${lbEsc(s.t || '')}</b><p contenteditable="true" data-f="d">${lbEsc(s.d || '')}</p></div>`).join('')}</div>` : ''}
@@ -28024,7 +28034,7 @@ async function aiGenerate(prompt, model, o) {
     if (e.status === 401 || /API_KEY_INVALID|API key not valid/i.test(msg + det)) throw aiErr('badkey', { raw: msg.slice(0, 300), status: e.status });
     if (/SERVICE_DISABLED|has not been used|is disabled/i.test(msg + det)) throw aiErr('disabled', { raw: msg.slice(0, 300), status: e.status });
     const why = e.status === 404 ? 'nomodel' : fxGemWhy(e.status, msg + ' ' + det); const rd = (eb.details || []).find(d => d && d.retryDelay);
-    throw aiErr(why, { raw: msg.slice(0, 300), status: e.status, wait: rd ? Math.min(40, parseInt(rd.retryDelay) || 0) : 0 });
+    throw aiErr(why, { raw: msg.slice(0, 300), status: e.status, wait: Math.max(rd ? parseFloat(rd.retryDelay) || 0 : 0, Number(e.retryAfter) || 0) });
   }
   const c = j && j.candidates && j.candidates[0];
   if (!c) throw aiErr(j && j.promptFeedback && j.promptFeedback.blockReason ? 'blocked' : 'empty');
@@ -28038,26 +28048,22 @@ async function aiGenerate(prompt, model, o) {
 // tries the models this key can use: web search first (unless plain), then without. At most maxCalls requests; daily limits and bad keys stop at once.
 async function aiResearch(prompt, opts) {
   opts = opts || {}; const key = opts.key || aiGemKey(); if (!key) throw aiErr('nokey');
-  const signal = opts.signal; const tries = [];
-  const ms = opts.models || await aiModelList(key, signal);
-  const plan = opts.plain ? ms.map(m => [m, false]) : ms.map(m => [m, true]).concat(ms.map(m => [m, false]));
-  const skip = new Set(); let last = null, waited = false, calls = 0; const maxCalls = opts.maxCalls || 6;
-  for (let i = 0; i < plan.length && calls < maxCalls; i++) {
-    const [model, grounded] = plan[i]; if (signal && signal.aborted) throw aiErr('stopped', { tries }); if (skip.has(model + grounded) || skip.has(model)) continue;
-    calls++;
-    try { const r = await aiGenerate(prompt, model, { key, signal, grounded }); tries.push(`${model}${grounded ? ' + web' : ''}: ✓${grounded ? (r.sources.length ? ` ${r.sources.length} sources` : ' (no web sources)') : ''}`); r.tries = tries; return r; }
-    catch (e) { const m = String(e && e.message); tries.push(`${model}${grounded ? ' + web' : ''}: ${m}`);
-      const rank = x => ({ badkey: 9, disabled: 8, denied: 8, day: 6, used: 5.5, nofree: 5, minute: 4, net: 3, cut: 2.5, timeout: 2 })[String(x && x.message)] || 1;
-      if (!last || rank(e) >= rank(last)) last = e;
-      if (['badkey', 'disabled', 'denied', 'nokey', 'net', 'stopped', 'cut', 'day'].includes(m)) break;
-      if (/^HTTP 5/.test(m)) { const wait = Math.min(4000, 800 * calls); for (let t = 0; t < wait; t += 200) { if (signal && signal.aborted) break; await new Promise(z => setTimeout(z, 200)); } } // nothing else will work right now
-      if (m === 'minute' && !waited && !opts.noWait) { waited = true; const s = e.wait || 25;
-        for (let k = s; k > 0; k--) { if (signal && signal.aborted) break; try { opts.onWait && opts.onWait(k); } catch (x) {} await new Promise(r => setTimeout(r, 1000)); }
-        calls--; i--; continue; }
-      if (m === 'nofree' || m === 'nomodel') skip.add(model); else if (m === 'minute' || m === 'used' || m === 'nosearch') skip.add(model + grounded);
+  const signal=opts.signal, tries=[];
+  if (signal && signal.aborted) throw aiErr('stopped');
+  r77CheckCooldown(key);
+  const ms=opts.models || await aiModelList(key,signal);
+  const max=Math.max(1,Math.min(2,Number(opts.maxCalls)||2)); let last;
+  for (const model of [...new Set(ms)].slice(0,max)) {
+    if (signal && signal.aborted) throw aiErr('stopped',{tries});
+    try {
+      const r=await aiGenerate(prompt,model,{key,signal,grounded:!opts.plain,timeout:45000});
+      r.tries=tries.concat(model+': answered'); return r;
+    } catch(e) {
+      last=e; tries.push(model+': '+e.message);
+      if (!['nomodel','nosearch'].includes(e.message)) break;
     }
   }
-  const err = last || aiErr('busy'); err.tries = tries; throw err;
+  const e=last||aiErr('nomodel'); e.tries=tries; throw e;
 }
 // older callers that only want the text. opts.signal is their own cancel; nothing global.
 aiAskSearch = async function (prompt, opts) { const r = await aiResearch(prompt, opts); return r.text; };
@@ -28105,7 +28111,7 @@ function auKnown() { try { return JSON.parse(localStorage.getItem('barbies_autho
 // the full name, for look-ups, Wikipedia and the AI: "Sarah J. Maas", never "Maas S."
 function authorFullName(raw) {
   const K = auKnown();
-  return auParse(raw).map(x => { if (auHasFull(x)) return (x.first + ' ' + x.last).trim(); const f = K[auShort(x).toLowerCase()]; if (f) return f; return ((x.first ? x.first.replace(/([A-Za-z])(?=[A-Za-z])/g, '$1. ').replace(/([A-Za-z])$/, '$1.') + ' ' : '') + x.last).trim(); }).join(' & ');
+  return auParse(raw).map(x => { if (auHasFull(x)) return (x.first + ' ' + x.last).trim(); /* Initials can map to multiple authors. Expand only once confirmed on this book. */ return ((x.first ? x.first.replace(/([A-Za-z])(?=[A-Za-z])/g, '$1. ').replace(/([A-Za-z])$/, '$1.') + ' ' : '') + x.last).trim(); }).join(' & ');
 }
 // does a full name found online fit the short one we have? (same surname, same first letters)
 function auFits(full, x) { const y = auParseOne(full); if (!y || !auHasFull(y)) return false; if (tnorm(y.last).replace(/ /g, '') !== tnorm(x.last).replace(/ /g, '')) return false; const a = auInits(x), b = auInits(y); return !a || b.startsWith(a); }
@@ -28414,7 +28420,7 @@ function lwBuildReviewGo() {
 lwBuildPasteGo = function (wk) { const out = lbJson((document.getElementById('lwBa') || {}).value || ''); closeAppSheet(); setTimeout(() => lwBuildReview(wk, out), 250); };
 async function lwBuildAiRev(wk) {
   const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; showToast(`Asking about ${w.n}… this can take a minute or two.`, null, null, 6000);
-  try { const res = await aiResearch(lwBuildPrompt(w)); const out = lbJsonStrict(res.text); LW._unc = !res.grounded; try { lwBuildReview(wk, out); } finally { LW._unc = false; } } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'The lookup failed. Try again.', null, null, 6000); }
+  try { const res = await aiResearch(lwBuildPrompt(w)); const out = lbJsonStrict(res.text); LW._unc = true; try { lwBuildReview(wk, out); } finally { LW._unc = false; } } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'The lookup failed. Try again.', null, null, 6000); }
 };
 // ── 14.65 · Smart series: pull the rest of a series (or a wider saga) from your library into a world, and find the books you don't have yet ──
 const SER_STOP = /^(the|and|of|a|an|series|saga|book|books|era|cycle|chronicles|trilogy|duology|novel|novels|collection|vol|volume|part)$/;
@@ -28449,7 +28455,7 @@ function lwMissingSheet(wk) {
     ${canAi ? `<div class="as-actions"><button class="secondary-button" onclick="lwMissingAi('${escapeAttr(wk)}')">✨ Or ask the AI for me</button></div>` : ''}`);
 }
 async function lwMissingAi(wk) { const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; closeAppSheet(); showToast('Looking up the series… this can take a minute.', null, null, 6000);
-  try { const res = await aiResearch(lwMissingPrompt(w)); const out = lbJsonStrict(res.text); LW._unc = !res.grounded; try { lwMissingReview(wk, out); } finally { LW._unc = false; } } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'That didn\'t work. Try again.', null, null, 6000); } }
+  try { const res = await aiResearch(lwMissingPrompt(w)); const out = lbJsonStrict(res.text); LW._unc = true; try { lwMissingReview(wk, out); } finally { LW._unc = false; } } catch (e) { showToast(typeof geminiErrText === 'function' ? geminiErrText(e) : 'That didn\'t work. Try again.', null, null, 6000); } }
 function lwMissingReview(wk, out) {
   const w = (LW._worlds || lwData()).find(x => x.k === wk); if (!w) return; const arr = (Array.isArray(out) ? out : out && Array.isArray(out.books) ? out.books : []).filter(x => x && x.title);
   if (!arr.length) { showToast('That answer didn\'t look right. Paste all of it.'); return; }
@@ -28681,7 +28687,7 @@ async function lkWikidata(isbn) {
   const w0 = fxWiki; fxWiki = async function (b) { let r = await w0.apply(this, arguments); if (r) return r;
     try { const api = 'https://en.wikipedia.org/w/api.php?origin=*&format=json&'; const title = stripQuotes(b.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ').trim();
       const sr = await requestJSON(api + 'action=query&list=search&srlimit=8&srsearch=' + enc(`"${title}" ${authorFullName(b.author) || ''}`), {}, { timeout: 15000, signal: typeof FX !== 'undefined' ? FX.signal : undefined });
-      const hit = ((sr.query && sr.query.search) || []).find(h => { const a = n(h.title), t = n(title); return a && t && (a.startsWith(t) || t.startsWith(a)) && Math.min(a.length, t.length) >= 4; });
+      const hit = ((sr.query && sr.query.search) || []).find(h => n(h.title) === n(title));
       if (hit && n(hit.title) !== n(title)) r = await w0.call(this, Object.assign({}, b, { title: hit.title.replace(/\s*\(.*?\)\s*$/, '') })); } catch (e) {}
     return r; }; })();
 // show where each book was looked up, on the check screen
@@ -29038,7 +29044,7 @@ async function gbTestRun() {
 // ── D · Connection check's AI test uses the same isolated request ──
 netCheckAi = async function () {
   const host = document.getElementById('ncMore'); if (!host) return; host.innerHTML = '<p class="label-hint">Asking the AI one short question with web search…</p>';
-  try { const r = await aiResearch('Search the web, then answer with JSON only: {"year": <the year the novel Mockingjay by Suzanne Collins was first published, as a number>}', { maxCalls: 4 });
+  try { const r = await aiResearch('Search the web, then answer with JSON only: {"year": <the year the novel Mockingjay by Suzanne Collins was first published, as a number>}', { maxCalls: 1, noWait: true });
     let ok = false; try { ok = lbJsonStrict(r.text).year === 2010; } catch (e) {}
     if (!host.isConnected) return;
     host.innerHTML = `<div class="u-sec">AI test</div><p class="label-hint">${r.grounded ? `✓ Answered with web search (${r.sources.length} source${r.sources.length === 1 ? '' : 's'})` : '⚠️ Answered, but without web sources, so its answers will start unticked'} · ${ok ? 'answer correct' : 'answer not as expected'} · model ${lbEsc(r.model)}</p><p class="label-hint">Tried: ${lbEsc((r.tries || []).join(' · '))}</p>`; }
@@ -29164,10 +29170,12 @@ function auCompare(x, cand) {
 }
 // does a result's author list fit our author? confirmed (exact full name) / conflict / unknown. Co-authors: our first author must be listed.
 authorMatch = function (raw, names) {
-  const ours = auParse(raw); const list = (Array.isArray(names) ? names : [names]).filter(n => typeof n === 'string' && n.trim());
-  if (!ours.length || !list.length) return 'unknown';
-  const res = ours.map(x => { const r = list.map(n => auCompare(x, n)); return r.includes('exact') ? 'exact' : r.every(v => v === 'conflict') ? 'conflict' : 'unknown'; });
-  if (res[0] === 'exact') return 'confirmed'; if (res.every(v => v === 'conflict')) return 'conflict'; return 'unknown';
+  const ours=auParse(raw), list=(Array.isArray(names)?names:[names]).filter(n=>typeof n==='string'&&n.trim()).flatMap(n=>auParse(n));
+  if(!ours.length||!list.length)return 'unknown';
+  if(ours.length!==list.length)return 'conflict';
+  const edges=ours.map(x=>list.map(n=>auCompare(x,(n.first+' '+n.last).trim())));
+  const match=exact=>{const used=new Set();function walk(i){if(i===edges.length)return true;for(let j=0;j<list.length;j++)if(!used.has(j)&&(edges[i][j]==='exact'||(!exact&&edges[i][j]==='unknown'))){used.add(j);if(walk(i+1))return true;used.delete(j);}return false;}return walk(0);};
+  return match(true)?'confirmed':match(false)?'unknown':'conflict';
 };
 authorOk = function (names, raw) { return authorMatch(raw, names) !== 'conflict'; };
 // the whole title, not a shortened one: "Title: Subtitle" against "Title" is only a possible match
@@ -29261,7 +29269,7 @@ function aiContract(req) {
   return `\n\nREPLY FORMAT (this overrides any format above): reply with ONLY one JSON object, no other text: {"requestId": "${req.id}", "results": [ ...one object per book... ]}.
 In every result copy "ref", "title" and "author" EXACTLY as written here, and answer only for these books:
 ${req.books.map(x => `${x.ref} | title: ${x.title} | author: ${x.author}`).join('\n')}
-Use real JSON types: numbers as numbers, true/false as booleans, lists as arrays. Use only the field names shown above. If nothing is published for a field, leave it out and add its name to "unknown": ["field", ...]. Never guess.`;
+Use real JSON types: numbers as numbers, true/false as booleans, lists as arrays. Use only the field names shown above and these additional optional arrays: groups, powers, creatures, items, events, terms. Each entry requires n (name) and may have d (description), source (specific HTTPS source URL). Laws and rules belong in terms (meaning) or magic (rules). Only include events and characters actually appearing in THIS volume, not other books, adaptations, or earlier/later eras. Never invent quotes. Return individual source URLs where available. If nothing is published for a field, leave it out and add its name to "unknown": ["field", ...]. Never guess.`;
 }
 // lists books with the request's own refs, so the answer can't land on a different book
 (function () { const n0 = lbNotesPrompt; lbNotesPrompt = function (list) { const req = aiReqNew(list, 'notes'); let p = n0.apply(this, arguments);
@@ -29273,7 +29281,7 @@ Use real JSON types: numbers as numbers, true/false as booleans, lists as arrays
 // the typed shape of every answer
 const SCH_STR = 4000, SCH_ARR = 60;
 function schFields(kind) {
-  const s = {}; const str = ks => ks.forEach(k => { s[k] = 's'; });
+  const s = { source: 's' }; const str = ks => ks.forEach(k => { s[k] = 's'; });
   if (kind === 'chars') { str(['n', 'd', 'role', 'sp', 'gender', 'nation', 'fears', 'secrets', 'status', 'outcome'].concat(LB_CHAR_KEYS()).filter(k => k !== 'mine')); s.n = 's!'; s.bf = 'b'; s.pov = 'b'; s.traits = 'as'; s.al = 'as'; s.links = 'A:links'; s.id = 's'; }
   else if (kind === 'links') { s.to = 's!'; s.type = 's'; s.note = 's'; }
   else if (kind === 'quotes') { s.text = 's!'; s.speaker = 's'; s.ctx = 's'; s.tag = 's'; s.ch = 'sn'; s.page = 'sn'; }
@@ -29299,7 +29307,7 @@ function schCheck(v, spec, path, errs) {
 }
 function schObj(o, fields, path, errs) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) { errs.push(path + ' must be an object'); return; }
-  Object.keys(o).forEach(k => { if (!(k in fields)) errs.push(`${path}.${k} is not an allowed field`); });
+  Object.keys(o).forEach(k => { if (!Object.prototype.hasOwnProperty.call(fields,k)) errs.push(`${path}.${k} is not an allowed field`); });
   Object.keys(fields).forEach(k => schCheck(o[k], fields[k], `${path}.${k}`, errs));
 }
 // a reply checked against the request it answers. Returns the valid results; invalid ones are listed in .rejected with the reason.
@@ -29319,28 +29327,30 @@ function aiCheckReply(raw, req) {
   ok.rejected = rejected; ok.req = req; return ok;
 }
 // whole text is JSON, or exactly one complete code block holds it. Nothing is pulled out of prose or half answers.
-lbJsonStrict = function (t) {
-  let s = String(t == null ? '' : t).trim(); if (!s) throw aiErr('badjson');
-  try { return JSON.parse(s); } catch (e) {}
-  const fences = s.match(/```(?:json)?\s*\n?([\s\S]*?)```/gi) || [];
-  if (fences.length === 1) { const inner = /```(?:json)?\s*\n?([\s\S]*?)```/i.exec(fences[0])[1].trim(); try { return JSON.parse(inner); } catch (e) {} }
-  throw aiErr(/```/.test(s) && (s.match(/```/g) || []).length % 2 ? 'cut' : 'badjson');
+lbJsonStrict = function(t){
+  const s=String(t==null?'':t).trim();if(!s)throw aiErr('badjson');
+  try{return JSON.parse(s);}catch(e){}
+  const f=/^\x60\x60\x60(?:json)?\s*\n?([\s\S]*?)\x60\x60\x60$/i.exec(s);
+  if(f&&!/\x60\x60\x60/.test(f[1]))try{return JSON.parse(f[1].trim());}catch(e){}
+  throw aiErr(/\x60\x60\x60/.test(s)&&(s.match(/\x60\x60\x60/g)||[]).length%2?'cut':'badjson');
 };
 lbJson = function (t) { try { return lbJsonStrict(t); } catch (e) { return null; } };
 // a reply text → checked results, using the request it names (asked now, or a copy prompt from earlier)
-function aiTakeReply(text, reqHint) {
-  const raw = lbJsonStrict(text); const req = raw && typeof raw.requestId === 'string' ? (reqHint && reqHint.id === raw.requestId ? reqHint : aiReqGet(raw.requestId)) : null;
-  if (raw && typeof raw.requestId === 'string' && !req) throw aiErr('stalerequest');
-  return aiCheckReply(raw, req || reqHint);
+function aiTakeReply(text,reqHint){
+  const raw=lbJsonStrict(text);
+  if(reqHint&&(!raw||raw.requestId!==reqHint.id))throw aiErr('stalerequest');
+  const req=reqHint||(raw&&typeof raw.requestId==='string'?aiReqGet(raw.requestId):null);
+  if(!req)throw aiErr('stalerequest');
+  return aiCheckReply(raw,req);
 }
 // one AI request for structured answers about books: its own stop button, the strict check, and web-sources marked on each result
 aiJson = async function (prompt, opts) {
   opts = opts || {}; const list = opts.books ? opts.books.filter(Boolean) : null;
   const ctl = new AbortController(); if (opts.signal) { if (opts.signal.aborted) ctl.abort(); else opts.signal.addEventListener('abort', () => ctl.abort(), { once: true }); }
-  if (list) { let req = AI_PROMPT_REQ.get(prompt); let p = prompt; if (!req) { req = aiReqNew(list, 'ask'); p = prompt + aiContract(req); }
+  if (list) { let req = r77PromptReq(prompt); let p = prompt; if (!req) { req = aiReqNew(list, 'ask'); p = prompt + aiContract(req); }
     const res = await aiResearch(p, { signal: ctl.signal }); const ok = aiTakeReply(res.text, req);
     if (!ok.length) throw aiErr(ok.rejected.some(r => r.why.some(w => /ref|title|author/.test(w))) ? 'wrongbook' : 'badschema', { rejected: ok.rejected });
-    const g = res.grounded ? 1 : 0; ok.forEach(o => { o._g = g; o._src = g ? (res.sources || []).slice(0, 8) : []; const b = bkByRef(o._key); o.ref = b ? b.id : o.ref; });
+    const g = 0; ok.forEach(o => { o._g = g; o._src = (res.sources || []).slice(0, 8); const b = bkByRef(o._key); o.ref = b ? b.id : o.ref; });
     return ok; }
   const res = await aiResearch(prompt, { signal: ctl.signal }); const out = lbJsonStrict(res.text);
   if (!out || typeof out !== 'object') throw aiErr('badjson');
@@ -29357,7 +29367,7 @@ fxTake = function (items, txt, src, opts) {
   ok.forEach(r => { const i = byKey.get(r._key); if (i == null) { fxTake.rejected++; return; } const o = Object.assign({}, r); delete o._key; objs.push({ i, r: o }); });
   fxTake.rejected += ok.rejected.length; fxTake.bad = ok.rejected;
   const stages = items.map(it => faSnap(it.c)); objs.forEach(({ i, r }) => { try { fxMapDetails(items[i].c, r, items[i].isP); } catch (e) { console.warn(e); } });
-  objs.forEach(({ i, r }) => { try { if (typeof r.authorFull === 'string' && r.authorFull.trim()) auSuggest(items[i].b.author, r.authorFull, items[i].ref); } catch (e) {} if (opts.unchecked) delete r.quotes;
+  objs.forEach(({ i, r }) => { try { if (typeof r.authorFull === 'string' && r.authorFull.trim()) auSuggest(items[i].b.author, r.authorFull, items[i].ref); } catch (e) {} if (opts.unchecked && !opts.allowQuotes) delete r.quotes;
     if (Array.isArray(r.unknown)) items[i].unknown = r.unknown.slice(0, 40); });
   objs.forEach(({ i, r }) => { const c = items[i].c; const h = r.audioHours; if (c.edition === 'Audiobook' && !(parseFloat(c.audioHours) > 0) && h > 0.2 && h < 200) c.audioHours = Math.round(h * 100) / 100; });
   items.forEach((it, i) => fxDiff(it, stages[i], src));
@@ -29463,7 +29473,7 @@ lbKeysOf = function (o) { return [o && o.n].concat(lbAliasList(o)).map(nameKey).
 lbRevMatch = function (list, name, id) {
   list = (list || []).filter(Boolean); if (id) { const byId = list.find(o => o.id && o.id === id); if (byId) return { how: 'exact', o: byId, all: [byId] }; }
   const k = nameKey(name); if (!k) return { how: null };
-  const ex = list.filter(o => lbKeysOf(o).includes(k)); if (ex.length === 1) return { how: 'exact', o: ex[0], all: ex }; if (ex.length > 1) return { how: 'multi', o: ex[0], all: ex };
+  const ex = list.filter(o => lbKeysOf(o).includes(k)); if (ex.length === 1) return { how: id && ex[0].id && id !== ex[0].id ? 'multi' : 'exact', o: ex[0], all: ex }; if (ex.length > 1) return { how: 'multi', o: ex[0], all: ex };
   const tk = k.split(' '); const part = list.filter(o => lbKeysOf(o).some(ok => { const ot = ok.split(' '); return (tk.length === 1 && ot.length > 1 && (ot[0] === k || ot[ot.length - 1] === k)) || (ot.length === 1 && tk.length > 1 && (tk[0] === ok || tk[tk.length - 1] === ok)) || (tk.length > 1 && ot.length > 1 && tk[0] === ot[0] && tk[tk.length - 1] !== ot[ot.length - 1] && false); }));
   if (part.length) return { how: 'partial', o: part[0], all: part };
   return { how: null };
@@ -29471,22 +29481,23 @@ lbRevMatch = function (list, name, id) {
 function lbNamePartial(a, b) { const x = nameKey(a).split(' '), y = nameKey(b).split(' '); if (!x[0] || !y[0] || x.join(' ') === y.join(' ')) return false; return (x.length === 1 && y.length > 1 && (y[0] === x[0] || y[y.length - 1] === x[0])) || (y.length === 1 && x.length > 1 && (x[0] === y[0] || x[x.length - 1] === y[0])); }
 
 // ── R07 · quotes by full text and speaker; story beats one by one; links with stable ends and kept notes ──
-quoteKey = function (q) { const t = typeof q === 'string' ? q : q && q.text; const s = typeof q === 'object' && q ? (q.speaker || q.who || '') : ''; return JSON.stringify([nameKey(s), nameKey(t)]); };
+quoteKey = function (q) { const t = typeof q === 'string' ? q : q && q.text; const s = typeof q === 'object' && q ? (q.speaker || q.who || '') : ''; return JSON.stringify([nameKey(s), nameKey(t), nameKey(q && q.ch || ''), nameKey(q && q.page || '')]); };
 function quoteTextKey(q) { return nameKey(typeof q === 'string' ? q : q && q.text); }
-function beatKey(s) { return JSON.stringify([nameKey(lwActOf(s)), nameKey(s.ch || ''), nameKey(s.t || ''), nameKey(String(s.d || '').slice(0, 300))]); }
-function beatLooseKey(s) { return JSON.stringify([nameKey(lwActOf(s)), nameKey(s.t || '')]); }
+function beatKey(s) { return JSON.stringify([nameKey(lwActOf(s)), nameKey(s.ch || ''), nameKey(s.t || ''), nameKey(String(s.d || ''))]); }
+function beatLooseKey(s) { return JSON.stringify([nameKey(lwActOf(s)), nameKey(s.ch || ''), nameKey(s.t || ''), nameKey(s.d || '')]); }
 function linkKey(l) { const t = nameKey(l.type || 'relative'); return JSON.stringify([l.toId || nameKey(l.to), t]); }
 
 // ── R06 · the review plan: one row per thing that would change, with the old value, the new value and where it came from ──
-const LB_REVKINDS = [['chars', 'Characters'], ['places', 'Places'], ['magic', 'Magic']];
-function lbRevFieldsAll(kind) { return ['d'].concat(kind === 'chars' ? LB_CHAR_KEYS() : (LB_XF[kind] || []).map(x => x[0])).filter(f => f !== 'mine'); }
+const LB_REVKINDS = LW_KINDS.map(([k,label]) => [k,label]);
+function lbRevFieldsAll(kind) { return ['d','source'].concat(kind === 'chars' ? LB_CHAR_KEYS() : (lwKF(kind) || []).map(x => x[0])).filter(f => f !== 'mine'); }
 function lbBlank(v) { return v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); }
 lbRevPlan = function (x, b) {
   const L = lbLore(b); const r = x.r || {}; const plan = [];
   LB_REVKINDS.forEach(([k]) => { const list = (Array.isArray(r[k]) ? r[k] : []).filter(c => c && String(c.n || '').trim());
-    const firstOf = new Map(); list.forEach((c, i) => { const nk = nameKey(c.n); if (!firstOf.has(nk)) firstOf.set(nk, i); });
-    list.forEach((c, i) => { const nk = nameKey(c.n); if (firstOf.get(nk) !== i) return; // the same name twice in one answer is one proposal
-      const m = lbRevMatch(L[k], c.n, c.id);
+    const firstOf = new Map(); list.forEach((c, i) => { const nk = r77EntityKey(c); if (!firstOf.has(nk)) firstOf.set(nk, i); });
+    list.forEach((c, i) => { const nk = r77EntityKey(c); if (firstOf.get(nk) !== i) return; // the same name twice in one answer is one proposal
+      let m = lbRevMatch(L[k], c.n, c.id);
+      if (k === 'events' && m.how === 'exact' && ['when','where'].some(f => c[f] && m.o[f] && nameKey(c[f]) !== nameKey(m.o[f]))) m = {how:'multi',o:m.o,all:[m.o]};
       if (m.how === 'exact') { const o = m.o;
         lbRevFieldsAll(k).forEach(f => { const v = c[f]; if (lbBlank(v)) return; if (!lbBlank(o[f])) return; plan.push({ t: 'fld', k, i, o, f, old: o[f], val: String(v) }); });
         if (k === 'chars') {
@@ -29500,13 +29511,13 @@ lbRevPlan = function (x, b) {
       } else if (m.how === 'multi' || m.how === 'partial') plan.push({ t: 'amb', k, i, c, all: m.all, how: m.how });
       else plan.push({ t: 'new', k, i, c }); });
     // names in this same answer that could be one person (Julian and Julian Cross): decide together
-    plan.filter(p => p.k === k && p.t === 'new').forEach(p => { const partner = plan.find(q => q !== p && q.k === k && q.t === 'new' && lbNamePartial(p.c.n, q.c.n) && nameKey(q.c.n).split(' ').length > nameKey(p.c.n).split(' ').length);
+    plan.filter(p => p.k === k && p.t === 'new').forEach(p => { const partner = plan.find(q => q !== p && q.k === k && q.t === 'new' && ((nameKey(p.c.n) === nameKey(q.c.n) && q.i < p.i) || (lbNamePartial(p.c.n, q.c.n) && nameKey(q.c.n).split(' ').length > nameKey(p.c.n).split(' ').length) || (q.i < p.i && ((p.c.id && p.c.id === q.c.id) || lbKeysOf(p.c).some(z => lbKeysOf(q.c).includes(z))))));
       if (partner) { p.t = 'amb'; p.all = []; p.how = 'batch'; p.partner = partner.i; } }); });
   // quotes: same words by a different speaker is a different quote; same words with no speaker on one side is a possible match
   const have = Array.isArray(b.myQuotes) ? b.myQuotes : [];
   (Array.isArray(r.quotes) ? r.quotes : []).forEach((q, i) => { if (!q || !String(q.text || '').trim()) return; const qk = quoteKey(q);
     if (have.some(y => quoteKey(y) === qk) || plan.some(p => p.t === 'quote' && quoteKey(p.c) === qk)) return;
-    const loose = have.filter(y => quoteTextKey(y) === quoteTextKey(q));
+    const loose = have.filter(y => quoteTextKey(y) === quoteTextKey(q) && String(y.ch || '') === String(q.ch || '') && String(y.page || '') === String(q.page || ''));
     const fillSpk = loose.find(y => !String(y.speaker || '').trim() && String(q.speaker || '').trim());
     if (fillSpk) { plan.push({ t: 'qspk', k: 'quotes', i, o: fillSpk, val: String(q.speaker) }); return; }
     if (loose.length && !String(q.speaker || '').trim()) return; // nothing new: same words, no speaker given
@@ -29519,7 +29530,7 @@ lbRevPlan = function (x, b) {
 };
 function lbLinkTarget(L, name) { const m = lbRevMatch(L.chars, name); return m.how === 'exact' && m.o.id ? m.o.id : ''; }
 function lbShowVal(v) { if (v === true) return 'yes'; if (v === false) return 'no'; if (Array.isArray(v)) return v.join(', '); return String(v == null ? '' : v); }
-function lbEvidence(x) { const s = (x.r && x.r._src) || x.sources || []; if (x.r && x.r._g === 0 || x.unchecked) return 'AI, not checked on the web'; return s.length ? `AI + web · ${s.slice(0, 2).map(z => { try { return new URL(z.uri || z.url || z).hostname.replace(/^www\./, ''); } catch (e) { return 'source'; } }).join(', ')}${s.length > 2 ? ` +${s.length - 2}` : ''}` : 'AI + web'; }
+function lbEvidence(x) { const s = (x.r && x.r._src) || x.sources || []; if (x.r && x.r._g === 0 || x.unchecked) return 'AI claim, not independently verified'; return s.length ? `AI + web · ${s.slice(0, 2).map(z => { try { return new URL(z.uri || z.url || z).hostname.replace(/^www\./, ''); } catch (e) { return 'source'; } }).join(', ')}${s.length > 2 ? ` +${s.length - 2}` : ''}` : 'AI + web'; }
 lbRevRow = function (p, bi, on, ri, ev) {
   const a = `data-b="${bi}" data-r="${ri}" data-k="${p.k}" data-i="${p.i}" data-kind="${p.t}"`; const evh = `<em class="fx-src">${lbEsc(ev)}</em>`;
   const ov = (o, nv) => `<br><small class="r75-ov">${lbBlank(o) ? '<i>empty now</i>' : `now: ${lbEsc(lbShowVal(o))}`} → <b>${lbEsc(lbShowVal(nv))}</b></small>`;
@@ -29568,7 +29579,7 @@ lbRevCommit = function (R, box) {
   const res = lbTx({ refs: touched }, () => { let n = 0; const made = new Map(); const ordered = picks.slice().sort((a, b) => (a.dataset.kind === 'amb') - (b.dataset.kind === 'amb'));
     ordered.forEach(cb => { const P = plans[+cb.dataset.b]; if (!P) return; const p = P.plan[+cb.dataset.r]; if (!p) return; const b = bkByRef(P.ref); const L = lbLore(b); const x = R[+cb.dataset.b];
       const src = x.r && x.r._g !== 0 && !x.unchecked ? 'ai-web' : 'ai';
-      const newEnt = c => { const o = { id: lbEntId(), n: String(c.n).slice(0, 80), d: String(c.d || '').slice(0, 1500), src }; lbRevFieldsAll(p.k).forEach(f => { if (f !== 'd' && !lbBlank(c[f])) o[f] = String(c[f]).slice(0, 1500); });
+      const newEnt = c => { const o = { id: lbEntId(), n: String(c.n).slice(0, 80), d: String(c.d || '').slice(0, 1500), src }; if (typeof c.source === 'string' && c.source.startsWith('https://')) o.source = c.source; if (Array.isArray(c.al)) o.al = uniqueBy(c.al.filter(a => nameKey(a) !== nameKey(c.n)), nameKey); lbRevFieldsAll(p.k).forEach(f => { if (f !== 'd' && !lbBlank(c[f])) o[f] = String(c[f]).slice(0, 1500); });
         if (p.k === 'chars') { o.role = LB_ROLES.concat(['FMC', 'MMC']).includes(c.role) ? c.role : (c.bf ? 'Love interest' : 'Side'); if (c.pov === true) o.pov = true; if (c.bf === true) o.bf = true; if (Array.isArray(c.traits)) o.traits = c.traits.slice(0, 4).map(String);
           if (Array.isArray(c.links)) o.links = uniqueBy(c.links.filter(l => l && l.to).map(l => ({ to: String(l.to).slice(0, 80), toId: lbLinkTarget(L, l.to), type: String(l.type || 'relative'), note: String(l.note || '').slice(0, 200) })), linkKey); }
         L[p.k].push(o); made.set(p.k + '|' + p.i, o); return o; };
@@ -29584,7 +29595,7 @@ lbRevCommit = function (R, box) {
         const o = v === 'partner' ? made.get(p.k + '|' + p.partner) : (p.all || [])[+(v.split(':')[1] || 0)]; if (!o) return;
         o.al = mergeUnique(o.al, [String(p.c.n).slice(0, 80)], nameKey).filter(a => nameKey(a) !== nameKey(o.n));
         lbRevFieldsAll(p.k).forEach(f => { if (!lbBlank(p.c[f]) && lbBlank(o[f])) o[f] = String(p.c[f]).slice(0, 4000); }); if (!o.id) o.id = lbEntId(); n++; }
-      else if (kind === 'quote') { const q = p.c; (b.myQuotes = b.myQuotes || []); if (b.myQuotes.some(y => quoteKey(y) === quoteKey(q))) return; b.myQuotes.push({ text: String(q.text).trim().slice(0, 2000), speaker: String(q.speaker || '').slice(0, 80), ctx: String(q.ctx || '').slice(0, 600), tag: LB_QTAGS.includes(q.tag) ? q.tag : '', ch: q.ch != null ? String(q.ch) : '', date: todayISO(), src }); n++; }
+      else if (kind === 'quote') { const q = p.c; (b.myQuotes = b.myQuotes || []); if (b.myQuotes.some(y => quoteKey(y) === quoteKey(q))) return; b.myQuotes.push({ text: String(q.text).trim().slice(0, 2000), speaker: String(q.speaker || '').slice(0, 80), ctx: String(q.ctx || '').slice(0, 600), tag: LB_QTAGS.includes(q.tag) ? q.tag : '', ch: q.ch != null ? String(q.ch) : '', page: q.page != null ? String(q.page) : '', date: todayISO(), src }); n++; }
       else if (kind === 'qspk') { if (!String(p.o.speaker || '').trim()) { p.o.speaker = String(p.val).slice(0, 80); n++; } }
       else if (kind === 'beat') { const cur = Array.isArray(L.story) ? L.story : (L.story = []); if (cur.some(s => beatKey(s) === beatKey(p.c))) return; const order = a => LW_ACTS.indexOf(lwActOf(a));
         const s = Object.assign({}, p.c, { src }); let at = cur.length; for (let j = cur.length - 1; j >= 0; j--) { if (order(cur[j]) <= order(s)) { at = j + 1; break; } if (j === 0) at = 0; } cur.splice(at, 0, s); n++; }
@@ -29794,18 +29805,39 @@ function dupRestore(snap) {
 }
 
 // ── R09 · restore: checked first, your current library saved for Undo, read back after, and put back if anything went wrong ──
-function rsValidate(bks, pros) {
-  const errs = [];
-  if (!Array.isArray(bks)) return ['The backup has no book list.'];
-  const ids = new Set(); bks.forEach((b, i) => { if (!b || typeof b !== 'object' || Array.isArray(b)) { errs.push(`Book ${i + 1} isn't a book record.`); return; } if (typeof b.title !== 'string' || !b.title.trim()) errs.push(`Book ${i + 1} has no title.`); if (b.id == null || b.id === '') errs.push(`"${String(b.title || i + 1).slice(0, 40)}" has no id.`); else if (ids.has(String(b.id))) errs.push(`Two books share id ${b.id}.`); else ids.add(String(b.id));
-    if (b.lore != null && (typeof b.lore !== 'object' || Array.isArray(b.lore))) errs.push(`"${String(b.title).slice(0, 40)}" has broken notes.`); if (b.myQuotes != null && !Array.isArray(b.myQuotes)) errs.push(`"${String(b.title).slice(0, 40)}" has broken quotes.`); });
-  if (pros != null && !Array.isArray(pros)) errs.push('The wishlist part of the backup is broken.');
-  else if (Array.isArray(pros)) { const pid = new Set(); pros.forEach((b, i) => { if (!b || typeof b !== 'object' || typeof b.title !== 'string') errs.push(`Wishlist item ${i + 1} is broken.`); else if (b.id != null && pid.has(String(b.id))) errs.push(`Two wishlist items share id ${b.id}.`); else if (b.id != null) pid.add(String(b.id)); }); }
-  return errs;
+function rsValidate(bks,pros){
+  const errs=[];
+  const check=(list,label)=>{
+    if(!Array.isArray(list)){errs.push(label+' must be a list.');return;}
+    const ids=new Set();
+    list.forEach((b,i)=>{
+      const tag=label+' '+(i+1);
+      if(!b||typeof b!=='object'||Array.isArray(b)){errs.push(tag+' is not a record.');return;}
+      if(typeof b.title!=='string'||!b.title.trim())errs.push(tag+' has no title.');
+      if(!((typeof b.id==='number'&&Number.isSafeInteger(b.id)&&b.id>0)||(typeof b.id==='string'&&/^\d+$/.test(b.id)&&Number.isSafeInteger(Number(b.id))&&Number(b.id)>0)))errs.push(tag+' has an invalid ID.');
+      else if(ids.has(String(Number(b.id))))errs.push(tag+' repeats an ID.');else ids.add(String(Number(b.id)));
+      if(b.lore!=null){
+        if(typeof b.lore!=='object'||Array.isArray(b.lore))errs.push(tag+' has broken notes.');
+        else ['chars','places','magic','groups','powers','creatures','items','events','terms','story','quotes'].forEach(k=>{
+          if(b.lore[k]!=null&&(!Array.isArray(b.lore[k])||b.lore[k].some(v=>!v||typeof v!=='object'||Array.isArray(v)||(v.links!=null&&!Array.isArray(v.links)))))errs.push(tag+' has invalid '+k+' notes.');
+        });
+      }
+      if(b.myQuotes!=null&&(!Array.isArray(b.myQuotes)||b.myQuotes.some(q=>!q||(typeof q!=='object'&&typeof q!=='string'))))errs.push(tag+' has broken quotes.');
+    });
+  };
+  check(bks,'Book');if(pros!=null)check(pros,'Wishlist item');return errs;
 }
 function rsIdb(fn) { return new Promise((res, rej) => { try { const rq = indexedDB.open('barbies-restore-undo', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('s'); rq.onerror = () => rej(rq.error); rq.onsuccess = () => { try { fn(rq.result, res, rej); } catch (e) { rej(e); } }; } catch (e) { rej(e); } }); }
 function rsPut(snap) { return rsIdb((db, res, rej) => { const tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put(snap, 'last'); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); }
 function rsGet() { return rsIdb((db, res) => { const r = db.transaction('s').objectStore('s').get('last'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }).catch(() => null); }
+function r77Readback(list,key) {
+  try {
+    const got=JSON.parse(localStorage.getItem(key)||'null');
+    if(!Array.isArray(got)||got.length!==list.length)return false;
+    const clean=x=>Object.fromEntries(Object.entries(x).filter(([k])=>!k.startsWith('_')));
+    return list.every((x,i)=>JSON.stringify(clean(got[i]))===JSON.stringify(clean(x)));
+  }catch(e){return false;}
+}
 function rsSavedCount() { try { const raw = localStorage.getItem(LIBRARY_STORAGE_KEY); const a = JSON.parse(raw || 'null'); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
 (function () { const a0 = applyImport;
   applyImport = function (bks, pros, settings, opts) {
@@ -29814,10 +29846,10 @@ function rsSavedCount() { try { const raw = localStorage.getItem(LIBRARY_STORAGE
     let snap; try { const o = buildBackupObject(); snap = { at: Date.now(), books: o.books, prospects: o.prospects, settings: Object.assign({}, o.settings, { screenReviews: o.screenReviews }), from: (opts && opts.undo) ? 'undo' : 'restore' }; } catch (e) { snap = null; }
     const go = () => { const n0 = rsSavedCount(); let ok = true;
       try { a0.call(this, bks, pros, settings); } catch (e) { ok = false; }
-      const saved = rsSavedCount(); if (!ok || saved !== bks.length) { ok = false; }
-      if (!ok && snap) { try { const st = showToast; showToast = function () {}; try { a0.call(this, snap.books, snap.prospects, snap.settings); } finally { showToast = st; } } catch (e) {} setTimeout(() => showToast('The restore couldn\'t be saved on this phone (storage may be full), so your library was put back how it was.', null, null, 10000), 900); }
+      const saved = rsSavedCount(); if (!ok || saved !== bks.length || !r77Readback(books, LIBRARY_STORAGE_KEY) || (Array.isArray(pros) && !r77Readback(prospects,'barbies_prospects'))) { ok = false; }
+      if (!ok && snap) { try { const st = showToast; showToast = function () {}; try { a0.call(this, snap.books, snap.prospects, snap.settings); } finally { showToast = st; } } catch (e) {} setTimeout(() => showToast(r77Readback(books,LIBRARY_STORAGE_KEY)&&r77Readback(prospects,'barbies_prospects')&&books.length===snap.books.length ? 'Restore failed. The previous library was restored.' : 'Restore failed and rollback could not be verified. Keep your external backup and use Undo last restore.', null, null, 10000), 900); }
       return ok; };
-    if (!snap) return Promise.resolve(go());
+    if (!snap) { showToast('Could not capture your current library for Undo. Nothing restored.'); return Promise.resolve(false); }
     return rsPut(snap).then(() => go(), () => { showToast('Couldn\'t keep a copy of your current library for Undo, so nothing was restored. Free some space, then try again.', null, null, 10000); return false; });
   };
 })();
@@ -29858,9 +29890,10 @@ function lkRace(p, sig) { if (!sig) return p; if (sig.aborted) return Promise.re
 lkJson = function (url, tries) {
   const sig = lkJob.signal; if (String(url).startsWith('data:')) return lkJsonRaw(url, tries);
   const key = typeof gbKey === 'function' ? gbKey() : '';
+  if(key&&/googleapis\.com\/books\//.test(url)&&!/[?&]key=/.test(url)&&gbKeyBlocked(key))return Promise.reject(new LookupError('access',403));
   if (key && /googleapis\.com\/books\//.test(url) && !/[?&]key=/.test(url) && !gbKeyBlocked(key)) {
     const p = lkShared(url + '&key=' + encodeURIComponent(key), tries).then(d => { GB_KEY_OK = true; try { googleBlockedUntil = 0; } catch (e) {} return d; }, e => {
-      if (e.kind === 'access' || e.kind === 'bad_request') { GB_KEY_OK = false; gbKeyBlock(key, lkWhy(e)); return lkShared(url, tries); } throw e; });
+      if (e.kind === 'access' || e.kind === 'bad_request') { GB_KEY_OK = false; gbKeyBlock(key, lkWhy(e)); } throw e; });
     return lkRace(p, sig); }
   return lkRace(lkShared(url, tries), sig);
 };
@@ -30105,30 +30138,65 @@ function r76CmpSheet(a, b) {
     <table class="r76-ct"><tbody>${rows.map(([l, x, y]) => `<tr><th>${l}</th><td>${x}</td><td>${y}</td></tr>`).join('')}</tbody></table>`);
 }
 
-// ── 14.76 · Steadier free-tier pacing: requests are spaced out, and a per-minute "busy" waits and carries on instead of stopping ──
-var R76P = { gap: 6000, min: 6000, last: 0, scale: 1 };
-function r76Sleep(ms, signal) { return new Promise(res => { const t0 = Date.now(); (function tick() { if ((signal && signal.aborted) || Date.now() - t0 >= ms) return res(); setTimeout(tick, Math.min(250, ms)); })(); }); }
-(function () {
-  if (typeof aiGenerate !== 'function') return; const g0 = aiGenerate;
-  aiGenerate = async function (prompt, model, o) {
-    const wait = R76P.last + R76P.gap * R76P.scale - Date.now(); if (wait > 0) await r76Sleep(wait, o && o.signal);
-    R76P.last = Date.now();
-    try { const r = await g0.apply(this, arguments); R76P.gap = Math.max(R76P.min, Math.round(R76P.gap * 0.85)); return r; }
-    catch (e) { const m = String(e && e.message); if (m === 'minute' || m === 'used') R76P.gap = Math.min(30000, Math.round(R76P.gap * 1.8)); throw e; }
-  };
-  const a0 = aiResearch;
-  aiResearch = async function (prompt, opts) {
-    opts = opts || {}; let n = 0;
-    for (;;) {
-      try { return await a0.call(this, prompt, opts); }
-      catch (e) { const m = String(e && e.message);
-        if (opts.noWait || n >= 2 || !['minute', 'used', 'busy'].includes(m) || (opts.signal && opts.signal.aborted)) throw e;
-        n++; const s = Math.round((n === 1 ? 45 : 75) * R76P.scale) || 1;
-        for (let k = s; k > 0; k--) { if (opts.signal && opts.signal.aborted) throw aiErr('stopped'); try { opts.onWait && opts.onWait(k); } catch (x) {} await r76Sleep(1000 * R76P.scale, opts.signal); } }
-    }
+// 14.77 - one serialized generation transport; no repeated quota cascade.
+var R76P={gap:6000,min:6000,last:0,scale:1};
+var R77_AI_TAIL=Promise.resolve(), R77_AI_PAUSE=new Map();
+function r77CheckCooldown(key) {
+  const hash=lkHash(key); let p=R77_AI_PAUSE.get(hash);
+  try { const d=JSON.parse(localStorage.getItem('barbies_ai_pause77_'+hash)||'null'); if(d&&(!p||d.until>p.until))p=d; } catch(e){}
+  if(p&&p.until>Date.now()) throw aiErr(p.code,{wait:Math.ceil((p.until-Date.now())/1000),cooldown:true,tries:[]});
+}
+function r77SetCooldown(key,e) {
+  const code=String(e.message); let ms=0;
+  if(code==='day') {
+    const pt=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);
+    ms=(86400-pt[0]*3600-pt[1]*60-pt[2])*1000;
+  } else if(['used','minute','quota','busy'].includes(code)) ms=Math.max(60000,(Number(e.wait)||0)*1000);
+  else if(code==='nofree') ms=300000;
+  else if(/^HTTP 5/.test(code)||code==='timeout') ms=30000;
+  if(!ms)return;
+  const p={code,until:Date.now()+ms},hash=lkHash(key); R77_AI_PAUSE.set(hash,p);
+  try {localStorage.setItem('barbies_ai_pause77_'+hash,JSON.stringify(p));}catch(x){}
+}
+function r77Sleep(ms,signal) {
+  return new Promise((resolve,reject)=>{
+    if(signal&&signal.aborted)return reject(aiErr('stopped'));
+    const cancel=()=>{clearTimeout(t);signal.removeEventListener('abort',cancel);reject(aiErr('stopped'));};
+    const t=setTimeout(()=>{if(signal)signal.removeEventListener('abort',cancel);resolve();},Math.max(0,ms));
+    if(signal)signal.addEventListener('abort',cancel,{once:true});
+  });
+}
+(function(){
+  const base=aiGenerate;
+  aiGenerate=async function(prompt,model,o){
+    o=o||{};const key=o.key||aiGemKey(),signal=o.signal;
+    if(!key)throw aiErr('nokey');
+    const job=R77_AI_TAIL.catch(()=>{}).then(async()=>{
+      if(signal&&signal.aborted)throw aiErr('stopped');
+      r77CheckCooldown(key);
+      const wait=R76P.last+R76P.gap*R76P.scale-Date.now();
+      if(wait>0)await r77Sleep(wait,signal);
+      if(signal&&signal.aborted)throw aiErr('stopped');
+      r77CheckCooldown(key);R76P.last=Date.now();
+      try{return await base(prompt,model,Object.assign({},o,{key,timeout:Math.min(45000,o.timeout||45000)}));}
+      catch(e){r77SetCooldown(key,e);throw e;}
+    });
+    R77_AI_TAIL=job.catch(()=>{});
+    if(!signal)return job;
+    return new Promise((resolve,reject)=>{
+      const abort=()=>reject(aiErr('stopped'));
+      if(signal.aborted)return abort();
+      signal.addEventListener('abort',abort,{once:true});
+      job.then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+    });
   };
 })();
-
+fxQuotaText=function(){
+  if(FX.why==='day')return 'Google reports a daily quota limit. Try again after '+fxResetTime()+' local time.';
+  if(FX.why==='nofree')return 'No available quota for this model or tool. Check your project in Google AI Studio.';
+  if(FX.why==='minute')return 'Google is rate limiting requests. AI research is paused for at least a minute.';
+  return 'Google reports a quota restriction or temporary failure. AI research is paused; check your project in Google AI Studio. Other book databases are unaffected.';
+};
 // ── 14.76 · What each book is missing, and a way to look up only that ──
 var R76F = { only: null };
 const R76_FIELDS = ['pages', 'year', 'isbn', 'genre', 'blurb', 'spice', 'series', 'age group', 'pairing', 'moods', 'pace', 'warnings', 'cover', 'audiobook length', 'characters', 'places', 'magic', 'story', 'quotes'];
@@ -30722,4 +30790,41 @@ PATCH_NOTES.unshift({ v: '14.76', title: 'Tropes, trophies and Book Boyfriends',
   Fixed: ['Add magic, Add places and Add codex on the all-worlds pages now ask which world it belongs to, instead of adding it to the first world.',
     'The "books have gaps" bar only counts books that can still be filled, says what\'s missing, and Not now hides it for a week.'],
   Improved: ['Requests to Google are spaced out, and a "busy right now" answer waits and carries on by itself instead of stopping the whole fill.'] } });
+
+// 14.77 · Identity helpers and missing field extensions.
+function r77EntityKey(o){return JSON.stringify([nameKey(o&&o.n||''),String(o&&o.id||''),nameKey(o&&o.when||''),nameKey(o&&o.where||'')]);}
+function r77PromptReq(prompt){
+  const exact=AI_PROMPT_REQ.get(prompt);if(exact)return exact;
+  const ms=[...String(prompt||'').matchAll(/"requestId"\s*:\s*"(R[a-z0-9]+)"/gi)];
+  return ms.length?aiReqGet(ms[ms.length-1][1]):null;
+}
+fxCtx=function(b){
+  const a=[];if(b.series&&!/^standalone$/i.test(b.series))a.push('series: '+b.series);
+  const isbn=lkIsbn(b);if(isbn)a.push('ISBN '+isbn);
+  if(b.publishedYear)a.push('published '+b.publishedYear);
+  return a.length?' | '+a.join(' | '):'';
+};
+(function(){
+  const more=['groups','powers','creatures','items','events','terms'];
+  more.forEach(k=>{if(!R76_FIELDS.includes(k))R76_FIELDS.push(k);R76_LK[k]=k;R76_JK[k]=k;});
+  const missing=fxMissing;
+  fxMissing=function(it){
+    const a=missing.apply(this,arguments);if(it.isP)return a;
+    const L=it.b.lore||{},r=it.r||{};
+    more.forEach(k=>{if((R76F.only?R76F.only.includes(k):fxFantasy(it.b))&&!fxIgnored(it.b.id,k)&&!(L[k]||[]).length&&!(r[k]||[]).length&&!a.includes(k))a.push(k);});
+    return a;
+  };
+})();
+PATCH_NOTES.unshift({v:'14.77',title:'Lookup and data integrity repairs',date:'Dec 2026',groups:{Fixed:['Bounded AI requests, cooldowns and no repeated quota cascade.','Exact request binding, all-author matching, more lore categories in review, chapter-aware events and quotes, stronger restore checks.','Hub isolates the legacy page while active.']}});
+
+(function(){
+ const extra=['groups','powers','creatures','items','events','terms'];
+ extra.forEach(k=>{FX_PART[k]=k;});
+ const old=fxGapList;
+ fxGapList=function(b){
+   const gaps=old.apply(this,arguments);
+   if(fxFantasy(b)) extra.forEach(k=>{if(!(b.lore&&Array.isArray(b.lore[k])&&b.lore[k].length)&&!fxIgnored(b.id,k)&&!(lbGaps._bulk&&fsOf(bkRef(b),k)==='unknown'))gaps.push(k);});
+   return [...new Set(gaps)];
+ };
+})();
 </script>
