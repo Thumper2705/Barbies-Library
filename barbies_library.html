@@ -7176,7 +7176,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.68";
+const SYSTEM_BUILD_VERSION = "14.70";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -27282,7 +27282,7 @@ async function fxGather(items, label) {
       const t0 = Date.now(), nm = part.length === 1 ? stripQuotes(part[0].b.title) : part.length + ' books', tick = setInterval(() => { if (!FX.waiting) fxProg(`Asking the AI about ${nm}… ${Math.round((Date.now() - t0) / 1000)}s`, `${part.length === 1 ? `Book ${i + 1}` : `Books ${i + 1} to ${i + part.length}`} of ${need.length}. Usually 10 to 40 seconds. Keep the app open.`); }, 1000);
       let stop = false;
       try { const txt = await aiAskSearch(fxPrompt(part.map(x => x.c))); fxTake(part, txt, 'AI'); part.forEach(fxTried); }
-      catch (e) { const m = String(e && e.message); if (m === 'busy' || m === 'quota' || m === 'day') FX.quota = true; else if (m !== 'nokey') FX.err = geminiErrText(e); stop = true; }
+      catch (e) { const m = String(e && e.message); if (m === 'busy' || m === 'quota' || m === 'day' || m === 'used') FX.quota = true; else if (m !== 'nokey') FX.err = geminiErrText(e); stop = true; }
       finally { clearInterval(tick); }
       if (stop) break; }
   }
@@ -27845,7 +27845,7 @@ function fxGemWhy(status, msg) {
     if (/limit:\s*0\b/i.test(m)) return 'nofree';
     if (/per ?day|daily|PerDay/i.test(m)) return 'day';
     if (/PerMinute|per ?minute/i.test(m)) return 'minute';
-    return 'minute';
+    return 'used';
   }
   if (status === 400 || status === 403) return /key|permission|denied/i.test(m) ? 'badkey' : 'HTTP ' + status;
   return 'HTTP ' + status;
@@ -27873,7 +27873,7 @@ aiAskSearch = async function (prompt) {
     const [model, search] = plan[i]; if (FX.stop) break; if (skip.has(model + search) || skip.has(model)) continue;
     try { return await call(model, search); }
     catch (e) {
-      const rank = x => ({ day: 6, nofree: 5, minute: 4, badkey: 7, net: 3, timeout: 2 })[String(x && x.message)] || 1;
+      const rank = x => ({ day: 6, used: 5.5, nofree: 5, minute: 4, badkey: 7, net: 3, timeout: 2 })[String(x && x.message)] || 1;
       if (!last || rank(e) >= rank(last)) { last = e; FX.raw = e.raw || FX.raw; } const m = String(e.message);
       if (m === 'badkey' || m === 'nokey' || m === 'net') break;
       if (m === 'timeout' && ++tout >= 2) break;
@@ -27882,7 +27882,7 @@ aiAskSearch = async function (prompt) {
         for (let k = s; k > 0 && !FX.stop; k--) { try { fxProg(`Google asked the app to slow down. Trying again in ${k}s…`, 'This is Google\'s per-minute limit, not the daily one.'); } catch (x) {} await new Promise(r => setTimeout(r, 1000)); }
         FX.waiting = false; i--; continue;
       }
-      if (m === 'day' || m === 'nofree') skip.add(model); else if (m === 'minute') skip.add(model + search);
+      if (m === 'day' || m === 'nofree' || m === 'used') skip.add(model); else if (m === 'minute') skip.add(model + search);
       // anything else (a model that isn't there, an empty answer, a timeout): move on to the next one
     }
   }
@@ -27893,12 +27893,13 @@ fxQuotaText = function () {
   const g = FX.raw ? ` Google said: “${FX.raw}”` : '';
   if (FX.why === 'day') return `Google's free daily AI allowance is used up. It belongs to your Google project, not the key, so a new key in the same project shares it. It resets at about ${fxResetTime()} your time.${g}`;
   if (FX.why === 'nofree') return `Google says this key has no free allowance for these models. Make a new key at aistudio.google.com in a project without billing, then paste it where you added this one.${g}`;
-  if (FX.why === 'minute') return `Google is limiting how many requests come in per minute. Wait a minute and tap Fill again. Your daily allowance is fine.${g}`;
+  if (FX.why === 'used') return `Google says the free AI limit is used up, but didn't say which one. If it's the per-minute limit, wait a minute and try again. If it's the daily one, it resets at about ${fxResetTime()} your time (midnight in California), not at your midnight.${g}`;
+  if (FX.why === 'minute') return `Google is limiting how many requests come in per minute. Wait a minute and tap Fill again.${g}`;
   return `The AI couldn't answer just now. Try again in a minute.${g}`;
 };
 (function () {
   const ge = geminiErrText;
-  geminiErrText = function (e) { const m = String(e && e.message || e || ''); if (['day', 'nofree', 'minute', 'quota', 'busy'].includes(m)) { if (m !== 'quota' && m !== 'busy') FX.why = m; return fxQuotaText(); } if (m === 'timeout') return 'Google took too long to answer. Try again.'; if (m === 'net') return 'Couldn\'t reach Google. Check your internet and try again.'; return ge.apply(this, arguments); };
+  geminiErrText = function (e) { const m = String(e && e.message || e || ''); if (['day', 'nofree', 'minute', 'used', 'quota', 'busy'].includes(m)) { if (m !== 'quota' && m !== 'busy') FX.why = m; return fxQuotaText(); } if (m === 'timeout') return 'Google took too long to answer. Try again.'; if (m === 'net') return 'Couldn\'t reach Google. Check your internet and try again.'; return ge.apply(this, arguments); };
   const q0 = fxQuotaSheet;
   fxQuotaSheet = function (left) {
     q0.apply(this, arguments);
@@ -28337,6 +28338,42 @@ function lwToolsSheet(wk) { const w = (LW._worlds || lwData()).find(x => x.k ===
     ${row('📚', 'Find the rest of this series', 'Add books from your library, or find ones you don\'t have', 'lwSeriesSheet')}
     ${row('➕', 'Add or move books', 'Pick any book, or move one out (anthologies)', 'lwAddBookSheet')}
     ${row('🔗', 'Merge with another world', 'When one series got saved under two names', 'lwMergeSheet')}`); }
+// ── 14.69 · Fill on every book, a Needs filling list, and Undo for the last paste, fill or merge ──
+// 1. a Fill button on every book card (front and back)
+(function () {
+  const btn = (b, cls) => `<button type="button" class="${cls} r69-fill" onclick="event.stopPropagation(); r69Fill(${Number(b.id)})">📋 Fill</button>`;
+  if (typeof tradingCardBackHtml === 'function') { const b0 = tradingCardBackHtml; tradingCardBackHtml = function (book, o) { let h = b0.apply(this, arguments); if ((o && o.isProspect) || !book || h.includes('r69-fill')) return h; return h.replace(/(<button type="button" class="lb-cardbtn"[^>]*>[\s\S]*?<\/button>)/, `$1${btn(book, 'lb-cardbtn')}`); }; }
+  if (typeof tradingCardFrontHtml === 'function') { const f0 = tradingCardFrontHtml; tradingCardFrontHtml = function (book, o) { let h = f0.apply(this, arguments); if ((o && o.isProspect) || !book || h.includes('r69-fill') || !h.includes('class="lb-frontbtn')) return h; return h.replace(/(<button type="button" class="lb-frontbtn[^"]*"[^>]*>[\s\S]*?<\/button>)/, `$1${btn(book, 'lb-frontbtn')}`); }; }
+})();
+function r69Fill(id) { const b = lbBook(id); if (!b) return; try { if (typeof closeInfoCardOverlay === 'function') closeInfoCardOverlay(); } catch (e) {} setTimeout(() => fxCopySheet([b]), 250); }
+// 2. Needs filling: every book with something missing, one tap from its copy prompt
+function nfSheet() {
+  const lab = { blurb: 'blurb', pages: 'pages', cover: 'cover', year: 'year', isbn: 'ISBN', genre: 'genre', chars: 'characters', places: 'places', magic: 'magic', story: 'story', quotes: 'quotes', series: 'series', spice: 'spice' };
+  const list = books.map(b => ({ b, g: (() => { try { return fxGapList(b); } catch (e) { return []; } })() })).filter(x => x.g.length).sort((a, b) => b.g.length - a.g.length || String(a.b.title).localeCompare(b.b.title));
+  LW._nf = list.map(x => x.b.id);
+  openAppSheet('Needs filling', list.length ? `<p class="label-hint">${list.length} of ${books.length} books are missing something. Tap a book to copy its prompt, or fill several at once.</p>
+    <div class="as-actions"><button class="cta-button" onclick="closeAppSheet();setTimeout(()=>fxCopySheet((LW._nf||[]).map(lbBook).filter(Boolean)),250)">📋 Fill the first ${Math.min(fxCopyN(), list.length)}</button></div>
+    <div class="wof-list" style="max-height:55vh">${list.map(x => `<button class="r68-row" onclick="closeAppSheet();setTimeout(()=>fxCopySheet([lbBook(${Number(x.b.id)})]),250)"><span>${lbEsc(x.b.title)}<small>Missing: ${x.g.map(k => lab[k] || k).join(', ')}</small></span><i>›</i></button>`).join('')}</div>` : '<p class="lb-empty">Every book is filled in ✓</p>', { tall: true });
+}
+// 3. Undo the last paste, fill or merge
+let R69_UNDO = null;
+function undoSnap(label) { if (R69_UNDO && Date.now() - R69_UNDO.t < 1500) return; try { R69_UNDO = { label, t: Date.now(), books: JSON.stringify(books), pros: JSON.stringify(prospects), lw: JSON.stringify(lwStore()), wof: JSON.stringify(wofGet()) }; } catch (e) { R69_UNDO = null; } }
+function undoLast() {
+  const U = R69_UNDO; if (!U) { showToast('Nothing to undo.'); return; }
+  try { const B = JSON.parse(U.books), P = JSON.parse(U.pros); books.length = 0; B.forEach(x => books.push(x)); prospects.length = 0; P.forEach(x => prospects.push(x)); persistBooks(); saveProspects();
+    LW._st = JSON.parse(U.lw); lwSaveStore(); wofSet(JSON.parse(U.wof)); LW._worlds = null; } catch (e) { showToast('Undo didn\'t work. Your data is unchanged.'); return; }
+  R69_UNDO = null; try { closeAppSheet(); } catch (e) {} try { if (document.getElementById('lbLore')?.classList.contains('on')) lwOpen(); } catch (e) {} try { if (typeof refreshAllViews === 'function') refreshAllViews(); else if (typeof updateHomeView === 'function') updateHomeView(); } catch (e) {}
+  showToast(`Undone: ${U.label} ✓`, null, null, 4000);
+}
+function undoRow() { return R69_UNDO ? `<button class="r68-row" onclick="undoLast()"><span class="r68-ic">↩</span><span><b>Undo last change</b><small>${lbEsc(R69_UNDO.label)}, ${Math.max(1, Math.round((Date.now() - R69_UNDO.t) / 60000))} min ago</small></span><i>›</i></button>` : ''; }
+(function () {
+  const wrap = (name, label) => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function () { undoSnap(label); return f.apply(this, arguments); }; };
+  [['fxPasteGo', 'pasted book details'], ['lbReviewSave', 'added notes'], ['lwBuildReviewGo', 'added world entries'], ['lwMergeGo', 'merged worlds'], ['lwShareGo', 'filled every book'], ['lwAddBooksGo', 'added books to a world'], ['lwMoveOut', 'moved a book out'], ['lwMissingGo', 'added books to your Wishlist']].forEach(([n, l]) => wrap(n, l));
+  // show Undo in World tools, Fill everything and Settings
+  const t0 = lwToolsSheet; lwToolsSheet = function () { const r = t0.apply(this, arguments); const b = document.getElementById('appSheetBody'); if (b && R69_UNDO) b.insertAdjacentHTML('beforeend', undoRow()); return r; };
+  const f0 = fxLibrarySheet; fxLibrarySheet = function () { const r = f0.apply(this, arguments); const b = document.getElementById('appSheetBody'); if (b) { b.insertAdjacentHTML('afterbegin', `<div class="as-actions"><button class="secondary-button" onclick="closeAppSheet();setTimeout(nfSheet,250)">🧾 Needs filling list</button></div>`); if (R69_UNDO) b.insertAdjacentHTML('beforeend', undoRow()); } return r; };
+  if (typeof ossRow === 'function') { const r0 = ossRow; ossRow = function (ic, label) { const h = r0.apply(this, arguments); return label === 'Library tools' ? h + r0('🧾', 'Needs filling', 'Books missing a blurb, pages, cover or notes', 'nfSheet()') + (R69_UNDO ? r0('↩', 'Undo last change', R69_UNDO.label, 'undoLast()') : '') : h; }; }
+})();
 PATCH_NOTES.unshift({ v: '11.0', title: 'One library, one look', date: 'Dec 2026', groups: {
   New: ['Home has a big main row. The app in focus sits on the left, its name and a live line show beside it, and the background takes on its colours.',
     'Row apps look like little cloth-bound books. Prefer the old icon tiles? Settings › Home row style.',
@@ -28544,6 +28581,10 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.70', title: 'Honest AI limit message', date: 'Dec 2026', groups: {
+  Fixed: ["When Google says the free AI limit is used up without saying which limit, the app no longer guesses \"per minute, your daily allowance is fine\". It says it may be either, and that the daily allowance resets at midnight in California (7 PM in Sydney), not at your midnight."] } });
+PATCH_NOTES.unshift({ v: '14.69', title: 'Fill, Needs filling and Undo', date: 'Dec 2026', groups: {
+  New: ["Every book card has a 📋 Fill button. It opens the same copy prompt, paste box and check screen as everywhere else, for just that book.", "Needs filling (Settings, under Library tools, and in Fill everything) lists every book that's missing something, with what's missing. Tap one to fill it, or fill several at once.", "Undo last change: after a paste, fill, merge, adding books to a world or adding to your Wishlist, you can undo it from Settings, World tools or Fill everything."] } });
 PATCH_NOTES.unshift({ v: '14.68', title: 'Tidier world page', date: 'Dec 2026', groups: {
   Improved: ["A world page now has two buttons instead of a wall of them: ✨ Edit or expand this world, and 🧰 World tools. World tools holds Fill every book, Find the rest of this series, Add or move books and Merge, each with a line saying what it does."] } });
 PATCH_NOTES.unshift({ v: '14.67', title: 'Fill every book in a world', date: 'Dec 2026', groups: {
