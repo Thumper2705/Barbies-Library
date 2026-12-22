@@ -7178,7 +7178,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.73";
+const SYSTEM_BUILD_VERSION = "14.74";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -26124,9 +26124,8 @@ function osRowGroup(k) { for (const t of Object.keys(OS_ROW_GROUPS)) for (const 
       return { pre: S([[all.length, 'Book BFs'], [bks.length, 'Books']]) + (all.length ? `<div class="br-chips">${all.slice(0, 8).map(x => `<span>${osEsc(x.c.n)}</span>`).join('')}</div>` : E('No book BFs yet. Tick BF on a character in notes, or let Find look them up.')), x: [['💞 All BFs', 'lbOpenBF()'], ['🌍 Worlds & Lore', "osLaunch('lore', null, false)"]] };
     },
     lore() {
-      let chars = 0, places = 0, magic = 0; const w = new Set();
-      osBooks().forEach(b => { const L = b.lore; if (!L) return; if ((L.chars || []).length) w.add(b.series ? seriesBaseName(b.series) : b.id); chars += (L.chars || []).length; places += (L.places || []).length; magic += (L.magic || []).length; });
-      return { pre: S([[w.size, 'Worlds'], [chars, 'Characters'], [places, 'Places'], [magic, 'Magic']]), x: [['⭐ Star map', "lwOpen('stars')"], ['🃏 Lore cards', "lwOpen('cards')"]] };
+      let W = []; try { W = lwData(); } catch (e) {} const tot = k => W.reduce((n, w) => n + (w[k] || []).length, 0);
+      return { pre: S([[W.length, 'Worlds'], [tot('chars'), 'Characters'], [tot('places'), 'Places'], [tot('magic'), 'Magic']]), x: [['⭐ Star map', "lwOpen('stars')"], ['🃏 Lore cards', "lwOpen('cards')"]] };
     },
     trophies() { return { keep: true, x: [['🏁 Challenges', "showView('challenges')"], ['⭐ The Shelfies', "osLaunch('shelfies', null, false)"]] }; },
     shelfies() {
@@ -28353,14 +28352,17 @@ function wofJoin(b, w) { const M = wofGet(); M[b.id] = { k: w.k, n: w.n }; wofSe
 function wofCands(w) { const ids = new Set(w.books.map(b => String(b.id))); const S = lwStore(); const no = new Set(((S[w.k] || {}).noAsk || []).map(String));
   const ser = w.books.map(b => lbSerOf(b)).filter(Boolean), au = new Set(w.books.map(b => authorKey(b.author)));
   return books.filter(b => !ids.has(String(b.id)) && !no.has(String(b.id)) && ((lbSerOf(b) && ser.includes(lbSerOf(b))) || au.has(authorKey(b.author)))); }
+function wofNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function wofFilter(v) { const q = wofNorm(v).split(' ').filter(Boolean); let n = 0; document.querySelectorAll('.wof-list .wof-row').forEach(r => { const ok = q.every(w => (' ' + r.dataset.q).includes(' ' + w)); r.style.display = ok ? '' : 'none'; if (ok) n++; }); const e = document.querySelector('.wof-none'); if (e) e.style.display = n ? 'none' : ''; }
 function lwAddBookSheet(wk) {
   const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return; const ids = new Set(w.books.map(b => String(b.id))); const near = new Set(wofCands(w).map(b => String(b.id)));
   const rest = books.filter(b => !ids.has(String(b.id))).sort((a, b) => (near.has(String(b.id)) - near.has(String(a.id))) || String(a.title).localeCompare(b.title));
   openAppSheet('Books in this world', `<p class="label-hint">Tick books to add to <b>${lbEsc(w.n)}</b>. Books by the same author or in the same series are listed first.</p>
-    <input class="simple-text-input" placeholder="Search your books" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.wof-row').forEach(r=>r.hidden=q&&!r.dataset.q.includes(q))">
-    <div class="wof-list">${rest.map(b => `<label class="wof-row" data-q="${escapeAttr((b.title + ' ' + b.author).toLowerCase())}"><input type="checkbox" value="${b.id}"> <span>${lbEsc(b.title)} <small>${lbEsc(displayAuthor(b.author))}${near.has(String(b.id)) ? ' · same author or series' : ''}</small></span></label>`).join('')}</div>
-    <div class="as-actions"><button class="cta-button" onclick="lwAddBooksGo('${escapeAttr(wk)}')">➕ Add ticked books</button></div>
-    <div class="lb-lab">In this world now</div>${w.books.map(b => `<div class="wof-row"><span>${lbEsc(b.title)}</span>${w.books.length > 1 ? `<button class="secondary-button wof-out" onclick="lwMoveOut(${b.id},'${escapeAttr(wk)}')">Move out</button>` : ''}</div>`).join('')}`);
+    <div class="lb-lab">In this world now (${w.books.length})</div>${w.books.map(b => `<div class="wof-row wof-in"><span>${lbEsc(b.title)} <small>${lbEsc(displayAuthor(b.author))}</small></span>${w.books.length > 1 ? `<button class="secondary-button wof-out" onclick="lwMoveOut(${b.id},'${escapeAttr(wk)}')">Move out</button>` : ''}</div>`).join('')}
+    <div class="lb-lab">Add more books</div><input class="simple-text-input" type="search" placeholder="Search your books" oninput="wofFilter(this.value)">
+    <div class="wof-list">${rest.map(b => `<label class="wof-row" data-q="${escapeAttr(wofNorm(b.title + ' ' + b.author + ' ' + displayAuthor(b.author) + ' ' + (b.series || '')))}"><input type="checkbox" value="${b.id}"> <span>${lbEsc(b.title)} <small>${lbEsc(displayAuthor(b.author))}${near.has(String(b.id)) ? ' · same author or series' : ''}</small></span></label>`).join('')}</div>
+    <p class="label-hint wof-none" style="display:none">No books match that search.</p>
+    <div class="as-actions"><button class="cta-button" onclick="lwAddBooksGo('${escapeAttr(wk)}')">➕ Add ticked books</button></div>`);
 }
 function lwAddBooksGo(wk, idsIn) {
   const w = (LW._worlds = lwData()).find(x => x.k === wk); if (!w) return; const ids = idsIn || [...document.querySelectorAll('.wof-list input:checked')].map(x => x.value);
@@ -29297,6 +29299,8 @@ PATCH_NOTES.unshift({ v: '14.1', title: 'The Nook: shelves your way', date: 'Dec
   Changed: ['On My shelves nothing moves unless you move it. Moving a book leaves a gap instead of shuffling the rest along.',
     'Titles always fit on the spine and read top to bottom, like real books, with space between the title, the author and the number.',
     'Library filters: picking a chilli rating now shows books with exactly that many chillies, not that many or fewer.'] } });
+PATCH_NOTES.unshift({ v: '14.74', title: 'Worlds fixes', date: 'Dec 2026', groups: {
+  Fixed: ["Search in Books in this world now works. It also finds books by series name and ignores capitals, accents and the & sign.", "Books in this world now shows the books already in the world at the top, so it's clear why a book like Brimstone isn't in the list to add: it's already in.", "The Worlds & Lore numbers on Home now match the numbers inside the app. Home used to count a character once for every book they appear in."] } });
 PATCH_NOTES.unshift({ v: '14.73', title: 'Look-ups you can trust, part 2', date: 'Dec 2026', groups: {
   Fixed: ["Test this key in Settings \u203a AI helper now runs three real steps: does Google accept the key, can it write an answer (checked against a known fact), and does web search work. Each step says exactly what went wrong: wrong key, API switched off, blocked key, daily limit, too many at once, no answer in time, or no internet. You can cancel it, and closing the sheet stops it.", "Google Books has its own Test button and tells you if the key is refused, blocked or over its limit.", "The AI can no longer put one book's details on another. Every answer must name the book it is about, and series that share a name (Disney, Assassin's Creed, Star Wars, The Witcher and so on) are matched on the full title. An answer about the wrong book says so and nothing from it is used.", "An answer that was cut off halfway is never read as part of an answer. It says it couldn't be read, and nothing is lost.", "Saving is now all or nothing. If your phone refuses to save (storage full), the whole book goes back to how it was, you see the error, and nothing half-saved comes back after a restart. This covers the check screen, the no-magic choice, the story and wishlist books.", "Saving the same answer again never adds repeats. Characters, places, quotes and links are matched by name and alias first.", "If a name could be more than one character (say, Archeron), the check screen lets you pick which one, or add a new person. It starts on Skip.", "Fill everything only says complete when nothing is missing. If books are resting after empty answers, it shows when they can be tried again and gives you Try them now.", "The love interest finder keeps going if one batch of books comes back wrong.", "When Google is busy (server errors), the AI waits a little between tries instead of giving up straight away."],
   Improved: ["New Duplicate clean-up in Settings: it finds repeated characters, places, quotes and world links and merges them, keeping every detail and both notes on links. It saves a backup copy first.", "Fields the free sources and the AI couldn't find are remembered as not found for 14 days, so Fill everything doesn't keep asking for the same thing. Tapping Fill on one book always tries again.", "Your Books key is never saved in backups, logs or links."] } });
