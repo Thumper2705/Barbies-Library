@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a0709">
+<style>html:not(.bl-up){background:#0a0709}html:not(.bl-up) body{background:var(--dark-void,#0a0709)}</style>
 <meta name="description" content="Barbie's Library: a personal reading tracker.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -3199,7 +3200,7 @@ html[data-mode="light"] #os { --card: color-mix(in srgb, #fff 80%, transparent);
 body:not(.os-hub) #os .osHubWrap { opacity: 0; visibility: hidden; pointer-events: none; }
 body.os-hub #os .osHubWrap { transition: opacity .35s; }
 body.os-hub { overflow: hidden !important; }
-body.os-hub > [id$="View"].visible { visibility: hidden !important; pointer-events:none !important; position:fixed!important; inset:0; overflow:hidden!important; }
+body.os-hub > [id$="View"].visible { display:none !important; visibility:hidden !important; pointer-events:none !important; }
 /* While an app is open: the real page is the window. Old chrome retired. */
 body.os-on .header, body.os-on .settings-dots-trigger, body.os-on .mini-header, body.os-on .search-trigger, body.os-on .trophies-trigger, body.os-on .bottom-nav, body.os-on #sideDrawerOverlay { display: none !important; }
 body.os-on { padding-top: calc(env(safe-area-inset-top, 0px) + 66px) !important; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px) !important; }
@@ -6230,10 +6231,76 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 .r76-scan .lb-rrow span { display: grid; gap: 2px; min-width: 0; } .r76-scan small { opacity: .75; overflow-wrap: anywhere; }
 .r76-cmp { display: grid; gap: 8px; margin: 8px 0 12px; } .r76-cmp select { width: 100%; }
 .r76-ct { width: 100%; border-collapse: collapse; } .r76-ct th { text-align: left; font-weight: 500; opacity: .8; padding: 7px 4px; } .r76-ct td { text-align: right; padding: 7px 4px; font-weight: 600; overflow-wrap: anywhere; } .r76-ct tr + tr { border-top: 1px solid var(--u-edge, rgba(127,127,127,.2)); }
-#globalInfoCardOverlaySleeve .trading-card-perspective { max-height:none } #r78CardEntry {padding:12px 0 4px;position:relative} #r78CardEntry button{width:100%;min-height:46px} #r78CardEntry[hidden],#r78IndexTab[hidden],.r78-hub-tile[hidden]{display:none!important}
+#r78CardEntry {padding:12px 0 12px;position:relative} #r78CardEntry button{width:100%;min-height:46px} #r78CardEntry[hidden],#r78IndexTab[hidden],.r78-hub-tile[hidden]{display:none!important}
 .r78-hub-head{margin-bottom:14px;text-align:left}.r78-hub-head .lb-bt{overflow-wrap:anywhere}.r78-hub-actions,.r78-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 16px}.r78-hub-actions>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0!important}.r78-hub-label{font-family:Cinzel,Georgia,serif;font-weight:700;color:var(--text-parchment);margin:16px 0 8px}.r78-hub-tile{min-width:0;min-height:82px;padding:12px 9px;border:1px solid var(--border-iron);border-radius:14px;color:var(--text-parchment);background:var(--card-slate);text-align:left;display:grid;gap:6px;align-content:start;overflow-wrap:anywhere;font:inherit}.r78-hub-tile .i{width:20px;height:20px;color:var(--gold);fill:none;stroke:currentColor;stroke-width:1.5}.r78-hub-tile small{color:var(--text-muted);font-size:.82em}.r78-hub-tile:focus-visible,#r78CardEntry button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.r78-hub-filter{display:grid;gap:5px;margin:8px 0}#modal[data-tab="index"] .modal-body [data-tab]:not([data-tab="index"]){display:none!important}@media(max-width:350px){.r78-hub-grid,.r78-hub-actions{grid-template-columns:1fr}}
+
+/* 14.78.1 | scoped structural corrections. Preserve themes, game controls, and flip cards. */
+.normal-list-card.book-card-wrapper { height:auto; min-height:0; perspective:none; }
+.normal-list-card.book-card-wrapper > .book-card { position:relative; inset:auto; height:auto; min-height:145px; align-items:center; padding:12px 14px; gap:12px; }
+.normal-list-card .book-info { margin-left:0; min-width:0; }
+.normal-list-card .book-title { white-space:normal; overflow-wrap:anywhere; max-width:100%; overflow:visible; line-height:1.25; }
+.normal-list-card .book-series,.normal-list-card .book-author { white-space:normal; overflow-wrap:anywhere; line-height:1.3; }
+.normal-list-card .book-meta { gap:6px; align-items:center; }
+.normal-list-card .book-meta .badge { max-width:100%; white-space:normal; line-height:1.2; overflow-wrap:anywhere; }
+.normal-list-card .book-ratings { flex:0 0 auto; align-self:center; }
+.series-group > .normal-list-card + .normal-list-card { margin-top:10px; }
+.series-group-header > span:first-child { min-width:0; overflow-wrap:anywhere; }
+.series-group-header > .series-progress { flex:0 1 auto; text-align:right; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:360px) {
+ .normal-list-card.book-card-wrapper > .book-card { padding:11px 10px; gap:8px; }
+ .normal-list-card .book-ratings { min-width:0; padding:5px; }
+ .normal-list-card > .book-card > .book-thumb { width:42px; height:63px; }
+}
+body.os-on #os .osBar { gap:6px; }
+body.os-on #os .osBar .home { flex:0 0 auto; width:auto; min-width:0; height:44px; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 12px; white-space:nowrap; line-height:1.15; box-sizing:border-box; }
+body.os-on #os .osBar .home .i { flex:0 0 18px; width:18px; height:18px; }
+body.os-on #os .osBar .home .os-home-label { display:block; flex:0 0 auto; }
+body.os-on #os .osBar .wbtn { flex:0 0 40px; width:40px; height:40px; padding:0; place-items:center; }
+body.os-on #os .osBar .wt { min-width:0; flex-shrink:1; }
+@media(max-width:360px){body.os-on #os .osBar {gap:4px}body.os-on #os .osBar .home {padding:0 9px}body.os-on #os .osBar .wbtn{flex-basis:36px;width:36px;height:36px}}
+/* Shared action buttons only: deliberately exclude icon, tile, tab, and row-button classes. */
+body.os-on button:is(.cta-button,.secondary-button,.save-btn,.open-book-edit-btn,.quote-board-refresh-btn):not(.dupe-btn):not(.load-more) {
+ box-sizing:border-box; text-align:center; align-items:center; justify-content:center; line-height:1.3; min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal;
+}
+body.os-on #appSheetPanel :is(.as-actions,.ln-actions) > button { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+body.os-on #appSheetPanel .as-head { min-width:0; }
+body.os-on #goalsView .intro-card { margin-bottom:10px !important; }
+body.os-on #goalsView .toolbar { padding:6px 0 4px !important; }
+body.os-on #goalsView .master-filter-deck-wrapper { padding:4px 0 10px !important; }
+body.os-on #goalsView .list-controls-row:has(.dupe-btn) { grid-template-columns:minmax(0,1fr) auto !important; gap:8px; }
+body.os-on #goalsView .list-controls-row:has(.dupe-btn) #prospectSortSelect { grid-column:1; grid-row:2; width:100% !important; min-height:44px; padding-inline:10px 26px; font-size:14px !important; }
+body.os-on #goalsView .list-controls-row .dupe-btn { grid-column:2; grid-row:2; min-width:0; max-width:100%; width:100% !important; height:auto; min-height:44px; white-space:normal; text-align:center; padding:8px 12px; font-size:14px !important; }
+body.os-on #goalsView .list-controls-row .results-count { font-size:14px !important; line-height:1.3; }
+body.os-on #goalsView .list-controls-row .view-toggle { padding:3px; }
+body.os-on #goalsView .list-controls-row .view-toggle-btn { width:40px !important; height:38px !important; display:grid; place-items:center; }
+#globalInfoCardOverlaySleeve { padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)) !important; align-items:flex-start; overflow-y:auto; overscroll-behavior:contain; }
+#globalInfoCardOverlaySleeve .trading-card-perspective { max-height:none !important; margin:0 auto; }
+#globalInfoCardOverlaySleeve .trading-card-chassis.tc { max-height:max(160px,calc((100dvh - 62px - env(safe-area-inset-top,0px) - 105px - env(safe-area-inset-bottom,0px)) / var(--tz,1))); }
+@media (orientation:landscape) and (max-height:560px) {
+ html body.os-on #globalInfoCardOverlaySleeve.global-info-card-overlay-sleeve {align-items:flex-start; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important;}
+ body.os-on #globalInfoCardOverlaySleeve .trading-card-inner {max-height:none;}
+ body.os-on #globalInfoCardOverlaySleeve .trading-card-chassis.tc {max-height:max(145px,calc((100dvh - 100px - env(safe-area-inset-bottom,0px)) / var(--tz,1))) !important;}
+}
+body:has(#modalOverlay.open) #appSheetOverlay.show { z-index:400001 !important; }
+body:has(#appSheetOverlay.show) #modalOverlay.open { visibility:hidden; pointer-events:none; }
+#globalInfoCardOverlaySleeve #r78CardEntry { padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px)); }
+#globalInfoCardOverlaySleeve #r78CardEntry button { margin:0; min-height:46px; white-space:normal; }
+.r78-hub-grid .r78-hub-tile { min-width:0; gap:5px; text-align:center; justify-items:center; align-content:center; min-height:78px; }
+.r78-hub-actions > button { text-align:center; justify-content:center; align-items:center; }
+#nk .s-band[style*="--art"] .nk-band2 { background:var(--art) center / contain no-repeat, var(--deep); }
+
 </style>
-<style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }</style>
+<style>html:not(.bl-up) body > :not(#loadingOverlay):not(script) { visibility: hidden !important; }
+/* 14.78.1 scoped duplicate repair */
+#appSheetBody .r781-dups{display:grid;gap:8px;min-width:0}
+#appSheetBody .r781-dups .r75-dg{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:10px;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere}
+#appSheetBody .r781-dups .r75-dg span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#appSheetBody .r781-dups .r75-dg small{display:block;margin-top:5px;line-height:1.4}
+#appSheetBody .r781-undo{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:13px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);margin-top:12px;overflow-wrap:anywhere}
+#appSheetBody .r781-undo button{width:100%;min-width:0;white-space:normal}
+#appSheetBody .r781-dups-actions{display:flex;flex-wrap:wrap;gap:8px}
+#appSheetBody .r781-dups-actions button{flex:1 1 130px;min-width:0}
+</style>
 <script>setTimeout(function () { document.documentElement.classList.add('bl-up'); }, 9000);</script>
 </head>
 <body data-view="home">
@@ -6308,7 +6375,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
     </main>
     <button type="button" class="fab" onclick="openAddBookModal()" aria-label="Add a book"><svg class="i"><use href="#i-plus"/></svg>Add book</button>
   </div></div>
-  <div class="osBar"><button type="button" class="home press" onclick="osHome()"><svg class="i"><use href="#i-back"/></svg>Home</button><span class="wt" id="osWt"></span></div><div class="osTabs" id="osTabs" hidden></div>
+  <div class="osBar"><button type="button" class="home press" onclick="osHome()"><svg class="i"><use href="#i-back"/></svg><span class="os-home-label">Home</span></button><span class="wt" id="osWt"></span></div><div class="osTabs" id="osTabs" hidden></div>
   <div id="osLaunch" hidden></div>
   <div class="scrim" id="osScrim" onclick="osCloseSheets()"></div>
   <div class="sheet" id="osSheet"><button type="button" class="sx press" onclick="osCloseSheets()" aria-label="Close">✕</button><div id="osSheetBody"></div></div>
@@ -6979,8 +7046,8 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
     <div id="prospectAdvancedFilterDropdown" class="advanced-filter-dropdown"></div>
     <div class="list-controls-row">
       <span class="results-count" id="prospectResultsCount">0 books</span>
-      <select class="sort-btn" id="prospectSortSelect" onchange="renderProspects()">
-        <option value="0">Sort: Recently added</option>
+      <select class="sort-btn" id="prospectSortSelect" aria-label="Sort wishlist" onchange="renderProspects()">
+        <option value="0">Recently added</option>
         <option value="1">Title A–Z</option>
         <option value="4">Author A–Z</option>
       </select>
@@ -7198,7 +7265,7 @@ body.os-on [tabindex="-1"]:focus, body.os-on :is(h1, h2, h3, .lg-h, .oss-title):
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.78";
+const SYSTEM_BUILD_VERSION = "14.78.1";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -9928,7 +9995,7 @@ function bookCardHtml(b, isProspect = false) {
   const dateLine = !isProspect && b.dateFinished && statusClass === 'Complete' ? `<span class="badge badge-genre">✓ ${formatDate(b.dateFinished)}</span>` : '';
   const progress = !isProspect && statusClass === 'Reading' && b.pages ? `<span class="badge badge-genre">${Math.min(100, Math.round((b.currentPage || 0) / b.pages * 100))}%</span>` : '';
   return `
-      <div class="book-card-wrapper" id="${isProspect ? 'prospect' : 'list'}-card-${b.id}">
+      <div class="book-card-wrapper normal-list-card" id="${isProspect ? 'prospect' : 'list'}-card-${b.id}">
         <div class="book-card status-${statusClass}" role="button" tabindex="0" onclick="openInfoCardOverlay(${b.id}${isProspect ? ', true' : ''})">
           ${thumbHtml(b, isProspect)}
           <div class="book-info">
@@ -10005,9 +10072,9 @@ function renderBooks() {
       const next = items.find(b => statusKey(b.status) === 'TBR');
       return `<div class="series-group">
         <div class="series-group-header"><span>${escapeHtml(name)}</span><span class="series-progress">${done} / ${items.length} read${next ? ` · next: ${escapeHtml(stripQuotes(next.title))}` : ''}</span></div>
-        ${items.map(b => bookCardHtml(b)).join('')}
+        ${libraryViewMode === 'covers' ? '<div class="cover-grid">'+items.map(b => coverTileHtml(b)).join('')+'</div>' : items.map(b => bookCardHtml(b)).join('')}
       </div>`;
-    }).join('') + (singles.length ? `<div class="series-group"><div class="series-group-header"><span>Standalones & others</span><span class="series-progress">${singles.length}</span></div>${singles.sort((a, b) => a.title.localeCompare(b.title)).map(b => bookCardHtml(b)).join('')}</div>` : '');
+    }).join('') + (singles.length ? `<div class="series-group"><div class="series-group-header"><span>Standalones & others</span><span class="series-progress">${singles.length}</span></div>${libraryViewMode === 'covers' ? '<div class="cover-grid">'+singles.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>coverTileHtml(b)).join('')+'</div>' : singles.sort((a,b)=>a.title.localeCompare(b.title)).map(b=>bookCardHtml(b)).join('')}</div>` : '');
   } else if (libraryViewMode === 'covers') {
     renderPaged(mount, list, b => coverTileHtml(b), true);
   } else {
@@ -13193,7 +13260,7 @@ function removeDoubleUps() {
 }
 (function setupDoubleUpButtons() {
   const row = document.getElementById('prospectSortSelect')?.parentNode;
-  if (row) { const b = document.createElement('button'); b.className = 'sort-btn dupe-btn'; b.type = 'button'; b.textContent = '🔍 Double-ups'; b.onclick = openDoubleUps; b.setAttribute('aria-label', 'Find wishlist books you already own'); row.appendChild(b); }
+  if (row) { const b = document.createElement('button'); b.className = 'dupe-btn secondary-button'; b.type = 'button'; b.textContent = 'Double-ups'; b.onclick = openDoubleUps; b.setAttribute('aria-label', 'Find wishlist books you already own'); row.appendChild(b); }
   const tidy = [...document.querySelectorAll('button')].find(x => x.getAttribute('onclick') === 'openSeriesTidy()');
   if (tidy) { const w = document.createElement('div'); w.className = 'tool-item'; w.innerHTML = '<button class="secondary-button">🔍 Find wishlist double-ups</button><p class="settings-help">Finds wishlist books you already own, so you can remove them.</p>'; w.firstChild.onclick = openDoubleUps; (tidy.closest('.tool-item') || tidy).after(w); }
 })();
@@ -23009,7 +23076,7 @@ function nkLoad() {
   if (s.custom) s.custom.shelves.forEach(sh => { if (!sh.items) { sh.items = (sh.ids || []).slice(); delete sh.ids; } });
   s.v = 2; return s;
 }
-function nkStore() { try { localStorage.setItem(NK_KEY, JSON.stringify(NK.save)); } catch (e) {} }
+function nkStore() { try { localStorage.setItem(NK_KEY, JSON.stringify(NK.save)); NK._savePending=false; return true; } catch (e) { if(!NK._savePending) showToast("Shelf preferences could not be saved to browser storage. They remain available for this session."); NK._savePending=true; return false; } }
 function nkLoadImg() { try { NK.img = JSON.parse(localStorage.getItem(NK_IMG) || '{}'); } catch (e) { NK.img = {}; } }
 function nkStoreImg() { try { localStorage.setItem(NK_IMG, JSON.stringify(NK.img)); return true; } catch (e) { return false; } }
 function nkEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
@@ -23421,7 +23488,7 @@ function nkShell() {
   nkWire();
 }
 function nkOpen() {
-  nkShell(); NK.save = nkLoad(); nkLoadImg(); NK.on = true;
+  nkShell(); if(!NK._savePending || !NK.save) NK.save = nkLoad(); nkLoadImg(); NK.on = true;
   document.getElementById('nk').classList.add('on'); document.body.classList.add('nk-on');
   nkRender(); nkQueueCols();
 }
@@ -24707,7 +24774,7 @@ function lwChars(worlds) {
   const list = all.filter(o => pass(o) && lwMatch(o.n, o.w.n, o.c.d, o.c.powers, o.c.sp, o.c.squad, o.c.traits && o.c.traits.join(' '))).sort((a, b) => a.n.localeCompare(b.n));
   const tally = f => { const m = {}; all.forEach(o => [].concat(f(o) || []).forEach(v => { v = String(v || '').trim(); if (v && v.length < 40) { const k = v.toLowerCase(); m[k] = m[k] || [v, 0]; m[k][1]++; } })); return Object.values(m).sort((a, b) => b[1] - a[1]).slice(0, 8); };
   const kinds = tally(o => o.c.sp), traits = tally(o => o.c.traits), powers = tally(o => String(o.c.powers || '').split(/[,;]| and /).map(s => s.trim()).filter(s => s && s.split(' ').length <= 4));
-  const vill = all.filter(o => lwRole(o) === 'Villain'); const stat = (v, l) => `<div class="lb-st"><b>${v}</b><span>${l}</span></div>`;
+  const vill = all.filter(o => r781RoleMatches(o,'villain')); const stat = (v, l) => `<div class="lb-st"><b>${v}</b><span>${l}</span></div>`;
   const tags = (t, a) => a.length ? `<div class="lb-lab">${t}</div><div class="lb-tags">${a.map(x => `<span>${lbEsc(x[0])} <i>${x[1]}</i></span>`).join('')}</div>` : '';
   return `<div class="lb-stats">${stat(all.length, 'characters')}${stat(all.filter(o => o.pov).length, 'narrators')}${stat(vill.length, 'villains')}${stat(kinds[0] ? lbEsc(kinds[0][0]) : '–', 'most common kind')}</div>
     ${LW.cf === 'all' && !LW.q ? tags('Most common kinds', kinds) + tags('Most common powers', powers) + tags('Most common traits', traits) : ''}
@@ -24721,8 +24788,8 @@ function lwChar(wk, pk) {
   openAppSheet(o.n, `<div class="lw-chd"><span class="lw-av lg">${lbEsc(o.n.slice(0, 1))}</span><div><div class="lb-hb">${lbEsc(lwRole(o))}${o.pov ? ' · narrator' : ''}</div><div class="lb-ba">${lbEsc(w.n)}${c.squad ? ' · ' + lbEsc(c.squad) : ''}</div>${o.swoon ? `<div class="lb-hearts sm">${'♥'.repeat(o.swoon)}</div>` : ''}</div></div>
     ${c.quote ? `<p class="lw-quote">“${lbEsc(c.quote)}”</p>` : ''}${row('About', c.d)}${row('Other names and titles', c.alias)}${row('Kind', c.sp)}${row('Age', c.age)}${row('Rank, job or role', c.job)}${row('From', c.home)}${row('Family', c.family)}${row('Looks', c.looks)}${row('Personality', c.pers)}${row('Powers and skills', c.powers)}${row('Weaknesses', c.weak)}${row('Goals and arc', c.arc)}${row('Relationships', c.rel)}${row('Trope', c.trope)}${row('My notes', c.mine)}
     ${(c.traits || []).length ? `<div class="lb-lab">Traits</div><div class="lb-tags">${c.traits.map(t => `<span>${lbEsc(t)}</span>`).join('')}</div>` : ''}
-    <div class="lb-lab">Appears in</div>${lwBookRow(o.refs.map(r => r.b))}
-    <div class="lb-chips"><button class="lb-chip" onclick="closeAppSheet&&closeAppSheet();lbEdit(${r0.b.id},'chars',${r0.i})">Edit</button>${o.bf ? `<button class="lb-chip" onclick="closeAppSheet&&closeAppSheet();lbOpenBF()">Book BFs ›</button>` : ''}</div>`);
+    <div class="lb-lab">Appears in</div>${lwBookRow(r78Appearance(o).sort(r781AppearanceOrder))}${r781First(o)?'<p class="label-hint">First appearance · '+lbEsc(r781First(o).title)+'</p>':'<p class="label-hint">First appearance not established.</p>'}
+    <div class="lb-chips"><button class="lb-chip" onclick="${r78Call('r78EditEntity',wk,'chars',pk)}">Edit</button>${o.bf ? `<button class="lb-chip" onclick="closeAppSheet&&closeAppSheet();lbOpenBF()">Book BFs ›</button>` : ''}</div>`);
 }
 function lwMagic(worlds) {
   const all = worlds.flatMap(w => w.magic).filter(o => lwMatch(o.n, o.d, o.w.n)); const fam = {};
@@ -24984,7 +25051,7 @@ function lwEntry(wk, kind, pk) {
   if (kind === 'chars') return lwChar(wk, pk); const o = lwFind(wk, kind, pk); if (!o) return; const K = LW_KINDS.find(x => x[0] === kind);
   const row = (l, v, f) => v ? `<div class="lb-lab">${lbEsc(l.split(' (')[0])}</div><p${LW_SPOILF.includes(f) && lwStore()._set.spoil ? ' class="lw-spf" onclick="this.classList.add(\'show\')"' : ''}>${lbEsc(v)}</p>` : '';
   openAppSheet(o.n, `<div class="lb-ba">${lbEsc(K[1].replace(/s$/, ''))} · ${lbEsc(o.w.n)}</div>${o.d ? `<p>${lbEsc(o.d)}</p>` : ''}${lwKF(kind).map(([f, l]) => row(l, o.c[f], f)).join('')}
-    ${o.refs.length ? `<div class="lb-lab">In</div>${lwBookRow(o.refs.map(r => r.b).filter((b, i, a) => a.indexOf(b) === i))}` : ''}
+    ${r78Appearance(o).length ? `<div class="lb-lab">In</div>${lwBookRow(r78Appearance(o).sort(r781AppearanceOrder))}` : ''}
     <div class="lb-chips"><button class="lb-chip" onclick="closeAppSheet();lwEdit('${escapeAttr(wk)}','${kind}','${escapeAttr(pk)}')">Edit</button></div>`);
 }
 function lwEdit(wk, kind, pk) {
@@ -25198,7 +25265,7 @@ function lwCompare() {
   if (A && B) {
     if (C.k === 'books') { const st = b => { const L = b.lore || {}; return [['Characters', (L.chars || []).length], ['Places', (L.places || []).length], ['Magic', (L.magic || []).length], ['Quotes', (b.myQuotes || []).length], ['My rating', b.myRating ? b.myRating + '/10' : '–'], ['Pages', b.pages || '–'], ['Chillies', b.spice != null && b.spice !== '' ? b.spice : '–'], ['Pace', b.pace || '–'], ['Book BFs', (L.chars || []).filter(c => c.bf).length]]; };
       const sa = st(A), sb = st(B); body = `<div class="lw-vs"><div class="lw-vsh"><b>${lbEsc(A.title)}</b><b>${lbEsc(B.title)}</b></div>${sa.map(([l, v], i) => `<div class="lw-vsr"><span>${lbEsc(v)}</span><em>${l}</em><span>${lbEsc(sb[i][1])}</span></div>`).join('')}</div>`; }
-    else if (C.k === 'worlds') { const st = w => [['Books', w.books.length], ['Characters', w.chars.length], ['Villains', w.chars.filter(o => lwRole(o) === 'Villain').length], ['Magic systems', w.magic.length], ['Powers', (w.powers || []).length], ['Places', w.places.length], ['Groups', (w.groups || []).length], ['Average rating', (() => { const r = w.books.filter(b => b.myRating).map(b => +b.myRating); return r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : '–'; })()]];
+    else if (C.k === 'worlds') { const st = w => [['Books', w.books.length], ['Characters', w.chars.length], ['Villains', w.chars.filter(o => r781RoleMatches(o,'villain')).length], ['Magic systems', w.magic.length], ['Powers', (w.powers || []).length], ['Places', w.places.length], ['Groups', (w.groups || []).length], ['Average rating', (() => { const r = w.books.filter(b => b.myRating).map(b => +b.myRating); return r.length ? (r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : '–'; })()]];
       const sa = st(A), sb = st(B); body = `<div class="lw-vs"><div class="lw-vsh"><b>${lbEsc(A.n)}</b><b>${lbEsc(B.n)}</b></div>${sa.map(([l, v], i) => `<div class="lw-vsr"><span>${v}</span><em>${l}</em><span>${sb[i][1]}</span></div>`).join('')}</div>`; }
     else {
       const fields = [['d', 'About']].concat(lwKF(C.k)).filter(([f]) => f !== 'mine' && (f === 'd' ? A.d || B.d : A.c[f] || B.c[f]));
@@ -25404,7 +25471,7 @@ lwStarsWire = (function (old) { return function () { old(); const svg = document
 try { if (typeof Q_FROM !== 'undefined') Q_FROM.lore = 'Lore'; } catch (e) {}
 function lwQuizMake(b, quiet) {
   if (!b) return 0; LW._worlds = lwData(); const w = LW._worlds.find(x => x.books.includes(b)); if (!w) return 0;
-  const ok = o => { const f = lwFirstBook(o); return !f || f === b || w.order.indexOf(f.id) <= w.order.indexOf(b.id); };
+  const ok = o => { const f=lwFirstBook(o); if(!f)return r78Appearance(o).includes(b); if(f===b)return true;const a=r781SeriesPosition(f),z=r781SeriesPosition(b);return a!==null&&z!==null&&r781SeriesIdentity(f)===r781SeriesIdentity(b)&&a<=z; };
   const mine = lwBookEntries(b).filter(ok); const all = LW._worlds.flatMap(x => x.all);
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const Q = []; const cut = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
@@ -25418,7 +25485,7 @@ function lwQuizMake(b, quiet) {
     if (o.c.home) mk(`Where is ${o.n} from?`, o.c.home, ofKind('places', true).map(x => x.n).concat(ofKind('chars').map(x => x.c.home)), '');
     if (o.c.job) mk(`What is ${o.n}'s rank or role?`, cut(o.c.job, 60), ofKind('chars').map(x => cut(x.c.job, 60)), '');
     if (o.c.squad) mk(`Which group is ${o.n} part of?`, o.c.squad, ofKind('chars').map(x => x.c.squad).concat(ofKind('groups').map(x => x.n)), '');
-    const r = lwRole(o); if (r === 'Villain') mk(`Who is a villain in ${lwName(b)}?`, o.n, w.chars.filter(x => lwRole(x) !== 'Villain').map(x => x.n), o.d);
+    const r = lwRole(o); if (r781RoleMatches(o,'villain')) mk(`Who is a villain in ${lwName(b)}?`, o.n, w.chars.filter(x => !r781RoleMatches(x,'villain')).map(x => x.n), o.d);
     if (o.pov) mk(`Who narrates chapters in ${b.title}?`, o.n, w.chars.filter(x => !x.pov).map(x => x.n), '');
     if (o.c.quote) mk(`Who sums themselves up with: “${cut(o.c.quote, 110)}”?`, o.n, cPool, '');
   });
@@ -25480,7 +25547,7 @@ function lwAuthor(w) { return (w && w.books[0] && w.books[0].author) || ''; }
 function lwPk(o) { return lbPerson(o.n) || String(o.n).toLowerCase(); }
 function lwCk(o) { return o.w.k + '|' + lwPk(o); }
 function lwSortKey(o) { const b = lwFirstBook(o); switch (LW.so) { case 'book': return (b ? b.title : '~') + '\u0001' + o.n; case 'author': return lwAuthor(o.w) + '\u0001' + o.w.n + '\u0001' + o.n; case 'order': return o.w.n + '\u0001' + String(b ? o.w.order.indexOf(b.id) : 99).padStart(3, '0') + '\u0001' + o.n; default: return o.n; } }
-function lwSortList(list) { if (LW.so === 'most') return list.slice().sort((a, b) => b.refs.length - a.refs.length || a.n.localeCompare(b.n)); return list.slice().sort((a, b) => lwSortKey(a).localeCompare(lwSortKey(b))); }
+function lwSortList(list) { if (LW.so === 'most') return list.slice().sort((a, b) => r78Appearance(b).length - r78Appearance(a).length || a.n.localeCompare(b.n)); return list.slice().sort((a, b) => lwSortKey(a).localeCompare(lwSortKey(b))); }
 function lwSortWorlds(ws) { if (LW.so === 'az' || LW.so === 'book') return ws.slice().sort((a, b) => a.n.localeCompare(b.n)); if (LW.so === 'author') return ws.slice().sort((a, b) => lwAuthor(a).localeCompare(lwAuthor(b)) || a.n.localeCompare(b.n)); return ws; }
 // the app fills gaps itself: groups from who's in them, places from where people are from
 lwData = (function (old) { return function () { const ws = old();
@@ -25651,7 +25718,7 @@ lwCompare = function (worlds) {
   if (!A || !B) return top + '<p class="lb-empty">You need at least two to compare. Try another kind above, or widen the filters.</p>';
   if (C.k === 'books' || C.k === 'worlds') {
     const num = C.k === 'books' ? b => { const L = b.lore || {}; const e = lwBookEntries(b); return [['Characters', e.filter(o => o.kind === 'chars').length], ['Places', e.filter(o => o.kind === 'places').length], ['Magic and powers', e.filter(o => o.kind === 'magic' || o.kind === 'powers').length], ['Villains', e.filter(o => o.kind === 'chars' && lwRole(o) === 'Villain').length], ['Book BFs', (L.chars || []).filter(c => c.bf).length], ['Quotes', (b.myQuotes || []).length], ['My rating', +b.myRating || 0], ['Pages', +b.pages || 0], ['Chillies', +b.spice || 0]]; }
-      : w => { const r = w.books.filter(b => b.myRating).map(b => +b.myRating); return [['Books', w.books.length], ['Characters', w.chars.length], ['Villains', w.chars.filter(o => lwRole(o) === 'Villain').length], ['Book BFs', w.chars.filter(o => o.bf).length], ['Magic systems', w.magic.length], ['Powers', (w.powers || []).length], ['Places', w.places.length], ['Groups', (w.groups || []).length], ['Average rating', r.length ? +(r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : 0], ['Total pages', w.books.reduce((a, b) => a + (+b.pages || 0), 0)]]; };
+      : w => { const r = w.books.filter(b => b.myRating).map(b => +b.myRating); return [['Books', w.books.length], ['Characters', w.chars.length], ['Villains', w.chars.filter(o => r781RoleMatches(o,'villain')).length], ['Book BFs', w.chars.filter(o => o.bf).length], ['Magic systems', w.magic.length], ['Powers', (w.powers || []).length], ['Places', w.places.length], ['Groups', (w.groups || []).length], ['Average rating', r.length ? +(r.reduce((a, b) => a + b, 0) / r.length).toFixed(1) : 0], ['Total pages', w.books.reduce((a, b) => a + (+b.pages || 0), 0)]]; };
     const sa = num(A), sb = num(B); const na = C.k === 'books' ? A.title : A.n, nb = C.k === 'books' ? B.title : B.n; let wa = 0, wb = 0; sa.forEach(([, v], i) => { if (v > sb[i][1]) wa++; else if (sb[i][1] > v) wb++; });
     const head = C.k === 'books' ? `<div class="lw-vhead"><button class="lw-vc" onclick="lwGo('cards',{deck:'${A.id}',deckK:''})">${lbCover(A, 'lw-vcv big')}<b>${lbEsc(na)}</b><small>${lbEsc(A.author || '')}</small></button><div class="lw-vsb">VS</div><button class="lw-vc" onclick="lwGo('cards',{deck:'${B.id}',deckK:''})">${lbCover(B, 'lw-vcv big')}<b>${lbEsc(nb)}</b><small>${lbEsc(B.author || '')}</small></button></div>`
       : `<div class="lw-vhead"><button class="lw-vc" onclick="lwGo('worlds',{w:'${escapeAttr(A.k)}'})">${lbCover(A.books[0], 'lw-vcv big')}<b>${lbEsc(na)}</b><small>${lbEsc(lwAuthor(A))}</small></button><div class="lw-vsb">VS</div><button class="lw-vc" onclick="lwGo('worlds',{w:'${escapeAttr(B.k)}'})">${lbCover(B.books[0], 'lw-vcv big')}<b>${lbEsc(nb)}</b><small>${lbEsc(lwAuthor(B))}</small></button></div>`;
@@ -25689,8 +25756,8 @@ lwVsAi = async function () {
 };
 (function () { const m0 = lwVsMine; lwVsMine = function () { m0(); const b = document.querySelector('#appSheetOverlay .cta-button'); if (b) b.setAttribute('onclick', b.getAttribute('onclick').replace('lwOpen()', 'lwRender()')); }; })();
 // ── Showdown: more categories, fuller duel cards, head to head records and win rates ──
-const LW_SHOW2 = [['fight', 'Who wins a fight', 'chars', o => LW_LEADS.includes(lwRole(o)) || lwRole(o) === 'Villain' || o.bf || !!o.c.powers], ['lead', 'Best lead', 'chars', o => LW_LEADS.includes(lwRole(o)) || !!o.pov], ['bf', 'Best book BF', 'chars', o => !!o.bf || lwRole(o) === 'Love interest'],
-  ['villain', 'Best villain', 'chars', o => lwRole(o) === 'Villain'], ['side', 'Best side character', 'chars', o => !LW_LEADS.includes(lwRole(o)) && lwRole(o) !== 'Villain' && !o.bf], ['magic', 'Best magic', 'magic'], ['power', 'Best power', 'powers'],
+const LW_SHOW2 = [['fight', 'Who wins a fight', 'chars', o => LW_LEADS.includes(lwRole(o)) || lwRole(o) === 'Villain' || o.bf || !!o.c.powers], ['lead', 'Best lead', 'chars', o => r781RoleMatches(o,'main')], ['bf', 'Best book BF', 'chars', o => r781RoleMatches(o,'bf')],
+  ['villain', 'Best villain', 'chars', o => r781RoleMatches(o,'villain')], ['side', 'Best side character', 'chars', o => r781RoleMatches(o,'side')], ['magic', 'Best magic', 'magic'], ['power', 'Best power', 'powers'],
   ['creature', 'Coolest creature', 'creatures'], ['place', 'Place I\'d visit', 'places'], ['group', 'Group I\'d join', 'groups'], ['item', 'Best item', 'items'], ['live', 'World I\'d live in', 'worlds']];
 lwShowPool = function (cat) { const c = LW_SHOW2.find(x => x[0] === cat) || LW_SHOW2[0]; const ws = lwView(LW._worlds || []);
   if (c[2] === 'worlds') return ws.filter(w => w.all.length).map(w => ({ key: w.k, n: w.n, sub: `${w.books.length} book${w.books.length > 1 ? 's' : ''} · ${w.all.length} entries`, w, b: w.books[0] }));
@@ -25780,9 +25847,9 @@ lwChars = function (worlds) {
   const tally = f => { const m = {}; all.forEach(o => [].concat(f(o) || []).forEach(v => { v = String(v || '').trim(); if (v && v.length < 40) { const k = v.toLowerCase(); m[k] = m[k] || [v, 0]; m[k][1]++; } })); return Object.values(m).sort((a, b) => b[1] - a[1]).slice(0, 8); };
   const tags = (t, a) => a.length ? `<div class="lb-lab">${t}</div><div class="lb-tags lw-tapt">${a.map(x => `<span role="button" onclick="LW.q=${escapeAttr(JSON.stringify(x[0]))};lwRender()">${lbEsc(x[0])} <i>${x[1]}</i></span>`).join('')}</div>` : '';
   const tile = (n, l, rf) => `<button class="lb-st lw-stb" onclick="LW.rf='${rf}';lwRender()"><b>${n}</b><span>${l} ›</span></button>`;
-  const raw = (LW._worlds || []).filter(w => !LW.fw || w.k === LW.fw).flatMap(w => w.chars);
+  const raw = (LW._worlds || []).filter(w => !LW.fw || w.k === LW.fw).flatMap(w => w.chars).filter(lwInBook);
   const grouped = ['order', 'author'].includes(LW.so); const ws2 = grouped ? worlds.filter(w => list.some(o => o.w.k === w.k)) : [];
-  return `<div class="lb-stats">${tile(raw.length, 'everyone', 'all')}${tile(raw.filter(o => LW_LEADS.includes(lwRole(o)) || o.pov).length, 'main cast', 'main')}${tile(raw.filter(o => o.bf || lwRole(o) === 'Love interest').length, 'book BFs', 'bf')}${tile(raw.filter(o => lwRole(o) === 'Villain').length, 'villains', 'villain')}</div>
+  return `<div class="lb-stats">${tile(raw.length, 'everyone', 'all')}${tile(raw.filter(o => r781RoleMatches(o,'main')).length, 'main cast', 'main')}${tile(raw.filter(o => r781RoleMatches(o,'bf')).length, 'book BFs', 'bf')}${tile(raw.filter(o => r781RoleMatches(o,'villain')).length, 'villains', 'villain')}</div>
     ${LW.rf === 'all' && !LW.q ? tags('Most common kinds', tally(o => o.c.sp)) + tags('Most common traits', tally(o => o.c.traits)) : ''}
     <div class="lb-lab">${lbEsc((LW_WHO.find(x => x[0] === LW.rf) || LW_WHO[0])[1])} <i class="lw-cnt">${list.length}</i></div>
     ${grouped ? ws2.map(w => lwSecHead(w) + `<div class="lw-list">${list.filter(o => o.w.k === w.k).map(o => lwCharRow(o, false)).join('')}</div>`).join('') : `<div class="lw-list">${list.map(o => lwCharRow(o, true)).join('') || '<p class="lb-empty">No characters match these filters.</p>'}</div>`}`;
@@ -27339,10 +27406,10 @@ function fxMissing(it) {
   const b = it.b, c = it.c, r = it.r, L = b.lore || {}, out = [];
   let need = []; try { need = pfNeeds(c, it.isP); if (!missingFields(c).includes('cover') || c.coverLocked) need = need.filter(f => f !== 'cover'); else if (!need.includes('cover')) need.push('cover'); } catch (e) {}
   const DK = { year: 'publishedYear', cover: 'autoCoverUrl', 'age group': 'audience' };
-  if (!fxIgnored(b.id, 'details')) { need.forEach(f => { if (!it.D[DK[f] || f]) out.push(f); }); if (b.edition === 'Audiobook' && !(parseFloat(c.audioHours) > 0) && !it.D.audioHours) out.push('audiobook length'); }
+  if (!fxIgnored(it.ref||bkRef(b,it.isP), 'details')) { need.forEach(f => { if (!it.D[DK[f] || f]) out.push(f); }); if (b.edition === 'Audiobook' && !(parseFloat(c.audioHours) > 0) && !it.D.audioHours) out.push('audiobook length'); }
   if (it.isP) return out;
   ['chars', 'story', 'places', 'quotes'].concat(fxFantasy(b) ? ['magic'] : []).forEach(p => {
-    if (fxIgnored(b.id, p) || (p === 'magic' && L.noMagic)) return; let has = (L[p] || []).length || (Array.isArray(r[p]) && r[p].length) || (p === 'quotes' && (b.myQuotes || []).length);
+    if (fxIgnored(it.ref||bkRef(b,it.isP), p) || (p === 'magic' && L.noMagic)) return; let has = (L[p] || []).length || (Array.isArray(r[p]) && r[p].length) || (p === 'quotes' && (b.myQuotes || []).length);
     if (p === 'chars' && has && (L.chars || []).some(c => c && c.n && !String(c.d || '').trim() && !(r.chars || []).some(x => x && lbPerson(x.n) === lbPerson(c.n) && String(x.d || '').trim()))) has = false;
     if (!has) out.push(FX_PART[p]); });
   return out;
@@ -29199,7 +29266,7 @@ function bkMigrateAll() { if (localStorage.getItem('barbies_scope_migrated_1')) 
 setTimeout(() => { try { bkMigrateAll(); } catch (e) {} }, 1500);
 
 // field status, rest timers and "ignore" choices are scoped
-fsOf = function (bid, key) { const x = (fsGet()[bkKey(bid)] || {})[key]; if (!x) return ''; return x.s; };
+fsOf = function (bid, key) { const x = (fsGet()[bkKey(bid)] || {})[key]; if (!x) return ''; if(x.s==='unknown'&&Date.now()-x.t>14*864e5)return ''; return x.s; };
 function fsInfo(bid, key) { return (fsGet()[bkKey(bid)] || {})[key] || null; }
 fsMark = function (bid, key, s, extra) { const S = fsGet(); const k = bkKey(bid); S[k] = S[k] || {}; if (s) S[k][key] = Object.assign({ s, t: Date.now() }, extra || {}); else delete S[k][key]; fsSet(S); };
 fsClearUnknown = function (bid) { const S = fsGet(); const o = S[bkKey(bid)]; if (!o) return; Object.keys(o).forEach(k => { if (o[k] && o[k].s === 'unknown') delete o[k]; }); fsSet(S); };
@@ -29476,7 +29543,7 @@ function txRestore(before) {
   try { if (typeof LW !== 'undefined') LW._st = null; } catch (e) {}
   const lists = { L: Object.keys(before.refs).some(r => r[0] === 'L'), W: Object.keys(before.refs).some(r => r[0] === 'W') };
   txPersistQuiet(lists);
-  return Object.keys(before.refs).every(ref => { const v = before.refs[ref]; const s = txSavedJSON(ref); return v == null ? s == null : s === v; });
+  return Object.keys(before.refs).every(ref => { const v = before.refs[ref]; const s = txSavedJSON(ref); return v == null ? s == null : s === v; }) && Object.keys(before.keys).every(k=>{try{return localStorage.getItem(k)===before.keys[k]}catch(e){return false;}});
 }
 // run fn (which changes books in memory and side stores) as one save. opts.refs: scoped refs it may touch; opts.keys: extra stores.
 function lbTx(opts, fn) {
@@ -29484,11 +29551,14 @@ function lbTx(opts, fn) {
   if (LB_TX.on && LB_TX.outer) { const extra = (opts.refs || []).map(bkKey).filter(r => !LB_TX.outer.includes(r)); if (extra.length) return { ok: false, n: 0 }; const n = fn() || 0; return { ok: true, n }; }
   if (LB_TX.on || (typeof LB_LOCK !== 'undefined' && LB_LOCK.on)) return { ok: false, busy: true, n: 0 };
   LB_TX.on = true; if (typeof LB_LOCK !== 'undefined') LB_LOCK.on = true;
-  const refs = [...new Set((opts.refs || []).map(bkKey))]; if (opts.outer) LB_TX.outer = refs; const keys = [...new Set(TX_SIDE.concat(opts.keys || []))];
+  const refs = [...new Set((opts.refs || []).map(bkKey))]; if (opts.outer) LB_TX.outer = refs; const keys = [...new Set((opts.onlyKeys === true ? [] : TX_SIDE).concat(opts.keys || []))];
   const before = { refs: {}, keys: {} }; refs.forEach(r => { const b = bkByRef(r); before.refs[r] = b ? txBookJSON(b) : null; }); keys.forEach(k => { try { before.keys[k] = localStorage.getItem(k); } catch (e) { before.keys[k] = null; } });
   const id = 'T' + Date.now().toString(36);
-  try { localStorage.setItem(TX_KEY, JSON.stringify({ id, phase: 'pending', at: Date.now(), before })); if (!localStorage.getItem(TX_KEY)) throw new Error('journal'); }
-  catch (e) { LB_TX.on = false; if (typeof LB_LOCK !== 'undefined') LB_LOCK.on = false; showToast('Couldn\'t start the save: your phone\'s storage is full. Nothing was changed. Back up, then free some space.', null, null, 9000); return { ok: false, n: 0 }; }
+  try { if (localStorage.getItem(TX_KEY)) throw new Error('pending_journal'); localStorage.setItem(TX_KEY, JSON.stringify({ id, phase: 'pending', at: Date.now(), before })); if (!localStorage.getItem(TX_KEY)) throw new Error('journal'); }
+  catch (e) { LB_TX.on = false; LB_TX.outer = null; if (typeof LB_LOCK !== 'undefined') LB_LOCK.on = false;
+    const reason=e.message==='pending_journal'?'pending-journal':e.name==='QuotaExceededError'?'storage-quota':e.name==='SecurityError'?'storage-blocked':'journal-write';
+    const explain=reason==='pending-journal'?'A previous save still needs recovery. Back up, then reopen before editing.':reason==='storage-quota'?'The phone rejected the save journal because local app storage is full. Nothing was changed. Back up first.':reason==='storage-blocked'?'The browser refused local storage access. Nothing was changed.':'Could not write the save journal. Nothing was changed.';
+    showToast(explain,null,null,9000);return {ok:false,n:0,reason}; }
   let failed = false; const sSet = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { try { return sSet.apply(this, arguments); } catch (e) { if (k !== TX_KEY) failed = true; throw e; } };
   let n = 0;
   try { n = fn() || 0; if (TX_TEST.failAfterFn) throw new Error('test'); if (!n) { Storage.prototype.setItem = sSet; localStorage.removeItem(TX_KEY); return { ok: true, n: 0 }; }
@@ -29503,7 +29573,7 @@ function lbTx(opts, fn) {
     Storage.prototype.setItem = sSet; const back = txRestore(before);
     if (back) { try { localStorage.removeItem(TX_KEY); } catch (x) {} }
     try { LB_LOCK.failMsg = Date.now(); showToast(back ? 'Couldn\'t save. Nothing was changed. Your phone\'s storage may be full: back up, then free some space.' : 'Couldn\'t save, and the undo couldn\'t be written yet. The app will finish the undo next time it opens. Back up now.', null, null, 9000); } catch (x) {}
-    return { ok: false, n: 0 };
+    return { ok: false, n: 0, reason:back?'save-rollback':'recovery-required' };
   } finally { Storage.prototype.setItem = sSet; LB_TX.on = false; LB_TX.outer = null; if (typeof LB_LOCK !== 'undefined') LB_LOCK.on = false; }
 }
 const TX_TEST = {}; // used by the test scripts to simulate a crash
@@ -29809,11 +29879,12 @@ function dupMergeInto(a, others, kind) {
     if (!a.id) a.id = o.id || lbEntId(); if (o.id && o.id !== a.id) { a.was = mergeUnique(a.was, [o.id], x => x); } });
   return a;
 }
-function dupApply(G, picks) {
+function dupApply(G, picks, model) {
+  const sourceBooks=model?model.books:books;const sourceWorlds=model?model.lw:lwStore();
   const byBook = new Map(); const redirect = new Map();
   G.filter(g => picks.has(g.key)).forEach(g => { if (g.type === 'wrel') return; if (!byBook.has(g.id)) byBook.set(g.id, []); byBook.get(g.id).push(g); });
   let n = 0;
-  byBook.forEach((gs, id) => { const b = lbBook(id); if (!b) return; const L = b.lore || {}; const drop = { ent: {}, quotes: new Set(), story: new Set(), links: {} };
+  byBook.forEach((gs, id) => { const b = sourceBooks.find(x=>String(x.id)===String(id)); if (!b) return; const L = b.lore || {}; const drop = { ent: {}, quotes: new Set(), story: new Set(), links: {} };
     gs.forEach(g => {
       if (g.type === 'ent') { const list = L[g.k]; const a = list[g.idx[0]]; const others = g.idx.slice(1).map(i => list[i]); dupMergeInto(a, others, g.k); others.forEach(o => { if (o.id && a.id && o.id !== a.id) redirect.set(o.id, a.id); }); (drop.ent[g.k] = drop.ent[g.k] || new Set()); g.idx.slice(1).forEach(i => drop.ent[g.k].add(i)); n += others.length; }
       else if (g.type === 'quote') { const q = b.myQuotes; const a = q[g.idx[0]]; g.idx.slice(1).forEach(i => { const o = q[i]; ['ctx', 'tag', 'page', 'ch', 'note'].forEach(f => { if (lbBlank(o[f])) return; if (lbBlank(a[f])) a[f] = o[f]; else if (dupVal(a[f]) !== dupVal(o[f])) { a.alt = a.alt || {}; a.alt[f] = mergeUnique(a.alt[f] || [], [String(o[f])], nameKey); } }); if (o.fav) a.fav = true; drop.quotes.add(i); n++; }); }
@@ -29825,40 +29896,72 @@ function dupApply(G, picks) {
     if (drop.quotes.size) b.myQuotes = b.myQuotes.filter((_, i) => !drop.quotes.has(i));
     if (drop.story.size) L.story = L.story.filter((_, i) => !drop.story.has(i)); });
   // links anywhere that pointed at a merged copy now point at the kept one
-  if (redirect.size) books.filter(b => byBook.has(b.id)).forEach(b => ((b.lore || {}).chars || []).forEach(o => (o.links || []).forEach(l => { if (l.toId && redirect.has(l.toId)) l.toId = redirect.get(l.toId); })));
-  G.filter(g => g.type === 'wrel' && picks.has(g.key)).forEach(g => { try { const W = lwStore()[g.wk]; const by = new Map(); W[g.f] = W[g.f].filter(r => { const k = relationKey(r) + (r.del ? 'x' : ''); const f = by.get(k); if (f) { const a = String(f.note || '').trim(), c = String(r.note || '').trim(); if (c && nameKey(c) !== nameKey(a)) f.note = a ? a + ' / ' + c : c; return false; } by.set(k, r); return true; }); n++; } catch (e) {} });
+  if (redirect.size) sourceBooks.filter(b => byBook.has(b.id)).forEach(b => ((b.lore || {}).chars || []).forEach(o => (o.links || []).forEach(l => { if (l.toId && redirect.has(l.toId)) l.toId = redirect.get(l.toId); })));
+  G.filter(g => g.type === 'wrel' && picks.has(g.key)).forEach(g => { try { const W = sourceWorlds[g.wk]; const by = new Map(); W[g.f] = W[g.f].filter(r => { const k = relationKey(r) + (r.del ? 'x' : ''); const f = by.get(k); if (f) { const a = String(f.note || '').trim(), c = String(r.note || '').trim(); if (c && nameKey(c) !== nameKey(a)) f.note = a ? a + ' / ' + c : c; return false; } by.set(k, r); return true; }); n++; } catch (e) {} });
   return n;
 }
 // backup in the phone's database (big enough for any library), newest 5 kept
 function dupIdb(fn) { return new Promise((res, rej) => { try { const rq = indexedDB.open('barbies-dup-backups', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('b'); rq.onerror = () => rej(rq.error); rq.onsuccess = () => { try { fn(rq.result, res, rej); } catch (e) { rej(e); } }; } catch (e) { rej(e); } }); }
-function dupBackupPut(snap) { return dupIdb((db, res, rej) => { const tx = db.transaction('b', 'readwrite'); const st = tx.objectStore('b'); st.put(snap, snap.at); const all = st.getAllKeys(); all.onsuccess = () => { all.result.sort((a, b) => a - b).slice(0, -5).forEach(k => st.delete(k)); }; tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); }
+function dupBackupPut(snap) { return dupIdb((db, res, rej) => { const tx = db.transaction('b', 'readwrite'); const st = tx.objectStore('b'); st.put(snap, snap.at); /* Preserve earlier snapshots; no automatic pruning during a pending repair. */ tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }); }
 function dupBackupList() { return dupIdb((db, res) => { const r = db.transaction('b').objectStore('b').getAll(); r.onsuccess = () => res((r.result || []).sort((a, b) => b.at - a.at)); r.onerror = () => res([]); }).catch(() => []); }
-dupSheet = async function () {
-  const G = dupPlan(); const backs = await dupBackupList(); const last = backs[0];
-  const undoRow = last ? `<div class="u-row"><b>Undo the last merge</b><small>${new Date(last.at).toLocaleString()} · ${last.n} merged</small><button class="u-btn" id="r75DupUndo">Undo</button></div>` : '';
-  if (!G.length) { openAppSheet('🧹 Duplicate clean-up', `<p class="lb-empty">No repeats found ✓</p>${undoRow}`); dupWireUndo(last); return; }
-  const row = (g, i) => `<label class="fx-k r75-dg"><input type="checkbox" class="r75-dup" data-i="${i}" ${g.same ? 'checked' : ''}><span><b>${lbEsc(g.t)}</b> · ${lbEsc(g.lab)}: ${lbEsc(g.n)}${g.idx ? ` <em class="r73-tag">${g.idx.length} copies</em>` : ''}${g.conflicts.length ? `<br><small>Different in each copy: ${lbEsc(g.conflicts.map(f => FLAB[f] || f).join(', '))}. Both versions are kept. Could be different ${g.type === 'ent' ? 'people or things with the same name' : 'quotes'}: tick only if they're the same.</small>` : ''}</span></label>`;
-  openAppSheet('🧹 Duplicate clean-up', `<p class="label-hint">Found ${G.length} group${G.length === 1 ? '' : 's'} of repeats. Ticked ones are exact copies. Merging fills blanks from each copy, keeps any different details side by side, joins your own notes and keeps every link. A backup is saved first, and you can undo it here.</p>
-    <div class="r73-dups">${G.map(row).join('')}</div><div class="as-actions"><button class="cta-button" id="r75DupGo">Back up, then merge ticked</button></div><p class="label-hint" id="r73DupMsg" role="status"></p>${undoRow}`);
-  dupWireUndo(last);
-  const go = document.getElementById('r75DupGo'); go.onclick = async () => { if (go.disabled) return; const picks = new Set([...document.querySelectorAll('.r75-dup:checked')].map(x => G[+x.dataset.i].key)); const msg = document.getElementById('r73DupMsg'); if (!picks.size) { msg.textContent = 'Nothing ticked.'; return; } go.disabled = true;
-    const snap = { at: Date.now(), n: picks.size, books: JSON.parse(JSON.stringify(books)), lw: (() => { try { return JSON.parse(JSON.stringify(lwStore())); } catch (e) { return null; } })() };
-    try { await dupBackupPut(snap); const chk = (await dupBackupList())[0]; if (!chk || chk.at !== snap.at || chk.books.length !== books.length) throw new Error('backup'); } catch (e) { msg.textContent = 'Couldn\'t save a backup copy, so nothing was merged. Make a backup file in Settings first.'; go.disabled = false; return; }
-    const refs = [...new Set(G.filter(g => picks.has(g.key) && g.id != null).map(g => 'L:' + g.id))];
-    const r = lbTx({ refs }, () => { const n = dupApply(G, picks); try { lwSaveStore(); } catch (e) {} return n; });
-    if (!r.ok) { msg.textContent = 'Nothing was merged.'; go.disabled = false; return; }
-    try { renderBooks(); } catch (e) {}
-    msg.textContent = `Merged ✓ ${r.n} repeat${r.n === 1 ? '' : 's'}. Undo is below.`; go.textContent = '✓ Done'; setTimeout(() => dupSheet(), 1200); };
-};
-function dupWireUndo(last) { const u = document.getElementById('r75DupUndo'); if (!u || !last) return; u.onclick = () => { if (u.disabled) return; u.disabled = true; const r = dupRestore(last); if (r) { showToast('Undone ✓ Your notes are back how they were before that merge.'); setTimeout(() => dupSheet(), 300); } else u.disabled = false; }; }
-// put the books' notes and world links back exactly as they were before the merge (other later edits to those books are kept)
-function dupRestore(snap) {
-  const by = new Map(snap.books.map(b => [String(b.id), b])); const refs = books.filter(b => by.has(String(b.id))).map(b => 'L:' + b.id);
-  const r = lbTx({ refs }, () => { let n = 0; books.forEach(b => { const o = by.get(String(b.id)); if (!o) return; ['lore', 'myQuotes', 'genre', 'moods', 'warnings', 'tags'].forEach(f => { if (JSON.stringify(b[f]) !== JSON.stringify(o[f])) { if (o[f] === undefined) delete b[f]; else b[f] = JSON.parse(JSON.stringify(o[f])); n++; } }); });
-    if (snap.lw) { try { const S = lwStore(); Object.keys(snap.lw).forEach(k => { S[k] = snap.lw[k]; }); lwSaveStore(); n++; } catch (e) {} } return n || 1; });
-  try { syncMyQuotes(); renderBooks(); } catch (e) {} return r.ok;
+// 14.78.1 scoped duplicate repair: plan before mutation, durable IndexedDB backup,
+// one small localStorage journal per book. Undo only fields still equal to the merge result.
+const R781_DUP_FIELDS=['lore','myQuotes','genre','moods','warnings','tags'];
+function r781DupValue(o,k){return Object.prototype.hasOwnProperty.call(o,k)?JSON.stringify(o[k]):null;}
+function r781DupPut(o,k,v){if(v===null)delete o[k];else o[k]=JSON.parse(v);}
+function r781DupPlanBatches(G,picks){
+ const selected=G.filter(g=>picks.has(g.key)),by=new Map();
+ selected.forEach(g=>{const k=g.type==='wrel'?'world':String(g.id);if(!by.has(k))by.set(k,[]);by.get(k).push(g);});
+ const batches=[];for(const [key,gs] of by){
+  const base=key==='world'?null:lbBook(gs[0].id);if(key!=='world'&&!base)throw new Error('book changed');
+  const oldWorld=key==='world'?JSON.parse(JSON.stringify(lwStore())):{};
+  const model={books:base?[JSON.parse(JSON.stringify(base))]:[],lw:JSON.parse(JSON.stringify(oldWorld))};
+  const n=dupApply(gs,new Set(gs.map(g=>g.key)),model);if(!n)continue;
+  const changes=[];let world=null;
+  if(base){R781_DUP_FIELDS.forEach(k=>{const old=r781DupValue(base,k),next=r781DupValue(model.books[0],k);if(old!==next)changes.push({k,old,next});});}
+  else {const old=JSON.stringify(oldWorld),next=JSON.stringify(model.lw);if(old!==next)world={old,next};}
+  if(changes.length||world)batches.push({ref:base?bkRef(base,false):'',title:base?base.title:'World relationships',changes,world,n,groups:gs.length,state:'pending'});
+ }
+ return batches;
 }
-
+function r781DupCanApply(batch,undo=false){
+ const b=batch.ref?bkByRef(batch.ref):null,side=undo?'next':'old';if(batch.ref&&!b)return false;
+ if(batch.changes.some(ch=>r781DupValue(b,ch.k)!==ch[side]))return false;
+ if(batch.world&&JSON.stringify(lwStore())!==batch.world[side])return false;return true;
+}
+function r781DupCommit(batch,undo=false){
+ if(!r781DupCanApply(batch,undo))return {ok:false,n:0,reason:'changed-since-scan'};
+ return lbTx({refs:batch.ref?[batch.ref]:[],keys:batch.world?[LW_KEY]:[],onlyKeys:true},()=>{
+  const side=undo?'old':'next',b=batch.ref?bkByRef(batch.ref):null;batch.changes.forEach(ch=>r781DupPut(b,ch.k,ch[side]));
+  if(batch.world){LW._st=JSON.parse(batch.world[side]);localStorage.setItem(LW_KEY,JSON.stringify(LW._st));if(localStorage.getItem(LW_KEY)!==batch.world[side])throw new Error('world verify');}
+  return batch.n;
+ });
+}
+function r781DupExport(snap){try{const blob=new Blob([JSON.stringify(snap,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BarbiesLibrary-Duplicate-Backup-'+snap.at+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(e){showToast('Cannot export this backup in the current browser.');}}
+function r781DupReason(r){return ({'changed-since-scan':'This information changed since the scan. Reopen Duplicate clean-up before trying again.','storage-quota':'Local app storage has no room for even this smaller save journal. Export a backup before clearing unused app data.','storage-blocked':'The browser blocked local storage.','pending-journal':'An earlier save is still awaiting recovery. Back up and reopen first.','journal-write':'The browser rejected the save journal.','save-rollback':'The save failed, and that batch was rolled back.','recovery-required':'The save failed and needs recovery. Back up and reopen before editing.'})[r.reason]||(r.busy?'A different save is running.':'The browser refused this save; the uncommitted batch was not merged.');}
+function r781DupUndoMarkup(snap){
+ if(!snap)return '';const batch=snap.v===2?(snap.batches||[]):[],count=batch.filter(x=>x.state==='committed').length;
+ return '<div class="r781-undo"><b>'+ (count?'Undo the last merge':'Previous duplicate backup')+'</b><small>'+lbEsc(new Date(snap.at).toLocaleString())+(count?' · '+count+' saved batch'+(count===1?'':'es'):'')+'</small>'+(count?'<button type="button" class="secondary-button" id="r75DupUndo">Undo saved batches</button>':'<small>Older or interrupted backups are retained for export. Automatic undo is unavailable because the app cannot verify later edits.</small>')+'<button type="button" class="secondary-button" id="r781DupExport">Export backup copy</button></div>';
+}
+dupSheet=async function(){
+ let G,backs=[];try{G=dupPlan();backs=await dupBackupList();}catch(e){openAppSheet('Duplicate clean-up','<p class="label-hint">Could not scan or read previous backups. Your library was not changed. Export a normal Settings backup first.</p>');return;}
+ const last=backs.find(x=>x.v===2&&(x.batches||[]).some(b=>b.state==='committed'))||backs[0];
+ // Blank/conflicting details with the same name must be reviewed, not called exact copies.
+ const isExact=g=>{if(!g.same||g.type==='wrel')return false;if(g.type==='tags')return true;const b=lbBook(g.id),L=g.type==='ent'?b?.lore?.[g.k]:g.type==='quote'?b?.myQuotes:g.type==='beat'?b?.lore?.story:g.type==='link'?b?.lore?.chars?.[g.ci]?.links:null;if(!Array.isArray(L))return false;const key=o=>JSON.stringify(Object.fromEntries(Object.entries(o||{}).filter(([k])=>k!=='id'&&k!=='was').sort(([a],[b])=>a.localeCompare(b))));return new Set(g.idx.map(i=>key(L[i]))).size===1;};
+ const row=(g,i)=>'<label class="fx-k r75-dg"><input type="checkbox" class="r75-dup" data-i="'+i+'" '+(isExact(g)?'checked':'')+'><span><b>'+lbEsc(g.t)+'</b> · '+lbEsc(g.lab)+': '+lbEsc(g.n)+(g.idx?' · '+g.idx.length+' copies':'')+(g.conflicts.length?'<small>Different details: '+lbEsc(g.conflicts.map(f=>FLAB[f]||f).join(', '))+'. Tick only if these are the same record.</small>':!isExact(g)?'<small>Similar records; check before merging.</small>':'')+'</span></label>';
+ openAppSheet('🧹 Duplicate clean-up','<p class="label-hint">'+(G.length?'Found '+G.length+' possible repeat groups. Review same-name records carefully. Only exact copies are preselected. An IndexedDB backup is written before small verified saves.':'No repeats found ✓')+'</p>'+(G.length?'<div class="r781-dups">'+G.map(row).join('')+'</div><div class="r781-dups-actions"><button type="button" class="secondary-button" id="r781DupClear">Untick all</button><button type="button" class="cta-button" id="r75DupGo">Back up, then merge ticked</button></div>':'')+'<p class="label-hint" id="r73DupMsg" role="status" aria-live="polite"></p>'+r781DupUndoMarkup(last),{tall:true});
+ dupWireUndo(last);const exp=document.getElementById('r781DupExport');if(exp&&last)exp.onclick=()=>r781DupExport(last);
+ const clear=document.getElementById('r781DupClear');if(clear)clear.onclick=()=>document.querySelectorAll('.r75-dup').forEach(x=>x.checked=false);
+ const go=document.getElementById('r75DupGo');if(!go)return;go.onclick=async()=>{
+  if(go.disabled)return;const msg=document.getElementById('r73DupMsg'),picks=new Set([...document.querySelectorAll('.r75-dup:checked')].map(x=>G[+x.dataset.i]?.key).filter(Boolean));if(!picks.size){msg.textContent='Nothing ticked.';return;}go.disabled=true;
+  let snap;try{const batches=r781DupPlanBatches(G,picks);if(!batches.length){msg.textContent='Nothing changed; scan again.';go.disabled=false;return;}snap={v:2,at:Math.max(Date.now(),(backs[0]?.at||0)+1),n:0,books:JSON.parse(JSON.stringify(books)),lw:JSON.parse(JSON.stringify(lwStore())),batches};await dupBackupPut(snap);const found=(await dupBackupList()).find(x=>x.at===snap.at);if(!found||JSON.stringify(found.batches)!==JSON.stringify(snap.batches))throw new Error('backup readback');}catch(e){msg.textContent='Could not confirm a backup. Nothing was merged. Export a normal Settings backup first.';go.disabled=false;return;}
+  let done=0,reason='';for(const batch of snap.batches){if(!go.isConnected){reason='Stopped after the current verified save.';break;}msg.textContent='Merging '+batch.title+'… '+done+' repeats saved.';const r=r781DupCommit(batch);if(!r.ok){reason=r781DupReason(r);break;}batch.state='committed';done+=r.n;snap.n=done;try{await dupBackupPut(snap);}catch(e){reason='Merged this batch, but the undo marker could not be written. Export the pending backup before any further edits.';break;}await new Promise(r=>setTimeout(r,0));}
+  try{renderBooks();fxBarRefresh();}catch(e){}msg.textContent=done?('Saved '+done+' repeat'+(done===1?'':'s')+'. '+(reason||'All selected batches complete.')):('No batches merged. '+(reason||'Nothing changed.'));go.textContent=done?'Review results':'Try again';go.disabled=false;go.onclick=()=>dupSheet();
+  const host=document.getElementById('appSheetBody');if(host&&go.isConnected){host.querySelector('.r781-undo')?.remove();host.insertAdjacentHTML('beforeend',r781DupUndoMarkup(snap));dupWireUndo(snap);const e=document.getElementById('r781DupExport');if(e)e.onclick=()=>r781DupExport(snap);}
+ };
+};
+function dupWireUndo(last){const u=document.getElementById('r75DupUndo');if(!u||!last||last.v!==2)return;u.onclick=async()=>{if(u.disabled)return;if(!confirm('Undo only saved batches that have not changed since the merge? Later edits will not be overwritten.'))return;u.disabled=true;const r=await dupRestore(last);showToast(r.n?('Restored '+r.n+' repeat'+(r.n===1?'':'s')+'. '+(r.skipped?r.skipped+' changed batch(es) left untouched.':'')):('No saved batch could safely be undone. Later changes were kept.'),null,null,8000);dupSheet();};}
+async function dupRestore(snap){let n=0,skipped=0;if(!snap||snap.v!==2)return {n,skipped};for(const batch of [...snap.batches].reverse()){if(batch.state!=='committed')continue;const r=r781DupCommit(batch,true);if(!r.ok){skipped++;continue;}batch.state='undone';n+=r.n;try{await dupBackupPut(snap);}catch(e){break;}}try{syncMyQuotes();renderBooks();fxBarRefresh();}catch(e){}return{n,skipped};}
 // ── R09 · restore: checked first, your current library saved for Undo, read back after, and put back if anything went wrong ──
 function rsValidate(bks,pros){
   const errs=[];
@@ -30265,14 +30368,18 @@ const R76_JK = { year: 'year', 'age group': 'ageGroup', 'audiobook length': 'aud
 function r76Lab(f) { return (typeof FX_FLAB !== 'undefined' && FX_FLAB[f]) || f.charAt(0).toUpperCase() + f.slice(1); }
 // one book's gaps by name: only gaps that can still be filled (not "doesn't apply", not left out by you)
 var R76MC = new WeakMap(), R76FSL = { t: 0, v: 0 };
-function r76BookMissing(b) { const st = [b.updatedAt || '', JSON.stringify(b.lore || {}).length, Object.keys(b).length, (b.blurb || '').length, b.pages, b.spice, b.pairing, b.series].join('|'); if (!R76FSL.t || Date.now() - R76FSL.t > 250) { let v = 0; try { v = (localStorage.getItem(FS_KEY) || '').length * 7 + (localStorage.getItem(FX_IGN) || '').length; } catch (e) {} R76FSL.v = v; R76FSL.t = Date.now(); } const fsl = R76FSL.v;
-  const c = R76MC.get(b); if (c && c.st === st && c.fsl === fsl && Date.now() - c.t < 60000) return c.v; const v = r76BookMissing0(b); R76MC.set(b, { st, fsl, t: Date.now(), v }); return v; }
-function r76BookMissing0(b) { let it; try { it = fxItem(b); } catch (e) { return { fill: [], notFound: [] }; }
-  let m = []; lbGaps._bulk = false; try { m = fxMissing(it); } catch (e) {} const notFound = [], fill = [];
-  m.forEach(f => { let s = ''; try { s = FX_DETAIL_FIELDS.includes(f) ? fsDetail(b, false, f) : ''; } catch (e) {} if (s === 'unknown') notFound.push(f); else fill.push(f); });
-  return { fill, notFound }; }
+// Always derive current gaps from current data; stale same-length status cache removed.
+function r781Status(b,f,isP=false){const ref=bkRef(b,isP),part=R76_LK[f];return fsOf(ref,part||'d:'+f);}
+function r781IsNA(b,f,isP=false){const st=r781Status(b,f,isP);return ['na','none','excluded','confirmed'].includes(st);}
+function r76BookMissing(b){return r76BookMissing0(b);}
+function r76BookMissing0(b){const prev=R76F.only,bulk=lbGaps._bulk;R76F.only=null;lbGaps._bulk=false;let m;try{m=fxMissing(fxItem(b));}catch(e){console.warn("Missing field check failed",e);return {fill:[],notFound:[],error:true};}finally{R76F.only=prev;lbGaps._bulk=bulk;}const fill=[],notFound=[];m.forEach(f=>{if(r781IsNA(b,f))return;if(r781Status(b,f)==='unknown')notFound.push(f);else fill.push(f);});return{fill:[...new Set(fill)],notFound:[...new Set(notFound)]};}
+function r781MayNA(field){return ['spice','series','pairing','moods','pace','warnings','audiobook length','characters','places','magic','story','quotes','groups','powers','creatures','items','events','terms'].includes(field);}
+function r781NAControls(scope,field){return '<button type="button" class="secondary-button" onclick="r781NASheet('+escapeAttr(JSON.stringify(scope))+','+escapeAttr(JSON.stringify(field))+')">Mark not applicable / undo</button>';}
+function r781NAOverview(scope='all'){openAppSheet('Manage applicability','<p class="label-hint">Choose a field and mark it not applicable only for books you know. Unknown or not found online is not the same thing.</p><div class="u-list">'+R76_FIELDS.filter(r781MayNA).map(f=>'<button type="button" class="u-row" onclick="'+escapeAttr('r781NASheet('+JSON.stringify(scope)+','+JSON.stringify(f)+')')+'"><b>'+lbEsc(r76Lab(f))+'</b></button>').join('')+'</div>',{tall:true});}
+function r781NATicked(b,field){const st=r781Status(b,field);return st==='na'||st==='none'||(field==='magic'&&b.lore?.noMagic===true);}
+function r781NASheet(scope,field){if(!r781MayNA(field))return;const all=lbScopeBooks(scope),rows=all.filter(b=>{const g=r76BookMissing(b);return r781NATicked(b,field)||g.fill.includes(field)||g.notFound.includes(field);});openAppSheet('Applicability: '+r76Lab(field),'<p class="label-hint">Tick books where this field genuinely does not apply. Untick a previously marked book to look it up again. No saved content is deleted.</p><div class="u-list">'+rows.map(b=>'<label class="fx-k r781-na-row"><input type="checkbox" data-tag="'+escapeAttr(bkRef(b,false))+'" '+(r781NATicked(b,field)?'checked':'')+'><span><b>'+lbEsc(b.title)+'</b><small> · '+lbEsc(displayAuthor(b.author||''))+'</small></span></label>').join('')+'</div><div class="as-actions"><button class="cta-button" id="r781NASave">Save applicability</button><button class="secondary-button" onclick="'+escapeAttr('r76MissSheet('+JSON.stringify(scope)+','+JSON.stringify(field)+')')+'">Back</button></div>',{tall:true});const save=document.getElementById('r781NASave');if(save)save.onclick=()=>{let n=0,failed=false;const key=R76_LK[field]||'d:'+field;for(const el of document.querySelectorAll('.r781-na-row input[data-tag]')){const ref=el.dataset.tag,b=bkByRef(ref);if(!b||r781NATicked(b,field)===el.checked)continue;const r=lbTx({refs:[ref],onlyKeys:true,keys:[FS_KEY]},()=>{const S=fsGet();S[ref]=S[ref]||{};if(el.checked)S[ref][key]={s:'na',t:Date.now(),by:'you'};else {delete S[ref][key];if(field==='magic'&&b.lore)b.lore.noMagic=false;if(field==='series'&&!b.series)b.seriesChecked=false;if(field==='pairing'&&!b.pairing)b.pairingChecked=false;}const raw=JSON.stringify(S);localStorage.setItem(FS_KEY,raw);if(localStorage.getItem(FS_KEY)!==raw)throw new Error('verify');return 1;});if(!r.ok){failed=true;break;}n++;}showToast((n?'Saved '+n+' applicability change'+(n===1?'':'s')+'.':'No changes saved.')+(failed?' Remaining changes were not saved.':''),null,null,8000);fxBarRefresh();r76MissSheet(scope,field);};}
 function r76Missing(scope) { const all = lbScopeBooks(scope || 'all'); const rows = []; const per = {};
-  all.forEach(b => { if (fxIgn()[bkRef(b)] === 'all' || fxIgn()[b.id] === 'all') return; const r = r76BookMissing(b); if (!r.fill.length && !r.notFound.length) return; rows.push({ b, ...r });
+  all.forEach(b => { if (fxIgn()[bkRef(b)] === 'all' || fxIgn()[b.id] === 'all') return; const r = r76BookMissing(b); if (!r.fill.length && !r.notFound.length && !r.error) return; rows.push({ b, ...r });
     r.fill.forEach(f => { (per[f] = per[f] || { fill: [], nf: [] }).fill.push(b.id); }); r.notFound.forEach(f => { (per[f] = per[f] || { fill: [], nf: [] }).nf.push(b.id); }); });
   return { all, rows, per }; }
 function r76MissSheet(scope, field) {
@@ -30280,10 +30387,11 @@ function r76MissSheet(scope, field) {
   const rows = field ? M.rows.filter(r => r.fill.includes(field) || r.notFound.includes(field)) : M.rows;
   const chip = f => `<button type="button" class="u-chip ${field === f ? 'on' : ''}" onclick="r76MissSheet('${scope}', ${field === f ? 'null' : `'${f}'`})">${lbEsc(r76Lab(f))} <i>${M.per[f].fill.length}${M.per[f].nf.length ? '+' + M.per[f].nf.length : ''}</i></button>`;
   const fillIds = field ? (M.per[field] ? M.per[field].fill : []) : [];
-  openAppSheet('What each book is missing', `<p class="label-hint"><b>${M.rows.length}</b> of ${M.all.length} books have something blank. A number like 12+3 means 12 can be looked up and 3 were looked up before with nothing found. Pick a field to see only those books and fill just that.</p>
+  openAppSheet('What each book is missing', `<p class="label-hint"><b>${M.rows.length}</b> of ${M.all.length} books have gaps or need a check. A number like 12+3 means 12 can be looked up and 3 were looked up before with nothing found. Pick a field to see only those books and fill just that.</p>
     <div class="r76-row">${fields.map(chip).join('')}</div>
+    ${field && r781MayNA(field)?r781NAControls(scope,field):''}
     ${field && fillIds.length ? `<button type="button" class="cta-button" style="width:100%;margin:8px 0" onclick="r76FillOnly(['${field}'], ${escapeAttr(JSON.stringify(fillIds))})">✨ Look up only ${lbEsc(r76Lab(field).toLowerCase())} for ${fillIds.length} book${fillIds.length === 1 ? '' : 's'}</button><button type="button" class="secondary-button" style="width:100%" onclick="r76CopyOnly('${field}', ${escapeAttr(JSON.stringify(fillIds))})">📋 Copy a prompt for only ${lbEsc(r76Lab(field).toLowerCase())}</button>${R76_LK[field] ? `<button type="button" class="secondary-button" style="width:100%;margin-top:6px" onclick="r76StopAsking('${field}', ${escapeAttr(JSON.stringify(fillIds))})">Stop asking about ${lbEsc(r76Lab(field).toLowerCase())} for these ${fillIds.length} books</button>` : ''}` : ''}
-    <div class="fx-list">${rows.slice(0, 150).map(r => `<div class="fx-li">${lbCover(r.b, 'fx-lcv')}<div class="fx-lt"><b>${lbEsc(stripQuotes(r.b.title))}</b><small>${r.fill.map(f => `<button type="button" class="fx-chip" onclick="r76FillOnly(['${f}'], ['${escapeAttr(String(r.b.id))}'])" title="Look up only this">${lbEsc(r76Lab(f))} ✨</button>`).join(' ')}${r.notFound.length ? ` <em class="fx-src">nothing found before: ${lbEsc(r.notFound.map(r76Lab).join(', '))}</em>` : ''}</small>
+    <div class="fx-list">${rows.slice(0, 150).map(r => `<div class="fx-li">${lbCover(r.b, 'fx-lcv')}<div class="fx-lt"><b>${lbEsc(stripQuotes(r.b.title))}</b><small>${r.error?'Could not calculate gaps. Open the book to review manually. ':''}${r.fill.map(f => `<button type="button" class="fx-chip" onclick="r76FillOnly(['${f}'], ['${escapeAttr(String(r.b.id))}'])" title="Look up only this">${lbEsc(r76Lab(f))} ✨</button>`).join(' ')}${r.notFound.length ? ` <em class="fx-src">nothing found before: ${lbEsc(r.notFound.map(r76Lab).join(', '))}</em>` : ''}</small>
       ${r.fill.length > 1 ? `<div class="fx-lb"><button class="secondary-button sm" onclick="r76FillOnly(${escapeAttr(JSON.stringify(r.fill))}, ['${escapeAttr(String(r.b.id))}'])">Fill all ${r.fill.length} for this book</button></div>` : ''}</div></div>`).join('')}${rows.length > 150 ? `<p class="lb-empty">Showing 150 of ${rows.length}. Pick a field to narrow it.</p>` : ''}</div>`, { tall: true });
 }
 function r76StopAsking(field, ids) { const part = R76_LK[field]; if (!part) return; ids.forEach(id => { try { fxIgnSet(typeof bkKey === 'function' ? bkKey(id) : id, part); } catch (e) {} }); showToast(`It won't ask about ${r76Lab(field).toLowerCase()} for those ${ids.length} books. Undo any book in its gap list.`); try { fxBarRefresh(); } catch (e) {} r76MissSheet('all'); }
@@ -30308,7 +30416,7 @@ function r76CopyOnly(field, ids) { const list = ids.map(id => books.find(b => St
     let snooze = {}; try { snooze = JSON.parse(localStorage.getItem('barbies_fx_snooze') || '{}'); } catch (e) {}
     if (snooze[key] && snooze[key] > Date.now()) { FX.bars[key] = { ids: list.map(b => b.id), part }; return ''; }
     const want = !part || part === 'any' ? null : (FX_PART[part] || part); const per = {};
-    const fillable = list.filter(b => { if (fxIgn()[bkRef(b)] === 'all' || fxIgn()[b.id] === 'all') return false; let f = []; try { f = r76BookMissing(b).fill; } catch (e) {} if (want) f = f.filter(x => x === want); f.forEach(x => per[x] = (per[x] || 0) + 1); return f.length > 0; });
+    const fillable = list.filter(b => { if (fxIgn()[bkRef(b)] === 'all' || fxIgn()[b.id] === 'all') return false; let f = []; try { f = r76BookMissing(b).fill; } catch (e) {} if (want) f = f.filter(x => want==="details"?!R76_LK[x]:x===want); f.forEach(x => per[x] = (per[x] || 0) + 1); return f.length > 0; });
     let h = b0.call(this, key, fillable, part); if (!h) return h;
     const sum = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([p, n]) => `${n} ${r76Lab(p).toLowerCase()}`).join(' · ');
     h = h.replace('<small>Auto fill looks them up. You check everything first.</small>', `<small>${lbEsc(sum)}. Auto fill looks them up; you check everything first.</small>`).replace(`onclick="fxBarList('${escapeAttr(key)}')">See books</button>`, `onclick="r76MissSheet('all')">See what's missing</button>`);
@@ -30890,9 +30998,9 @@ PATCH_NOTES.unshift({v:'14.77',title:'Lookup and data integrity repairs',date:'D
 const R78_HUB_SECTIONS=[['chars','Characters','user'],['world','World & lore','globe'],['bf','Book boyfriends & roles','heart'],['places','Places','globe'],['magic','Magic systems','spark'],['powers','Powers','spark'],['groups','Groups & factions','flag'],['creatures','Creatures','book'],['items','Items & artefacts','book'],['events','Events & history','cal'],['laws','Laws & customs','book'],['terms','Terminology','book'],['story','Story beats','book'],['quotes','Quotes','quote'],['family','Family & relationships','user']];
 function r78HubButton(l,fn,cls='secondary-button'){return '<button type="button" class="'+cls+'" onclick="'+escapeAttr(fn)+'">'+lbEsc(l)+'</button>'}
 function r78HubCall(n,...args){return n+'('+args.map(a=>JSON.stringify(a)).join(',')+')'}
-function r78HubCount(b,k){const L=b.lore||{};if(k==='bf')return (L.chars||[]).filter(c=>c.bf||/love interest/i.test(c.role||'')).length;if(k==='quotes')return (b.myQuotes||[]).length;if(k==='world'||k==='family')return null;return null}
+function r78HubCount(b,k){return r781HubCounts(b)[k]??null;}
 function r78HubFilter(el){const q=String(el.value||'').trim().toLowerCase(),g=el.parentNode.nextElementSibling;if(g)g.querySelectorAll('.r78-hub-tile').forEach(b=>b.hidden=!!q&&!b.textContent.toLowerCase().includes(q))}
-function r78HubTiles(b,ref,editor){return '<label class="r78-hub-filter"><span class="label-hint">Find an index category</span><input class="simple-text-input" type="search" placeholder="Characters, magic, quotes…" oninput="r78HubFilter(this)"></label><div class="r78-hub-grid">'+R78_HUB_SECTIONS.map(([k,l,i])=>'<button type="button" class="r78-hub-tile" onclick="'+escapeAttr(r78HubCall('r78HubSection',ref,k,!!editor))+'"><svg class="i" aria-hidden="true"><use href="#i-'+i+'"/></svg><span>'+lbEsc(l)+'</span><small>Manage'+(r78HubCount(b,k)===null?'':' · '+r78HubCount(b,k))+'</small></button>').join('')+'</div>'}
+function r78HubTiles(b,ref,editor){const counts=r781HubCounts(b);return '<label class="r78-hub-filter"><span class="label-hint">Find an index category</span><input class="simple-text-input" type="search" placeholder="Characters, magic, quotes…" oninput="r78HubFilter(this)"></label><div class="r78-hub-grid">'+R78_HUB_SECTIONS.map(([k,l,i])=>'<button type="button" class="r78-hub-tile" onclick="'+escapeAttr(r78HubCall('r78HubSection',ref,k,!!editor))+'"><svg class="i" aria-hidden="true"><use href="#i-'+i+'"/></svg><span>'+lbEsc(l)+'</span><small>Manage'+(counts[k]==null?'':' · '+lbEsc(r781CountLabel(k,counts[k])))+'</small></button>').join('')+'</div>'}
 function r78Hub(ref){const b=bkByRef(ref);if(!b){showToast('Book no longer found.');return}const wish=ref.startsWith('W:');const h='<div class="lb-head r78-hub-head">'+lbCover(b)+'<div><div class="lb-bt">'+lbEsc(stripQuotes(b.title))+'</div><div class="lb-ba">'+lbEsc(displayAuthor(b.author||''))+'</div><small>'+lbEsc(b.series||'Standalone')+'</small></div></div><div class="r78-hub-actions">'+r78HubButton('Edit book information',r78HubCall('r78HubEdit',ref,'details'),'cta-button')+r78HubButton('Auto fill / AI research',r78HubCall('r78HubEdit',ref,'details'))+(!wish?r78HubButton('Fill everything',r78HubCall('r78HubResearch',ref,'fill'))+r78HubButton('Copy research prompt',r78HubCall('r78HubResearch',ref,'copy')):'')+'</div>'+(wish?'<p class="label-hint">Move this book to your library to manage its characters and world.</p>':'<div class="r78-hub-label">Explore & edit</div>'+r78HubTiles(b,ref,false))+'<div class="r78-hub-label">Reading & collection</div><div class="r78-hub-actions">'+r78HubButton('Progress & collection',r78HubCall('r78HubEdit',ref,'progress'))+r78HubButton('Rating & quotes',r78HubCall('r78HubEdit',ref,'rating'))+r78HubButton('Tags & genres',r78HubCall('r78HubEdit',ref,'tags'))+(!wish?r78HubButton('Adaptations',r78HubCall('r78HubEdit',ref,'movies')):'')+'</div>';closeInfoCardOverlay(true);openAppSheet('Book Hub',h,{tall:true})}
 function r78HubEdit(ref,tab){const b=bkByRef(ref);if(!b)return;closeAppSheet(true);currentBook=b;currentBookIsProspect=ref.startsWith('W:');pivotToConfigurationModal();setEditTab(tab||'details')}
 function r78HubResearch(ref,mode){const b=bkByRef(ref);if(!b||ref.startsWith('W:'))return;closeAppSheet(true);if(mode==='copy'){FX.pool=[b.id];fxCopySheet([b],'Research this book.')}else faOne(b.id)}
@@ -30937,17 +31045,17 @@ function r78SaveLink(){const A=R78_LINK;if(!A?.selected)return showToast('Choose
 function r78DeleteLink(id){const A=R78_LINK;if(!A)return;const ok=r78Commit(()=>{const G=r78Graph(true),n=G.links.length;G.links=G.links.filter(l=>l.id!==id);return n-G.links.length;});if(ok.ok){r78Refresh();r78OpenLinks(A.e);}}
 if(!LW_KINDS.some(k=>k[0]==='laws')){LW_KINDS.push(['laws','Laws & customs','law or custom',[['type','Kind'],['authority','Who enforces it'],['scope','Who it affects'],['rule','Rule or custom'],['penalty','Consequences'],['exceptions','Exceptions'],['mine','My notes']]]);LW_CARDK.laws=['Law','#5a4420','flag'];}
 const r78OldLore=lbLore;lbLore=function(b){const L=r78OldLore(b);if(!Array.isArray(L.laws))L.laws=[];return L;};
-function r78EditEntity(w,k,p,id=''){const ws=r78Worlds(),world=ws.find(x=>x.k===w),K=LW_KINDS.find(x=>x[0]===k),o=p?r78Find(w,k,p,ws):null;if(!world||!K||(p&&!o))return showToast('This entry is unavailable or its name is ambiguous.');const fields=lwKF(k)||[],roles=o?[...o.roles]:[],x={n:o?.n||'',d:o?.d||'',fields:Object.fromEntries(fields.map(([f])=>[f,String(o?.c[f]||'')])),roles,bf:!!o?.bf,pov:!!o?.pov,fav:!!o?.fav,ids:o?r78Appearance(o).map(b=>String(b.id)):id?[String(id)]:[],first:String(o?r78First(o)?.id||'':id||'')};R78_EDIT={w,k,p,id,x};const B=books.filter(b=>lwKey(b)===w||x.ids.includes(String(b.id)));const opt=b=>'<option value="'+escapeAttr(String(b.id))+'"'+(x.first===String(b.id)?' selected':'')+'>'+lbEsc(b.title)+'</option>';openAppSheet((p?'Edit ':'Add ')+K[2],'<p class="label-hint">'+lbEsc(world.n)+' · Shared record. Only changed text fields are applied.</p><label class="lb-lab" for="r78N">Name</label><input id="r78N" class="simple-text-input" maxlength="120" value="'+escapeAttr(x.n)+'"><label class="lb-lab" for="r78D">Description</label><textarea id="r78D" class="simple-text-input" rows="3">'+lbEsc(x.d)+'</textarea>'+(k==='chars'?'<div class="lb-lab">Roles</div>'+[...new Set([...R78_ROLES,...roles])].map(t=>'<label class="lb-check"><input type="checkbox" name="r78Role" value="'+escapeAttr(t)+'"'+(roles.includes(t)?' checked':'')+'>'+lbEsc(t)+'</label>').join('')+'<label class="lb-check"><input type="checkbox" id="r78BF"'+(x.bf?' checked':'')+'> Book boyfriend / girlfriend</label><label class="lb-check"><input type="checkbox" id="r78POV"'+(x.pov?' checked':'')+'> POV narrator</label><label class="lb-check"><input type="checkbox" id="r78Fav"'+(x.fav?' checked':'')+'> Favourite</label>':'')+'<details class="lb-fdet"><summary>Full details</summary>'+fields.map(([f,l])=>'<label class="lb-lab" for="r78F_'+f+'">'+lbEsc(l)+'</label><textarea id="r78F_'+f+'" class="simple-text-input" rows="2">'+lbEsc(x.fields[f])+'</textarea>').join('')+'</details><details class="lb-fdet" open><summary>Appears in & first appearance</summary><p class="label-hint">Unticking an appearance keeps the source record intact.</p>'+B.map(b=>'<label class="lb-check"><input type="checkbox" name="r78Book" onchange="r78SyncFirst()" value="'+escapeAttr(String(b.id))+'"'+(x.ids.includes(String(b.id))?' checked':'')+'>'+lbEsc(b.title)+'</label>').join('')+'<label class="lb-lab" for="r78First">First appearance</label><select id="r78First" class="simple-text-input"><option value="">Automatic</option>'+B.map(opt).join('')+'</select></details><div class="as-actions"><button class="cta-button" onclick="r78SaveEntity()">Save</button>'+(id?r78Btn('Back to book','r78BookRelations',id,k):r78Btn('Back to world','r78WorldTools',w))+'</div>'+(p?'<div class="as-actions">'+r78Btn('Manage links','r78ManageLinks',w,k,p)+(k==='chars'?r78Btn('Family & relationships','r78FamilyTools',w,p):'')+'</div>':''),{tall:true});r78SyncFirst();}
+function r78EditEntity(w,k,p,id=''){const ws=r78Worlds(),world=ws.find(x=>x.k===w),K=LW_KINDS.find(x=>x[0]===k),o=p?r78Find(w,k,p,ws):null;if(!world||!K||(p&&!o))return showToast('This entry is unavailable or its name is ambiguous.');const fields=lwKF(k)||[],roles=o?[...o.roles]:[],x={n:o?.n||'',d:o?.d||'',fields:Object.fromEntries(fields.map(([f])=>[f,String(o?.c[f]||'')])),roles,bf:!!o&&r781IsBF(o),pov:!!o?.pov,fav:!!o?.fav,ids:o?r78Appearance(o).map(b=>String(b.id)):id?[String(id)]:[],first:o?r781ExplicitFirst(o):''};R78_EDIT={w,k,p,id,x};const B=books.filter(b=>lwKey(b)===w||x.ids.includes(String(b.id))).slice().sort(r781AppearanceOrder);const opt=b=>'<option value="'+escapeAttr(String(b.id))+'"'+(x.first===String(b.id)?' selected':'')+'>'+lbEsc(b.title)+'</option>';openAppSheet((p?'Edit ':'Add ')+K[2],'<p class="label-hint">'+lbEsc(world.n)+' · Shared record. Only changed text fields are applied.</p><label class="lb-lab" for="r78N">Name</label><input id="r78N" class="simple-text-input" maxlength="120" value="'+escapeAttr(x.n)+'"><label class="lb-lab" for="r78D">Description</label><textarea id="r78D" class="simple-text-input" rows="3">'+lbEsc(x.d)+'</textarea>'+(k==='chars'?'<div class="lb-lab">Roles</div>'+[...new Set([...R78_ROLES,...roles])].map(t=>'<label class="lb-check"><input type="checkbox" name="r78Role" value="'+escapeAttr(t)+'"'+(roles.includes(t)?' checked':'')+'>'+lbEsc(t)+'</label>').join('')+'<label class="lb-check"><input type="checkbox" id="r78BF"'+(x.bf?' checked':'')+'> Book boyfriend / girlfriend</label><label class="lb-check"><input type="checkbox" id="r78POV"'+(x.pov?' checked':'')+'> POV narrator</label><label class="lb-check"><input type="checkbox" id="r78Fav"'+(x.fav?' checked':'')+'> Favourite</label>':'')+'<details class="lb-fdet"><summary>Full details</summary>'+fields.map(([f,l])=>'<label class="lb-lab" for="r78F_'+f+'">'+lbEsc(l)+'</label><textarea id="r78F_'+f+'" class="simple-text-input" rows="2">'+lbEsc(x.fields[f])+'</textarea>').join('')+'</details><details class="lb-fdet" open><summary>Appears in & first appearance</summary><p class="label-hint">Unticking an appearance keeps the source record intact. Automatic first appearance uses known series positions; choose manually if the order is unknown.</p>'+B.map(b=>'<label class="lb-check"><input type="checkbox" name="r78Book" onchange="r78SyncFirst()" value="'+escapeAttr(String(b.id))+'"'+(x.ids.includes(String(b.id))?' checked':'')+'>'+lbEsc(b.title)+'</label>').join('')+'<label class="lb-lab" for="r78First">First appearance</label><select id="r78First" class="simple-text-input"><option value="">Automatic — use series position</option>'+B.map(opt).join('')+'</select></details><div class="as-actions"><button class="cta-button" onclick="r78SaveEntity()">Save</button>'+(id?r78Btn('Back to book','r78BookRelations',id,k):r78Btn('Back to world','r78WorldTools',w))+'</div>'+(p?'<div class="as-actions">'+r78Btn('Manage links','r78ManageLinks',w,k,p)+(k==='chars'?r78Btn('Family & relationships','r78FamilyTools',w,p):'')+'</div>':''),{tall:true});r78SyncFirst();}
 function r78SyncFirst(){const s=document.getElementById('r78First');if(!s)return;const ids=new Set([...document.querySelectorAll('input[name="r78Book"]:checked')].map(x=>x.value));[...s.options].forEach(o=>o.disabled=!!o.value&&!ids.has(o.value));if(s.value&&!ids.has(s.value))s.value='';}
-function r78SaveEntity(){const E=R78_EDIT;if(!E)return;const {w,k,p,id,x}=E,ws=r78Worlds(),W=ws.find(z=>z.k===w),o=p?r78Find(w,k,p,ws):null;if(!W||(p&&!o))return showToast('Reopen this record.');const v=i=>String(document.getElementById(i)?.value||'').trim(),n=v('r78N'),d=v('r78D'),np=lbPerson(n)||n.toLowerCase();if(!n)return showToast('Enter a name.');if(W[k].some(y=>y!==o&&(lbKeysOf({n:y.n,alias:y.c?.alias}).includes(nameKey(n))||(y.refs||[]).some(r=>{const c=r.b?.lore?.[k]?.[r.i];return c&&lbKeysOf(c).includes(nameKey(n));}))))return showToast('Name or alias already exists. Link the existing record instead.');const fields=Object.fromEntries((lwKF(k)||[]).map(([f])=>[f,v('r78F_'+f)])),delta=Object.fromEntries(Object.entries(fields).filter(([f,z])=>z!==x.fields[f])),refs=(o?.refs||[]).filter(r=>r.i>=0),roles=[...document.querySelectorAll('input[name="r78Role"]:checked')].map(z=>z.value),role=roles.includes('Villain')?'Villain':roles[0]||'',bf=!!document.getElementById('r78BF')?.checked,pov=!!document.getElementById('r78POV')?.checked,fav=!!document.getElementById('r78Fav')?.checked,ids=[...document.querySelectorAll('input[name="r78Book"]:checked')].map(z=>z.value),first=v('r78First'),target=!o&&ids.length?lbBook(ids[0]):null,rename=!!p&&p!==np;const B=[...new Set([...refs.map(r=>r.b),...(target?[target]:[]),...(rename&&k==='chars'?W.books:[])])];
+function r78SaveEntity(){const E=R78_EDIT;if(!E)return;const {w,k,p,id,x}=E,ws=r78Worlds(),W=ws.find(z=>z.k===w),o=p?r78Find(w,k,p,ws):null;if(!W||(p&&!o))return showToast('Reopen this record.');const v=i=>String(document.getElementById(i)?.value||'').trim(),n=v('r78N'),d=v('r78D'),np=lbPerson(n)||n.toLowerCase();if(!n)return showToast('Enter a name.');if(W[k].some(y=>y!==o&&(lbKeysOf({n:y.n,alias:y.c?.alias}).includes(nameKey(n))||(y.refs||[]).some(r=>{const c=r.b?.lore?.[k]?.[r.i];return c&&lbKeysOf(c).includes(nameKey(n));}))))return showToast('Name or alias already exists. Link the existing record instead.');const fields=Object.fromEntries((lwKF(k)||[]).map(([f])=>[f,v('r78F_'+f)])),delta=Object.fromEntries(Object.entries(fields).filter(([f,z])=>z!==x.fields[f])),refs=(o?.refs||[]).filter(r=>r.i>=0),roles=[...document.querySelectorAll('input[name="r78Role"]:checked')].map(z=>z.value),role=r781PrimaryRole(roles),bf=!!document.getElementById('r78BF')?.checked,pov=!!document.getElementById('r78POV')?.checked,fav=!!document.getElementById('r78Fav')?.checked,ids=[...document.querySelectorAll('input[name="r78Book"]:checked')].map(z=>z.value),first=v('r78First'),target=!o&&ids.length?lbBook(ids[0]):null,rename=!!p&&p!==np;const B=[...new Set([...refs.map(r=>r.b),...(target?[target]:[]),...(rename&&k==='chars'?W.books:[])])];
  const result=r78Commit(()=>{const S=lwW(w);S.e=S.e||{};S.e[k]=S.e[k]||{};const prev=S.e[k][p]||{},z={...prev,n,c:{...(prev.c||{}),...delta},src:'mine',r78:true};if(d!==x.d||!o)z.d=d;if(k==='chars')Object.assign(z,{role,bf,pov,roles});if(rename)S.e[k][p]={del:true};S.e[k][np]=z;refs.forEach(r=>{const c=r.b.lore?.[k]?.[r.i];if(!c)return;c.n=n;if(rename)c.al=[...new Set([...(Array.isArray(c.al)?c.al:[]),x.n])];if(d!==x.d)c.d=d;Object.assign(c,delta);if(k==='chars')Object.assign(c,{role,bf,pov,roles});c.src='mine';});if(target){const arr=lbLore(target)[k];if(lbRevMatch(arr,n).how)throw Error('duplicate');arr.push({id:lbEntId(),n,d,...fields,src:'mine',...(k==='chars'?{role,bf,pov,roles}:{})});}const ep=r78Endpoint(k,w,np),old=r78Endpoint(k,w,p);if(rename){r78GraphRename(old,ep);if(k==='chars'){['rels','airels'].forEach(g=>(S[g]||[]).forEach(r=>{if(r.a===p||nameKey(r.a)===nameKey(x.n))r.a=g==='rels'?np:n;if(r.b===p||nameKey(r.b)===nameKey(x.n))r.b=g==='rels'?np:n;}));W.books.forEach(b=>(b.lore?.chars||[]).forEach(c=>(c.links||[]).forEach(l=>{if(nameKey(l.to||l.n)===nameKey(x.n))l.to=n;})));}}const base=new Set(refs.map(r=>String(r.b.id)));if(o?.book)base.add(String(o.book));if(target)base.add(String(target.id));const G=r78Graph(true);G.appearances=G.appearances||{};G.appearances[r78EK(ep)]={add:ids.filter(i=>!base.has(i)),remove:[...base].filter(i=>!ids.includes(i)),first:ids.includes(first)?first:''};if(k==='chars'){G.roles=G.roles||{};G.roles[r78EK(ep)]={roles,bf,pov,fav};}return 1;},B.map(b=>bkRef(b,false)));if(result.ok){r78Refresh();showToast('Saved ✓');if(id)r78BookRelations(id,k);else r78EditEntity(w,k,np);}}
-function r78BackBook(id){const b=lbBook(id);if(!b||document.getElementById('modalOverlay')?.classList.contains('open'))return closeAppSheet();if(typeof r78Hub==='function')return r78Hub(bkRef(b,false));return closeAppSheet();}
+function r78BackBook(id){const b=lbBook(id);if(!b)return closeAppSheet();if(document.getElementById('modalOverlay')?.classList.contains('open')){const host=document.getElementById('r78IndexBody');if(host)host.innerHTML=r78HubEditorMarkup(b);return closeAppSheet();}if(typeof r78Hub==='function')return r78Hub(bkRef(b,false));return closeAppSheet();}
 function r78BookItems(b,ws=r78Worlds()){const e=r78Endpoint('book','',b.id),links=new Set(r78Links(e).map(l=>r78EK(r78EK(l.a)===r78EK(e)?l.b:l.a)));return ws.flatMap(w=>w.all.filter(o=>r78Appearance(o).includes(b)||links.has(r78EK(r78E(o)))||(!o.refs.length&&!o.book&&!r78Graph().appearances?.[r78EK(r78E(o))]&&w.books[0]===b)));}
-function r78Row(o,id=''){if(lwSpoiler(o))return '<div class="lw-item"><b>Hidden spoiler</b><p class="label-hint">Reveal spoilers in Worlds & Lore first.</p></div>';const e=r78E(o);return '<div class="lw-item"><b>'+lbEsc(o.n)+'</b>'+(o.kind==='chars'?'<p>'+lbEsc([...o.roles].join(' · '))+(o.bf?' · 💘 Book BF':'')+'</p>':'')+'<div class="lb-chips">'+r78Btn('Edit','r78EditEntity',e.w,e.k,e.p,id)+r78Btn('Links','r78OpenLinks',e)+(o.kind==='chars'?r78Btn('Family','r78FamilyTools',e.w,e.p):'')+'</div></div>';}
-function r78BookRelationSummary(id){const b=lbBook(id);if(!b)return '';const items=r78BookItems(b);return '<div class="lb-chips">'+[...LW_KINDS.map(([k,l])=>[k,l+' ('+items.filter(o=>o.kind===k).length+')']),['quotes','Quotes'],['story','Story beats'],['world','World'],['bf','Book boyfriends'],['family','Family']].map(([k,l])=>r78Btn(l,'r78BookRelations',id,k)).join('')+'</div>';}
-function r78BookRelations(id,k=''){const b=lbBook(id);if(!b)return;const ws=r78Worlds(),w=ws.find(z=>z.k===lwKey(b)),items=r78BookItems(b,ws),K=LW_KINDS.find(z=>z[0]===k);let h='<p class="label-hint">'+lbEsc(b.title)+' · '+lbEsc(w?.n||'')+'</p><div class="as-actions">'+r78Btn('Back to book hub','r78BackBook',id)+r78Btn('All connections','r78OpenLinks',r78Endpoint('book','',b.id))+(k?r78Btn('All information','r78BookRelations',id,''):'')+'</div>';if(k==='world'){h+='<div class="lw-item"><b>Primary world: '+lbEsc(w.n)+'</b>'+r78Btn('World profile','r78WorldTools',w.k)+r78Btn('Change primary world','r78MoveWorld',id)+'</div><p class="label-hint">Link other worlds through All connections without changing the primary world.</p>';}else if(k==='quotes'){h+=r78Btn('Add quote','lbQEdit',b.id,-1)+(b.myQuotes||[]).map((q,i)=>'<div class="lw-item"><b>'+lbEsc(q.text||q)+'</b><p>'+lbEsc(q.speaker||'')+'</p><div class="lb-chips">'+r78Btn('Edit quote','lbQEdit',b.id,i)+r78Btn('Links','r78OpenLinks',r78Endpoint('quote',b.id,r78QKey(q)))+'</div></div>').join('');}else if(k==='story'){h+=r78Btn('Add story beat','lwBeatEdit',b.id,-1)+lwStory(b).map((s,i)=>'<div class="lw-item"><b>'+lbEsc(s.t||s.act)+'</b><p>'+lbEsc(s.ch||'')+'</p>'+r78Btn('Edit','lwBeatEdit',b.id,i)+'</div>').join('');}else if(k==='family'){h+='<p class="label-hint">Choose a character to edit family and relationships.</p>'+items.filter(o=>o.kind==='chars').map(o=>r78Row(o,id)).join('');}else if(K||k==='bf'){const kind=k==='bf'?'chars':k;h+='<div class="as-actions">'+r78Btn('Add '+(K?.[2]||'character'),'r78EditEntity',w.k,kind,'',id)+r78Btn('Link existing record','r78ChooseAppearance',id,kind)+'</div>'+(k==='bf'?'<p class="label-hint">Tick Book boyfriend in a character profile.</p>':'')+(items.filter(o=>o.kind===kind&&(k!=='bf'||o.bf)).map(o=>r78Row(o,id)).join('')||'<p class="lb-empty">Nothing linked yet.</p>');}else h+=r78BookRelationSummary(id);openAppSheet(K?.[1]||({world:'Worlds',quotes:'Quotes',story:'Story beats',family:'Family',bf:'Book boyfriends'})[k]||'Book information index',h,{tall:true});}
+function r78Row(o,id=''){if(lwSpoiler(o))return '<div class="lw-item"><b>Hidden spoiler</b><p class="label-hint">Reveal spoilers in Worlds & Lore first.</p></div>';const e=r78E(o);return '<div class="lw-item"><b>'+lbEsc(o.n)+'</b>'+(o.kind==='chars'?'<p>'+lbEsc([...o.roles].join(' · '))+(r781IsBF(o)?' · 💘 Book BF':'')+'</p>':'')+'<div class="lb-chips">'+r78Btn('Edit','r78EditEntity',e.w,e.k,e.p,id)+r78Btn('Links','r78OpenLinks',e)+(o.kind==='chars'?r78Btn('Family','r78FamilyTools',e.w,e.p):'')+'</div></div>';}
+function r78BookRelationSummary(id){const b=lbBook(id);if(!b)return '';const counts=r781HubCounts(b);return '<div class="lb-chips">'+[...LW_KINDS.map(([k,l])=>[k,l]),['quotes','Quotes'],['story','Story beats'],['world','World'],['bf','Book boyfriends'],['family','Family']].map(([k,l])=>r78Btn(l+' ('+r781CountLabel(k,counts[k])+')','r78BookRelations',id,k)).join('')+'</div>';}
+function r78BookRelations(id,k=''){const b=lbBook(id);if(!b)return;const ws=r78Worlds(),w=ws.find(z=>z.k===lwKey(b)),items=r78BookItems(b,ws),K=LW_KINDS.find(z=>z[0]===k);let h='<p class="label-hint">'+lbEsc(b.title)+' · '+lbEsc(w?.n||'')+'</p><div class="as-actions">'+r78Btn(document.getElementById('modalOverlay')?.classList.contains('open')?'Back to book editor':'Back to book hub','r78BackBook',id)+r78Btn('All connections','r78OpenLinks',r78Endpoint('book','',b.id))+(k?r78Btn('All information','r78BookRelations',id,''):'')+'</div>';if(k==='world'){h+='<div class="lw-item"><b>Primary world: '+lbEsc(w.n)+'</b>'+r78Btn('World profile','r78WorldTools',w.k)+r78Btn('Change primary world','r78MoveWorld',id)+'</div><p class="label-hint">Link other worlds through All connections without changing the primary world.</p>';}else if(k==='quotes'){h+=r78Btn('Add quote','lbQEdit',b.id,-1)+(b.myQuotes||[]).map((q,i)=>'<div class="lw-item"><b>'+lbEsc(q.text||q)+'</b><p>'+lbEsc(q.speaker||'')+'</p><div class="lb-chips">'+r78Btn('Edit quote','lbQEdit',b.id,i)+r78Btn('Links','r78OpenLinks',r78Endpoint('quote',b.id,r78QKey(q)))+'</div></div>').join('');}else if(k==='story'){h+=r78Btn('Add story beat','lwBeatEdit',b.id,-1)+lwStory(b).map((s,i)=>'<div class="lw-item"><b>'+lbEsc(s.t||s.act)+'</b><p>'+lbEsc(s.ch||'')+'</p>'+r78Btn('Edit','lwBeatEdit',b.id,i)+'</div>').join('');}else if(k==='family'){h+='<p class="label-hint">Choose a character to edit family and relationships.</p>'+items.filter(o=>o.kind==='chars').map(o=>r78Row(o,id)).join('');}else if(K||k==='bf'){const kind=k==='bf'?'chars':k;h+='<div class="as-actions">'+r78Btn('Add '+(K?.[2]||'character'),'r78EditEntity',w.k,kind,'',id)+r78Btn('Link existing record','r78ChooseAppearance',id,kind)+'</div>'+(k==='bf'?'<p class="label-hint">Tick Book boyfriend in a character profile.</p>':'')+(items.filter(o=>o.kind===kind&&(k!=='bf'||r781IsBF(o))).map(o=>r78Row(o,id)).join('')||'<p class="lb-empty">Nothing linked yet.</p>');}else h+=r78BookRelationSummary(id);openAppSheet(K?.[1]||({world:'Worlds',quotes:'Quotes',story:'Story beats',family:'Family',bf:'Book boyfriends'})[k]||'Book information index',h,{tall:true});}
 function r78ChooseAppearance(id,k){const b=lbBook(id),w=b&&r78Worlds().find(x=>x.k===lwKey(b));if(!w)return;openAppSheet('Link existing record','<p class="label-hint">Select an existing record in '+lbEsc(w.n)+'. No duplicate is created.</p><div class="u-list">'+(w[k]||[]).filter(o=>!lwSpoiler(o)).map(o=>'<button class="u-row" onclick="'+r78Call('r78LinkAppearance',id,k,lwPk(o))+'"><b>'+lbEsc(o.n)+'</b><small>'+(r78Appearance(o).includes(b)?'Already linked':'Link to book')+'</small></button>').join('')+'</div>'+r78Btn('Back','r78BookRelations',id,k));}
-function r78LinkAppearance(id,k,p){const b=lbBook(id),o=b&&r78Find(lwKey(b),k,p);if(!o)return;const a=r78Appearance(o).map(x=>String(x.id));if(a.includes(String(id)))return showToast('Already linked.');a.push(String(id));const ok=r78Commit(()=>{r78AppearSave(o,a,r78First(o)?.id);return 1;});if(ok.ok){r78Refresh();r78BookRelations(id,k);showToast('Linked ✓');}}
+function r78LinkAppearance(id,k,p){const b=lbBook(id),o=b&&r78Find(lwKey(b),k,p);if(!o)return;const a=r78Appearance(o).map(x=>String(x.id));if(a.includes(String(id)))return showToast('Already linked.');a.push(String(id));const ok=r78Commit(()=>{r78AppearSave(o,a,r781ExplicitFirst(o));return 1;});if(ok.ok){r78Refresh();r78BookRelations(id,k);showToast('Linked ✓');}}
 function r78MoveWorld(id){const b=lbBook(id);if(!b)return;openAppSheet('Primary world','<p class="label-hint">Moves this book’s existing notes into the chosen world grouping.</p><div class="u-list">'+r78Worlds().map(w=>'<button class="u-row" onclick="'+r78Call('r78MoveWorldSave',id,w.k)+'"><b>'+lbEsc(w.n)+'</b><small>'+w.books.length+' books</small></button>').join('')+'</div>'+r78Btn('Back','r78BookRelations',id,'world'));}
 function r78MoveWorldSave(id,wk){const b=lbBook(id),w=r78Worlds().find(x=>x.k===wk);if(!b||!w)return;if(lwKey(b)===wk)return r78BookRelations(id,'world');if(!confirm('Move this book to '+w.n+'? Existing notes will be grouped here.'))return;const old=JSON.stringify(wofGet());const ok=lbTx({refs:[bkRef(b,false)],keys:[LW_KEY,WOF_KEY]},()=>{wofJoin(b,w);lwSaveStore();return 1;});if(!ok.ok){WOF_C=JSON.parse(old);return;}r78Refresh();r78BookRelations(id,'world');}
 function r78WorldTools(wk){const w=r78Worlds().find(x=>x.k===wk);if(!w)return;const native=lwData().some(x=>x.k===wk);openAppSheet(w.n,'<p class="label-hint">'+w.books.length+' books · manage and connect the world index.</p><div class="as-actions">'+r78Btn('Linked information','r78OpenLinks',r78Endpoint('world',wk,''))+(native?r78Btn('Find more books','lwSeriesSheet',wk)+r78Btn('Add or move library books','lwAddBookSheet',wk)+r78Btn('Research world','lwBuild',wk):'')+'</div><div class="u-list">'+LW_KINDS.map(([k,l])=>'<button class="u-row" onclick="'+r78Call('r78WorldCategory',wk,k)+'"><b>'+lbEsc(l)+'</b><small>'+(w[k]||[]).length+' records</small></button>').join('')+'</div><div class="lb-lab">Books</div>'+w.books.map(b=>r78Btn(b.title,'r78BookRelations',String(b.id),'')).join(''),{tall:true});}
@@ -30976,4 +31084,78 @@ const r78Merge0=lwMergeGo;lwMergeGo=function(a,b){if(r78WorldHasLinks(a)||r78Wor
 const r78MoveOut0=lwMoveOut;lwMoveOut=function(id,w){if(r78MayMove(lbBook(id),'b:'+id))return r78MoveOut0.apply(this,arguments);};
 const r78AddBooks0=lwAddBooksGo;lwAddBooksGo=function(w,idsIn){const ids=idsIn||[...document.querySelectorAll('.wof-list input:checked')].map(x=>x.value);if(ids.some(id=>!r78MayMove(lbBook(id),w)))return;return r78AddBooks0.apply(this,arguments);};
 
+
+PATCH_NOTES.unshift({v:'14.78.1',title:'Corrective layout update',date:'Dec 2026',groups:{Fixed:['Content-sized library cards and series cover view.','Compact navigation and safer book-card controls.','Nook cover-band fit and storage-failure feedback.']}});
+
+// 14.78.1 · Book Index counts, explicit first appearances and multi-role filters.
+function r781RoleSet(o){return new Set(Array.from(o?.roles||[]).map(r=>String(r).trim().toLowerCase()).filter(Boolean));}
+function r781IsBF(o){
+  const own=o?.w&&o.kind==='chars'?r78Graph().roles?.[r78EK(r78E(o))]:null;
+  if(own&&typeof own.bf==='boolean')return own.bf;
+  return !!o?.bf||r781RoleSet(o).has('love interest'); // retain unedited legacy love-interest behaviour
+}
+function r781RoleMatches(o,k){
+  const R=r781RoleSet(o),lead=R.has('fmc')||R.has('mmc')||R.has('main')||!!o?.pov,villain=R.has('villain')||R.has('antagonist');
+  if(k==='main'||k==='lead')return lead;if(k==='bf')return r781IsBF(o);if(k==='love')return R.has('love interest')||r781IsBF(o);if(k==='villain')return villain;if(k==='pov')return !!o?.pov;if(k==='family')return R.has('found family');
+  if(k==='side')return R.has('side')||(!lead&&!villain&&!R.has('love interest')&&!r781IsBF(o));return true;
+}
+function r781PrimaryRole(list){
+  const roles=Array.from(list||[]).filter(Boolean),lc=roles.map(r=>String(r).trim().toLowerCase());
+  const priority=['fmc','mmc','main','villain','antagonist','antihero','love interest','mentor','found family','side'];
+  for(const r of priority){const i=lc.indexOf(r);if(i>=0)return roles[i];}return roles[0]||'';
+}
+function r781HubCounts(b,items=r78BookItems(b)){
+  const C=Object.fromEntries(LW_KINDS.map(([k])=>[k,0]));
+  items.forEach(o=>{if(Object.prototype.hasOwnProperty.call(C,o.kind))C[o.kind]++;});
+  C.bf=items.filter(o=>o.kind==='chars'&&r781IsBF(o)).length;
+  C.family=C.chars; // family section shows the linked characters, not inferred family trees
+  C.world=1; // World section displays precisely one primary world
+  C.story=lwStory(b).length;
+  C.quotes=Array.isArray(b.myQuotes)?b.myQuotes.length:0;
+  return C;
+}
+function r781CountLabel(k,n){if(k==='family')return n+' '+(n===1?'character':'characters');if(k==='world')return 'Primary world';return String(n);}
+function r781SeriesPosition(b){
+  const s=String(b?.series||'').trim();
+  if(!s||!splitSeries(s))return null;
+  if(/(?:\s|,|\()prequel\)?$/i.test(s))return 0;
+  // Numbered position must be unambiguous; an era label, collection or number range isn't a position.
+  if(/(?:era|cycle|generation|phase)\s+\d+(?:\.\d+)?\s*$/i.test(s)||/\d+\s*[-–—]\s*\d+\s*\)?$/.test(s))return null;
+  const m=s.match(/(?:\b(?:book|volume|vol\.?|part)\s*|#)\s*(\d+(?:\.\d+)?)\s*\)?$/i)||s.match(/\s(\d+(?:\.\d+)?)$/);
+  return m?Number(m[1]):null;
+}
+function r781SeriesIdentity(b){const p=splitSeries(b?.series||'');return p?.name?String(p.name).trim().toLowerCase():'';}
+function r781ExplicitFirst(o){
+  const x=r78Graph().appearances?.[r78EK(r78E(o))];
+  const v=x&&Object.prototype.hasOwnProperty.call(x,'first')?x.first:o.book;
+  return v!=null&&v!==''&&r78Appearance(o).some(b=>String(b.id)===String(v))?String(v):'';
+}
+function r781First(o){
+  const a=r78Appearance(o),explicit=r781ExplicitFirst(o);
+  if(explicit)return a.find(b=>String(b.id)===explicit)||null;
+  if(a.length<2)return a[0]||null;
+  const series=r781SeriesIdentity(a[0]);
+  if(!series||!a.every(b=>r781SeriesIdentity(b)===series))return null;
+  const ranked=a.map(b=>({b,n:r781SeriesPosition(b)}));
+  if(ranked.some(x=>x.n===null))return null;
+  ranked.sort((x,y)=>x.n-y.n);
+  return ranked[0].n===ranked[1].n?null:ranked[0].b;
+}
+function r781AppearanceOrder(a,b){const A=r781SeriesPosition(a),B=r781SeriesPosition(b),same=r781SeriesIdentity(a)&&r781SeriesIdentity(a)===r781SeriesIdentity(b);if(same&&A!==null&&B!==null&&A!==B)return A-B;if(same&&(A!==null)!==(B!==null))return A===null?1:-1;return String(a.title||'').localeCompare(String(b.title||''))||String(a.id).localeCompare(String(b.id));}
+r78First=r781First;
+lwFirstBook=function(o){return o&&Array.isArray(o.refs)?r781First(o):null;};
+lwRole=function(o){return r781PrimaryRole(o?.roles)||(r781IsBF(o)?'Love interest':'Side');};
+lwWho=function(o){return r781RoleMatches(o,LW.rf);};
+// Unknown order must not accidentally remove existing spoiler protection.
+const r781Spoiler0=lwSpoiler;lwSpoiler=function(o){if(r781Spoiler0(o))return true;if(!lwStore()._set.spoil||o.mineOnly||r781First(o))return false;const a=r78Appearance(o);return a.length>0&&a.every(b=>!lwReadish(b));};
+// Explicitly unticking a personal BF remains respected in the legacy Book Boyfriends collection.
+const r781LegacyBF0=lbAllBF;lbAllBF=function(){return r781LegacyBF0.apply(this,arguments).filter(x=>{const key=r78EK(r78Endpoint('chars',lwKey(x.b),lbPerson(x.c.n)||String(x.c.n).toLowerCase()));const r=r78Graph().roles?.[key];return !(r&&r.bf===false);});};
+
+// Scoped state consistency for missing fields and batch queues.
+(function(){const old=fxMissing;fxMissing=function(it){const b=it.b,ref=it.ref||bkRef(b,it.isP),a=old.apply(this,arguments);const filter=f=>!r781IsNA(b,f,it.isP)&&!(R76_LK[f]&&fxIgnored(ref,R76_LK[f]))&&(!(lbGaps._bulk)||r781Status(b,f,it.isP)!=='unknown')&&!(f==='magic'&&b.lore?.noMagic);return [...new Set(a)].filter(filter);};})();
+(function(){const old=fxGapList;fxGapList=function(b){const raw=old.apply(this,arguments),bulk=!!lbGaps._bulk,missing=r76BookMissing(b),fields=new Set(missing.fill.concat(bulk?[]:missing.notFound));if(missing.error)return raw.length?raw:['details'];const parts=new Set([...fields].map(f=>R76_LK[f]||'details'));return raw.filter(p=>p==='details'?parts.has('details'):parts.has(p)).concat([...parts].filter(p=>!raw.includes(p)));};})();
+fxPool=function(scope,part){return (scope==='list'?[]:lbScopeBooks(scope||'all')).filter(b=>!fxResting(b)&&r76BookMissing(b).fill.some(f=>!part||part==='any'||(R76_LK[f]||'details')===part));};
+fxBarBooks=function(key){const x=FX.bars[key],part=x?.part;return x?x.ids.map(id=>books.find(b=>String(b.id)===String(id))).filter(b=>b&&r76BookMissing(b).fill.some(f=>!part||part==='any'||(R76_LK[f]||'details')===part)):[];};
+(function(){const old=fxBarHtml;fxBarHtml=function(key,list,part){const h=old.apply(this,arguments);return h.replace(/(<b>)1 book have gaps/g,'$1'+'1 book has gaps').replace(/onclick="r76MissSheet\('all'\)">See what's missing/g,'onclick="fxBarList(\''+escapeAttr(key)+'\')">See what\'s missing');};})();
+(function(){const old=r76MissSheet;r76MissSheet=function(scope,field){old.apply(this,arguments);const body=document.getElementById('appSheetBody');if(body&&!body.querySelector('.r781-na-manage'))body.insertAdjacentHTML('afterbegin','<div class="as-actions"><button class="secondary-button r781-na-manage" onclick="'+escapeAttr('r781NAOverview('+JSON.stringify(scope||'all')+')')+'">Manage not applicable fields</button></div>');};})();
 </script>
