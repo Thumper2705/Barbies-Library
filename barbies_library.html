@@ -7265,7 +7265,7 @@ body:has(#appSheetOverlay.show) #modalOverlay.open { visibility:hidden; pointer-
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "14.78.1";
+const SYSTEM_BUILD_VERSION = "14.78.2-recovery";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -21729,7 +21729,7 @@ function ossBuild() {
   const pB = page('backup');
   pB.insertAdjacentHTML('beforeend', `<div class="u-card oss-card oss-bk"><div id="ossBkTop"></div></div>`);
   const bk = pB.querySelector('#ossBkTop'); add(bk, ossTake('#backupStatusLine'));
-  bk.insertAdjacentHTML('beforeend', `<div class="u-stack" style="margin-top:12px"><button type="button" class="u-btn pri" onclick="triggerMasterExportPipeline()">Back up now</button><button type="button" class="u-btn" onclick="triggerMasterImportPipeline()">Restore from a backup</button></div>
+  bk.insertAdjacentHTML('beforeend', `<div class="u-stack" style="margin-top:12px"><button type="button" class="u-btn pri" onclick="triggerMasterExportPipeline()">Back up now</button><button type="button" class="u-btn" onclick="triggerMasterImportPipeline()">Restore from a backup</button><button type="button" class="u-btn" onclick="blFullRecovery()">Full data recovery (v15)</button></div>
     <p class="u-foot">Each backup is a new file with the date and time in its name, so you can go back to any one. On iPhone, choose Save to Files. Before anything changes, restoring shows a summary of the backup (books, finished, wishlist, quotes and awards) next to what you have now.</p>`);
   add(bk, ossTake('#saveSystemStatusOutputLine')); add(bk, ossTake('#hiddenSaveStateFileReaderElement'));
   pB.insertAdjacentHTML('beforeend', '<div class="u-sec">Recent backups</div><div class="u-card oss-card" id="ossBkLog"></div><div class="u-sec">Reminder</div><div class="u-list" id="ossBkRem"></div><div class="u-sec">Other apps</div>');
@@ -31158,4 +31158,56 @@ fxPool=function(scope,part){return (scope==='list'?[]:lbScopeBooks(scope||'all')
 fxBarBooks=function(key){const x=FX.bars[key],part=x?.part;return x?x.ids.map(id=>books.find(b=>String(b.id)===String(id))).filter(b=>b&&r76BookMissing(b).fill.some(f=>!part||part==='any'||(R76_LK[f]||'details')===part)):[];};
 (function(){const old=fxBarHtml;fxBarHtml=function(key,list,part){const h=old.apply(this,arguments);return h.replace(/(<b>)1 book have gaps/g,'$1'+'1 book has gaps').replace(/onclick="r76MissSheet\('all'\)">See what's missing/g,'onclick="fxBarList(\''+escapeAttr(key)+'\')">See what\'s missing');};})();
 (function(){const old=r76MissSheet;r76MissSheet=function(scope,field){old.apply(this,arguments);const body=document.getElementById('appSheetBody');if(body&&!body.querySelector('.r781-na-manage'))body.insertAdjacentHTML('afterbegin','<div class="as-actions"><button class="secondary-button r781-na-manage" onclick="'+escapeAttr('r781NAOverview('+JSON.stringify(scope||'all')+')')+'">Manage not applicable fields</button></div>');};})();
+// v15 migration capture: no storage writes, no import, no network, no AI.
+(function(){
+'use strict';
+const DB_NAMES=['barbies-library','barbies-nook','barbies-covers','spineEngine','spinePaint','barbies-dup-backups','barbies-restore-undo'];
+const appKey=k=>/^barbies_|^spineEngine[.]/.test(k);
+const secretKey=k=>/(?:^|[_\-.])(?:quiz_key|gb_key|ai_key|api_?key|gemini(?:_key)?|ai_claude|access_?token|refresh_?token|token|secret|password|credentials|authorization)(?:$|[_\-.])/i.test(k)||/^(apiKey|accessToken|refreshToken|clientSecret|googleBooksKey|geminiKey|barbies_ai_claude)$/i.test(k);
+const secretValue=/AIza[0-9A-Za-z_-]{35}|\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}|\bBearer\s+[A-Za-z0-9._~+\/-]{20,}/g;
+function cleanText(s,c){return s.replace(secretValue,()=>{c.redactions++;return '[credential removed]';});}
+function scrub(s,c){if(!s||typeof s!=='string')return s;let v;try{v=JSON.parse(s);}catch(e){return cleanText(s,c);}if(v&&typeof v==='object'){const n=c.redactions;const o=syncClean(v,c);return c.redactions===n?cleanText(s,c):JSON.stringify(o);}return cleanText(s,c);}
+function syncClean(v,c){if(typeof v==='string')return scrub(v,c);if(!v||typeof v!=='object')return v;if(Array.isArray(v))return v.map(x=>syncClean(x,c));const o=Object.create(null);for(const k of Object.keys(v)){if(secretKey(k)){c.redactions++;continue;}o[cleanText(k,c)]=syncClean(v[k],c);}return o;}
+function bytes64(b){let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode.apply(null,b.subarray(i,i+16384));return btoa(s);}
+async function encode(v,c,seen=new WeakSet()){
+ if(typeof v==='string')return scrub(v,c);
+ if(v===undefined)return {$recoveryType:'undefined'};
+ if(typeof v==='bigint')return {$recoveryType:'bigint',value:String(v)};
+ if(typeof v==='number'&&!Number.isFinite(v))return {$recoveryType:'number',value:String(v)};
+ if(!v||typeof v!=='object')return v;
+ if(seen.has(v)){c.losses.push('Circular or repeated object reference');return {$recoveryType:'unsupported-reference'};}
+ seen.add(v);
+ try{
+ if(v instanceof Date)return {$recoveryType:'Date',value:isNaN(v)?null:v.toISOString()};
+ if(v instanceof RegExp)return {$recoveryType:'RegExp',source:v.source,flags:v.flags};
+ if(v instanceof Blob)return {$recoveryType:v instanceof File?'File':'Blob',mime:v.type,...(v instanceof File?{name:cleanText(v.name,c),lastModified:v.lastModified}:{}),base64:bytes64(new Uint8Array(await v.arrayBuffer()))};
+ if(v instanceof ArrayBuffer||ArrayBuffer.isView(v)){const b=v instanceof ArrayBuffer?new Uint8Array(v):new Uint8Array(v.buffer,v.byteOffset,v.byteLength);return {$recoveryType:v.constructor.name,base64:bytes64(b)};}
+ if(v instanceof Map){const a=[];for(const [k,x] of v){if(typeof k==='string'&&secretKey(k)){c.redactions++;continue;}a.push([await encode(k,c,seen),await encode(x,c,seen)]);}return {$recoveryType:'Map',entries:a};}
+ if(v instanceof Set){const a=[];for(const x of v)a.push(await encode(x,c,seen));return {$recoveryType:'Set',values:a};}
+ if(Array.isArray(v)){const a=[];for(const x of v)a.push(await encode(x,c,seen));return a;}
+ if(Object.getPrototypeOf(v)!==Object.prototype&&Object.getPrototypeOf(v)!==null){c.losses.push('Unsupported stored value type: '+Object.prototype.toString.call(v));return {$recoveryType:'unsupported',type:Object.prototype.toString.call(v)};}
+ const o=Object.create(null);for(const k of Object.keys(v)){if(secretKey(k)){c.redactions++;continue;}o[cleanText(k,c)]=await encode(v[k],c,seen);}return o;
+ }finally{seen.delete(v);}
+}
+function captureStorage(storage,c){const out=Object.create(null);let status='read';try{const keys=Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(k=>k&&appKey(k));for(const k of keys){if(secretKey(k)){c.redactions++;continue;}const before=storage.getItem(k);if(before!==null)out[k]=scrub(before,c);else{status='partial';c.losses.push('Storage key disappeared during export: '+k);}}}catch(e){status='error';c.losses.push('Browser storage unavailable: '+e.name);}return {status,entries:out};}
+function openExisting(name){return new Promise(resolve=>{let done=false,missing=false;const finish=x=>{if(done){if(x.db)x.db.close();return;}done=true;clearTimeout(timer);resolve(x);};const timer=setTimeout(()=>finish({status:'timeout'}),12000);try{const r=indexedDB.open(name);r.onupgradeneeded=e=>{missing=true;e.target.transaction.abort();};r.onerror=()=>finish({status:missing?'absent':'error',error:missing?undefined:r.error?.name||'open failed'});r.onblocked=()=>finish({status:'blocked'});r.onsuccess=()=>finish({status:'read',db:r.result});}catch(e){finish({status:'error',error:e.name});}});}
+function readStores(db){return new Promise((resolve,reject)=>{const names=[...db.objectStoreNames];if(!names.length)return resolve([]);let tx;try{tx=db.transaction(names,'readonly');}catch(e){reject(e);return;}const out=[];const timer=setTimeout(()=>{try{tx.abort();}catch(e){}reject(new Error('read timeout'));},30000);tx.oncomplete=()=>{clearTimeout(timer);resolve(out);};tx.onabort=tx.onerror=()=>{clearTimeout(timer);reject(tx.error||new Error('read failed'));};for(const name of names){const st=tx.objectStore(name),meta={name,keyPath:st.keyPath,autoIncrement:st.autoIncrement,indexes:[...st.indexNames].map(n=>{const i=st.index(n);return {name:n,keyPath:i.keyPath,unique:i.unique,multiEntry:i.multiEntry};}),records:[]};out.push(meta);const r=st.openCursor();r.onsuccess=()=>{const cur=r.result;if(cur){meta.records.push({key:cur.primaryKey,value:cur.value});cur.continue();}};}});}
+async function readDB(name,c){const o=await openExisting(name);if(!o.db)return {name,status:o.status,error:o.error};const db=o.db;try{const version=db.version,raw=await readStores(db),stores=[];for(const st of raw){const records=[];for(const r of st.records){if(typeof r.key==='string'&&secretKey(r.key)){c.redactions++;continue;}records.push({key:await encode(r.key,c),value:await encode(r.value,c)});}stores.push({...st,records});}return {name,version,status:'read',stores};}catch(e){return {name,status:'error',error:e.name||'read failed'};}finally{db.close();}}
+const getLive=()=>{const out={};const read=(name,fn)=>{try{out[name]=fn();}catch(e){out[name]={$recoveryType:'unavailable'};}};read('books',()=>books);read('prospects',()=>prospects);read('screenReviews',()=>screenReviews);read('worldState',()=>LW._st);read('nookState',()=>NK.save);read('nookImages',()=>NK.img);return out;};
+async function collect(onProgress=()=>{},liveProvider=getLive){const c={redactions:0,losses:[]};const started=new Date().toISOString(),local=captureStorage(localStorage,c),session=captureStorage(sessionStorage,c);const live=await encode(liveProvider(),c);let discovered=[],discovery='unsupported';try{if(indexedDB.databases){discovered=(await indexedDB.databases()).map(x=>x.name).filter(Boolean);discovery='read';}}catch(e){discovery='error';}
+ const names=[...new Set([...DB_NAMES,...discovered.filter(n=>/^barbies[-_]|^spineEngine$|^spinePaint$/.test(n))])],databases=[];
+ for(let i=0;i<names.length;i++){onProgress('Reading database '+(i+1)+' of '+names.length+'…');databases.push(await readDB(names[i],c));}
+ const endLocal=captureStorage(localStorage,{redactions:0,losses:[]});const changed=Object.keys({...local.entries,...endLocal.entries}).filter(k=>local.entries[k]!==endLocal.entries[k]);
+ const errors=databases.filter(d=>!['read','absent'].includes(d.status));return {format:'barbies-recovery-v1',notAnImportFile:true,source:{appVersion:typeof SYSTEM_BUILD_VERSION==='undefined'?'fixture':SYSTEM_BUILD_VERSION,origin:location.origin,started,completed:new Date().toISOString(),standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)},manifest:{liveOwned:Array.isArray(live.books)?live.books.length:null,liveWishlist:Array.isArray(live.prospects)?live.prospects.length:null,localKeys:Object.keys(local.entries).length,sessionKeys:Object.keys(session.entries).length,discovery,unrecognisedDatabaseCount:discovered.filter(n=>!names.includes(n)).length,changedLocalKeys:changed,redactions:c.redactions,losses:c.losses,reviewRequired:!!(errors.length||changed.length||c.losses.length||local.status!=='read'||session.status!=='read'||discovery==='error'||discovered.some(n=>!names.includes(n)))},localStorage:local,sessionStorage:session,live,databases};}
+let capture=null;
+function sheet(){openAppSheet('Full data recovery', '<p class="label-hint">Creates a separate private recovery file for the v15 migration. Does not restore, merge or delete anything. API credentials are excluded. Leave other library tabs closed and avoid editing during the scan.</p><div class="as-actions" style="display:grid;gap:10px"><button type="button" class="cta-button" id="recoveryStart">Scan saved data</button><button type="button" class="secondary-button" id="recoverySave" hidden disabled>Save recovery file</button><button type="button" class="secondary-button" id="recoveryShare" hidden disabled>Share to Files</button></div><p class="label-hint" role="status" id="recoveryStatus">Ready. This is not a normal restorable backup.</p>');const start=document.getElementById('recoveryStart'),save=document.getElementById('recoverySave'),share=document.getElementById('recoveryShare'),status=document.getElementById('recoveryStatus');let file=null;
+ start.onclick=async()=>{start.disabled=true;save.hidden=share.hidden=true;save.disabled=share.disabled=true;try{capture=await collect(t=>status.textContent=t);const m=capture.manifest;const content=JSON.stringify(capture);const name='BarbiesLibrary-Full-Recovery-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';file=new File([content],name,{type:'application/json'});status.textContent=(m.reviewRequired?'Captured with review warnings. ':'Scan complete. ')+String(m.liveOwned??'Unknown')+' owned · '+String(m.liveWishlist??'unknown')+' wishlist · '+m.localKeys+' local keys · '+capture.databases.filter(d=>d.status==='read').length+' databases read · '+(file.size/1048576).toFixed(1)+' MB. Save this file and send it privately. Do not restore it.';save.hidden=false;save.disabled=false;try{if(navigator.canShare?.({files:[file]})){share.hidden=false;share.disabled=false;}}catch(e){}capture=null;}catch(e){status.textContent='Scan could not finish. No data was changed by the exporter. Try again after reopening.';}finally{start.disabled=false;}};
+ save.onclick=()=>{if(!file)return;const a=document.createElement('a');const url=URL.createObjectURL(file);a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='Download requested. Check Files and keep your original backup as well.';};
+ share.onclick=async()=>{if(!file)return;try{await navigator.share({files:[file],title:'Barbie’s Library recovery file'});status.textContent='Share sheet completed. Check that the file was saved in Files.';}catch(e){if(e.name!=='AbortError')status.textContent='Sharing was unavailable. Use Save recovery file instead.';}};
+}
+window.blFullRecovery=sheet;
+// Test access is available only to an explicitly marked isolated fixture.
+if(document.documentElement.hasAttribute('data-recovery-test'))window.__recoveryTest={collect,encode,secretKey};
+})();
+
 </script>
