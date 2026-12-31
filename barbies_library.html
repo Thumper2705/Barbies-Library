@@ -1934,6 +1934,9 @@
   .series-cov .book-thumb { width: 44px; height: 66px; font-size: 7px; }
   .series-cov em { position: absolute; left: 2px; top: 2px; background: rgba(0, 0, 0, .7); color: #fff; font: 700 calc(9px*var(--tsf,1)) 'JetBrains Mono', monospace; font-style: normal; border-radius: 4px; padding: 0 4px; }
   .series-next { font-size: calc(11.5px*var(--tsf,1)); color: var(--text-parchment); line-height: 1.6; } .series-next b { color: var(--gold); }
+  .id-ver { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); text-align: center; font: 500 12px/1.3 Inter, system-ui, sans-serif; letter-spacing: .06em; color: #a69b8a; pointer-events: none; } .loading-overlay.opening .id-ver { opacity: 0; } @media (max-height: 500px) { .id-ver { left: auto; right: calc(env(safe-area-inset-right, 0px) + 16px); } }
+  .chart-off { margin: 0; padding: 14px; text-align: center; color: var(--text-muted); font-size: calc(14px*var(--tsf,1)); }
+  :is(#os,body) button.v15-soon { width: 100%; min-height: 44px; align-items: center; text-align: left; background: none !important; border: 0 !important; border-bottom: 1px solid var(--border-iron) !important; border-radius: 0; color: inherit !important; font: inherit; font-size: calc(14px*var(--tsf,1)); padding: 8px 0; } button.v15-soon b { color: var(--text-main, inherit); min-width: 0; } .v15-undated > summary { cursor: pointer; min-height: 32px; } .legend-item span { overflow-wrap: normal; word-break: normal; }
   .series-up { display: flex; justify-content: space-between; gap: 8px; font-size: calc(12px*var(--tsf,1)); padding: 6px 0; border-bottom: 1px dashed var(--border-iron); } .series-up span { color: var(--text-muted); white-space: nowrap; }
   .lt-grid { grid-template-columns: repeat(4, 1fr); }
   .lt-years { display: flex; flex-direction: column; gap: 4px; }
@@ -6441,7 +6444,7 @@ const indexedDB={open:(name,...args)=>window.indexedDB.open('v15-rc-legacy:'+nam
     <div class="loading-pct" id="loadingPct">0%</div>
     <div class="header-sub" id="loadingStatusText">Opening your library…</div>
   </div>
-  <div class="id-skip">Tap to skip</div>
+  <div class="id-skip">Tap to skip</div><div class="id-ver">Version 19.73</div>
 </div>
 <script>
 // The name in letters, ready from the first moment so it keeps time with the temple.
@@ -7380,7 +7383,7 @@ window.introLetters = function (own, word) { var n = 0; [['identOwn', own], ['id
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "19.71";
+const SYSTEM_BUILD_VERSION = "19.73";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -9414,9 +9417,13 @@ const doughnutBorderPlugin = {
 };
 // Register the plugin
 // If the chart library couldn't load (no internet), the rest of the app keeps working without charts.
-window.v15RegisterChart=()=>{if(typeof Chart!=='undefined'){Chart.register(doughnutBorderPlugin);try{updateHomeView()}catch{}}};window.v15RegisterChart();
+window.v15RegisterChart=()=>{if(typeof Chart!=='undefined'){Chart.register(doughnutBorderPlugin);try{updateHomeView()}catch{}try{chartsBack()}catch{}}};window.v15RegisterChart();
+// Says why a chart is blank, and brings the chart and scanner files in once the internet is back.
+function chartOffline(c) { const box = c && c.parentElement; if (!box || box.querySelector('.chart-off')) return; const p = document.createElement('p'); p.className = 'chart-off'; p.setAttribute('role', 'status'); p.textContent = navigator.onLine === false ? "You're offline. This chart shows once you're back on the internet." : 'Loading the chart…'; box.appendChild(p); setTimeout(() => { if (p.isConnected && typeof Chart === 'undefined') p.textContent = "This chart needs the internet. It shows once you're connected."; }, 5000); }
+function chartsBack() { document.querySelectorAll('.chart-off').forEach(p => p.remove()); try { if (currentView === 'charts') renderCharts(); } catch (e) {} }
+window.addEventListener('online', () => { [['Chart', 'chart.js@4.4.1/dist/chart.umd.min.js', 'v15RegisterChart'], ['Html5Qrcode', 'html5-qrcode@2.3.8/html5-qrcode.min.js']].forEach(([n, u, f]) => { if (typeof window[n] !== 'undefined') return; const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/' + u; if (f) s.onload = () => window[f](); document.head.appendChild(s); }); });
 function makeChart(ctx, config) {
-  if (typeof Chart === 'undefined' || !ctx) return null;
+  if (typeof Chart === 'undefined' || !ctx) { chartOffline(ctx && ctx.canvas); return null; }
   try { return new Chart(ctx, config); } catch (e) { console.warn('Chart failed', e); return null; }
 }
 
@@ -10810,7 +10817,7 @@ function evaluateTrophy(t) {
   return { ...t, value, level, next, prev, earned: level > 0, maxed: next === null, target: next ?? t.tiers[t.tiers.length - 1] };
 }
 function evaluateTrophies() { return [...TROPHY_DEFINITIONS, ...yearlyTrophies()].map(evaluateTrophy); }
-function tierLabel(t, level = t.level) { return t.tiers.length > 1 && level ? TIER_NAMES[level - 1] : ''; }
+function tierLabel(t, level = t.level) { return t.plat ? (level ? 'Platinum' : '') : t.tiers.length > 1 && level ? TIER_NAMES[level - 1] : ''; }
 function trophyDates() { return store.get('barbies_trophy_dates', {}) || {}; }
 
 let trophyDetailId = null;
@@ -10818,7 +10825,7 @@ function trophyDetailHtml(t) {
   const dates = trophyDates();
   const tiersHtml = t.tiers.map((x, i) => {
     const got = t.level > i; const d = dates[`${t.id}:${i + 1}`];
-    const name = t.tiers.length > 1 ? TIER_NAMES[i] : 'Unlocked';
+    const name = t.plat ? 'Platinum' : t.tiers.length > 1 ? TIER_NAMES[i] : 'Unlocked';
     return `<div class="trophy-tier-row ${got ? 'got' : ''}"><span>${got ? '✓' : '○'} ${name}</span><span>${x.toLocaleString()} ${escapeHtml(t.unit)}</span><span class="label-hint">${got ? (d && d !== 'before' ? formatDate(d) : 'earned') : ''}</span></div>`;
   }).join('');
   const pct = t.maxed ? 100 : Math.round(Math.min(1, t.value / t.next) * 100);
@@ -10831,7 +10838,7 @@ function trophyDetailHtml(t) {
       <div class="trophy-detail-icon">${t.icon}</div>
       <div class="trophy-detail-name">${escapeHtml(t.name)}${tierLabel(t) ? ` · ${tierLabel(t)}` : ''}</div>
       <div class="trophy-detail-progress">${t.value.toLocaleString()} ${escapeHtml(t.unit)}</div>
-      ${t.maxed ? '<div class="trophy-done">Every level complete 🏆</div>' : `<div class="trophy-bar big"><div style="width:${pct}%"></div></div><div class="trophy-count">${(t.next - t.value).toLocaleString()} more for ${t.tiers.length > 1 ? TIER_NAMES[t.level] : 'this trophy'}</div>`}
+      ${t.maxed ? '<div class="trophy-done">Every level complete 🏆</div>' : `<div class="trophy-bar big"><div style="width:${pct}%"></div></div><div class="trophy-count">${(t.next - t.value).toLocaleString()} more for ${t.plat ? 'Platinum' : t.tiers.length > 1 ? TIER_NAMES[t.level] : 'this trophy'}</div>`}
       ${tip ? `<div class="trophy-tip">💡 ${escapeHtml(tip)}</div>` : ''}
     </div>
     <div class="trophy-tiers">${tiersHtml}</div>
@@ -11892,6 +11899,7 @@ let trophyTab = 'trophies', trophyFilter = 'all';
 function trophyPoints(t) {
   if (t.ach) return t.earned ? 15 : 0;
   if (t.yearly) return t.earned ? 20 : 0;
+  if (t.plat) return t.earned ? TIER_POINTS[3] : 0;
   return TIER_POINTS.slice(0, t.level).reduce((a, b) => a + b, 0);
 }
 function readerLevel(points) { const lvl = Math.floor(Math.sqrt(points / 25)) + 1; return { lvl, from: 25 * (lvl - 1) ** 2, to: 25 * lvl ** 2 }; }
@@ -12877,6 +12885,14 @@ let storageProtected = null;
   } catch (e) {}
   renderStorageHealth();
 })();
+(function tapGuard() {
+  if (window.navigator.standalone !== true) return; let t = 0;
+  const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  const settle = () => { if (typing() || (window.visualViewport?.scale || 1) > 1.01) return; const m = document.querySelector('meta[name=viewport]'), y = window.scrollY; if (m) { const c = m.content.replace(/, minimum-scale=1$/, ''); m.content = c + ', minimum-scale=1'; requestAnimationFrame(() => { m.content = c; }); } window.scrollTo(0, y + 1); requestAnimationFrame(() => window.scrollTo(0, y)); };
+  const soon = () => { clearTimeout(t); t = setTimeout(settle, 350); };
+  ['pageshow', 'orientationchange', 'focusout'].forEach(e => window.addEventListener(e, soon)); document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+  const o = document.getElementById('loadingOverlay'); if (o) new MutationObserver(soon).observe(o, { attributes: true, attributeFilter: ['class', 'style'] }); soon();
+})();
 function isInstalledApp() { try { return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } }
 function isIOSDevice() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 async function renderStorageHealth() {
@@ -13241,7 +13257,7 @@ function renderSeriesView() {
   const list = window.v15SeriesPick?.(all) || all.filter(s => seriesFilter === 'all' || s.state === seriesFilter).sort((a, b) => (b.read / b.total) - (a.read / a.total) || a.name.localeCompare(b.name));
   const upcoming = all.filter(s => s.meta.nextDate && s.meta.nextDate >= today).sort((a, b) => a.meta.nextDate.localeCompare(b.meta.nextDate));
   mount.innerHTML = `
-    ${upcoming.length ? `<div class="chart-card"><div class="chart-title">📅 Coming soon in your series</div>${upcoming.map(s => `<div class="series-up"><b>${escapeHtml(s.meta.nextTitle || s.name)}</b><span>${formatDate(s.meta.nextDate)} · in ${Math.ceil((new Date(s.meta.nextDate) - new Date(today)) / 86400000)} days</span></div>`).join('')}</div>` : ''}
+    ${window.v15ComingHtml?.() || ''}${upcoming.length ? `<div class="chart-card"><div class="chart-title">📅 Coming soon in your series</div>${upcoming.map(s => `<div class="series-up"><b>${escapeHtml(s.meta.nextTitle || s.name)}</b><span>${formatDate(s.meta.nextDate)} · in ${Math.ceil((new Date(s.meta.nextDate) - new Date(today)) / 86400000)} days</span></div>`).join('')}</div>` : ''}
     ${window.v15SeriesBar?.(all) || ''}<div class="year-switch"${window.v15SeriesBar?.(all) ? ' hidden' : ''}>${[['going', 'In progress'], ['new', 'Not started'], ['done', 'Finished'], ['all', 'All']].map(([k, l]) => `<button class="${seriesFilter === k ? 'active' : ''}" onclick="seriesFilter='${k}'; renderSeriesView();">${l}${k !== 'all' ? ` ${counts[k]}` : ''}</button>`).join('')}</div>
     ${list.length ? list.map(s => `<div class="chart-card series-card">
       <div class="series-top"><div><div class="series-name">${escapeHtml(s.name)}</div><div class="label-hint">${s.read} of ${s.total} read${s.wish.length ? ` · ${s.wish.length} on your wishlist` : ''}</div></div><button class="mini-btn" onclick="editSeriesMeta(${escapeAttr(JSON.stringify(s.name))})">Edit ✎</button></div>
@@ -13591,7 +13607,7 @@ renderQuotesView = function () {
   const counts = { all: 0, mine: 0, built: 0, web: 0, hidden: 0 };
   all.forEach(e => e.list.forEach(q => { if (q.hidden) counts.hidden++; else { counts.all++; counts[q.kind]++; } }));
   const keep = q => (quoteFilter === 'hidden' ? q.hidden : !q.hidden && (quoteFilter === 'all' || q.kind === quoteFilter));
-  const shown = (window.v15QuotePick?.(all) || all).map(e => ({ ...e, list: e.list.filter(q => keep(q) && (!s || q.text.toLowerCase().includes(s) || (e.b ? e.b.title : e.source).toLowerCase().includes(s))) })).filter(e => e.list.length)
+  const shown = (window.v15QuotePick?.(all) || all).map(e => ({ ...e, list: e.list.filter(q => keep(q) && (!s || q.text.toLowerCase().includes(s) || (e.b ? e.b.title : e.source).toLowerCase().includes(s) || (e.b && window.v15AuthorHit?.(e.b, s)))) })).filter(e => e.list.length)
     .sort((a, b) => (b.list.some(q => q.kind !== 'built') - a.list.some(q => q.kind !== 'built')) || (b.list.filter(q => q.date).map(q => q.date).sort().pop() || '').localeCompare(a.list.filter(q => q.date).map(q => q.date).sort().pop() || '') || (a.b ? a.b.title : a.source).localeCompare(b.b ? b.b.title : b.source));
   window.v15QuoteSort?.(shown);
   const sugg = noteQuoteSuggestions().length;
@@ -14509,7 +14525,7 @@ let calAddIso = null, calAddMode = 'done';
   };
 })();
 function calAddGroups(q) {
-  const m = b => !q || `${b.title} ${b.author}`.toLowerCase().includes(q);
+  const m = b => !q || `${b.title} ${b.author}`.toLowerCase().includes(q) || window.v15AuthorHit?.(b, q);
   return [
     ['📚 To read', books.filter(b => statusKey(b.status) === 'TBR' && m(b))],
     ['📖 Reading now', books.filter(b => statusKey(b.status) === 'Reading' && m(b))],
@@ -15605,7 +15621,7 @@ let quizSearch = '';
 function openQuizHome() {
   const body = openArcadeStage('🎯 Pop Quiz'); stageBody(false); stageOnClose = null; swipeHandler = null;
   const sc = store.get(QZ_SCORES, {});
-  const list = quizBooks().filter(b => !quizSearch || qNorm(b.title + ' ' + b.author).includes(qNorm(quizSearch)))
+  const list = quizBooks().filter(b => !quizSearch || qNorm(b.title + ' ' + b.author).includes(qNorm(quizSearch)) || window.v15AuthorHit?.(b, quizSearch))
     .sort((a, c) => (qList(c.id).length - qList(a.id).length) || String(c.dateFinished || '').localeCompare(String(a.dateFinished || '')));
   body.innerHTML = `<div class="as-wrap">
     <div class="as-h">Pick a book you've read</div>
@@ -16738,7 +16754,7 @@ function newAward(keep) {
     : awd.from === 'shelf' ? `<select class="simple-text-input" onchange="awd.val=this.value; newAward(true)">${shelves.map(s => `<option value="${escapeAttr(s.id)}" ${awd.val === s.id ? 'selected' : ''}>${escapeHtml((s.emoji || '') + ' ' + s.name)}</option>`).join('')}</select>`
     : awd.from === 'genre' ? `<select class="simple-text-input" onchange="awd.val=this.value; newAward(true)">${genres.map(g => `<option ${awd.val === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select>` : '';
   const picking = awd.from === 'pick';
-  const pickList = picking ? books.filter(b => isRead(b) && (!awd.search || qNorm(b.title + ' ' + b.author).includes(qNorm(awd.search)))).slice(0, 120) : [];
+  const pickList = picking ? books.filter(b => isRead(b) && (!awd.search || qNorm(b.title + ' ' + b.author).includes(qNorm(awd.search)) || window.v15AuthorHit?.(b, awd.search))).slice(0, 120) : [];
   const sizes = [4, 8, 16];
   if (!picking && pool.length >= 4 && pool.length < awd.size) awd.size = sizes.filter(n => n <= pool.length).pop();
   body.innerHTML = `<div class="as-wrap">
@@ -17121,7 +17137,7 @@ function newAward(keep) {
     : awd.from === 'shelf' ? `<select class="simple-text-input" onchange="awd.val=this.value; newAward(true)">${shelves.map(s => `<option value="${escapeAttr(s.id)}" ${awd.val === s.id ? 'selected' : ''}>${escapeHtml((s.emoji || '') + ' ' + s.name)}</option>`).join('')}</select>`
     : awd.from === 'genre' ? `<select class="simple-text-input" onchange="awd.val=this.value; newAward(true)">${genres.map(g => `<option ${awd.val === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select>` : '';
   const picking = awd.from === 'pick';
-  const pickList = picking ? books.filter(b => isRead(b) && (!awd.search || qNorm(b.title + ' ' + b.author).includes(qNorm(awd.search)))).slice(0, 120) : [];
+  const pickList = picking ? books.filter(b => isRead(b) && (!awd.search || qNorm(b.title + ' ' + b.author).includes(qNorm(awd.search)) || window.v15AuthorHit?.(b, awd.search))).slice(0, 120) : [];
   const sizes = AW_SIZES[awd.fmt];
   if (!sizes.includes(awd.size)) awd.size = sizes.find(n => n >= 8) || sizes[0];
   if (!picking && pool.length >= 4 && pool.length < awd.size && awd.fmt !== 'ladder') awd.size = sizes.filter(n => n <= pool.length).pop() || sizes[0];
@@ -21995,7 +22011,7 @@ function osAskCurrent(force) {
 function osAskList(q) {
   const m = document.getElementById('osAskList'); if (!m) return;
   const s = String(q || '').toLowerCase().trim();
-  const pool = osBooks().filter(b => b.status !== 'Complete' && b.status !== 'DNF').filter(b => !s || (osTitle(b) + ' ' + osAuthor(b)).toLowerCase().includes(s));
+  const pool = osBooks().filter(b => b.status !== 'Complete' && b.status !== 'DNF').filter(b => !s || (osTitle(b) + ' ' + osAuthor(b)).toLowerCase().includes(s) || window.v15AuthorHit?.(b, s));
   const list = (s ? pool : pool.filter(b => b.status === 'TBR')).slice(0, 8);
   m.innerHTML = list.length ? list.map(b => `<button type="button" class="u-row press" onclick="osAskPick(${osEsc(JSON.stringify(b.id))})"><span class="ask-th">${thumbHtml(b)}</span><span class="u-txt"><b>${osEsc(osTitle(b))}</b><small>${osEsc(osAuthor(b))}</small></span></button>`).join('') : `<div class="u-empty" style="padding:14px">Nothing matches. Add it as a new book instead.</div>`;
 }
@@ -22561,7 +22577,7 @@ function nkCustomInit() {
 function nkYear(b) { return String(b.dateFinished || b.finishedYear || '').slice(0, 4); }
 function nkMatch(b) {
   const f = NK.save.filt || {}; const q = String(f.q || '').trim().toLowerCase();
-  if (q && !(nkTitle(b) + ' ' + (b.author || '') + ' ' + (b.series || '') + ' ' + (b.genre || '')).toLowerCase().includes(q)) return false;
+  if (q && !(nkTitle(b) + ' ' + (b.author || '') + ' ' + (b.series || '') + ' ' + (b.genre || '')).toLowerCase().includes(q) && !window.v15AuthorHit?.(b, q)) return false;
   if (f.fmt && nkFmt(b) !== f.fmt) return false;
   if (f.rate && nkRating(b) < f.rate) return false;
   if (f.year && nkYear(b) !== f.year) return false;
@@ -23718,7 +23734,7 @@ function lbBFFind() {
 }
 function lbFindList(q) {
   q = String(q || '').toLowerCase().trim(); const el = document.getElementById('lbFindL'); if (!el) return;
-  el.innerHTML = q.length < 2 ? '' : books.filter(b => (b.title || '').toLowerCase().includes(q)).slice(0, 6).map(b => `<button class="lb-pick" onclick="closeAppSheet();lbFindRun([${b.id}])">${lbEsc(b.title)} <small>${lbEsc(b.author || '')}</small></button>`).join('');
+  el.innerHTML = q.length < 2 ? '' : books.filter(b => (b.title || '').toLowerCase().includes(q) || window.v15AuthorHit?.(b, q)).slice(0, 6).map(b => `<button class="lb-pick" onclick="closeAppSheet();lbFindRun([${b.id}])">${lbEsc(b.title)} <small>${lbEsc(b.author || '')}</small></button>`).join('');
 }
 async function lbFindRun(ids) {
   const list = ids.map(lbBook).filter(Boolean); if (!list.length) return;
@@ -25326,7 +25342,7 @@ function lwDeckCount(b) { const w = lwBookWorld(b); return lwBookEntries(b).leng
     if (!lwBookEntries(b).length) h = h.replace(/<div class="lw-seg wrap">[\s\S]*?<\/div>/, '').replace('<div class="lw-acts">', `<p class="lb-empty">The first cards come from the book itself. Character, magic and place cards appear once the book has notes.</p><div class="lw-acts">${lwAct('✨ Fill notes for this book', `lbOpenNotes(${b.id});setTimeout(()=>lbAiNotes(${b.id}),300)`)}`);
     return h; }
   const src = LW.dl === 'all' ? books.slice() : books.filter(b => lwReadish(b)); const q = (LW.q || '').trim().toLowerCase();
-  const G = new Map(); src.filter(b => !q || [b.title, b.author, b.series].some(x => String(x || '').toLowerCase().includes(q))).filter(b => !LW.fw || lwKey(b) === LW.fw).forEach(b => { const k = lwKey(b); if (!G.has(k)) G.set(k, []); G.get(k).push(b); });
+  const G = new Map(); src.filter(b => !q || [b.title, b.author, b.series].some(x => String(x || '').toLowerCase().includes(q)) || window.v15AuthorHit?.(b, q)).filter(b => !LW.fw || lwKey(b) === LW.fw).forEach(b => { const k = lwKey(b); if (!G.has(k)) G.set(k, []); G.get(k).push(b); });
   let groups = [...G.entries()].map(([k, bs]) => ({ k, bs: bs.sort((x, y) => lbSerNo(x) - lbSerNo(y)), w: lwBookWorld(bs[0]) }));
   groups.sort((a, c) => LW.so === 'author' ? String(a.bs[0].author || '').localeCompare(String(c.bs[0].author || '')) || a.w.n.localeCompare(c.w.n) : LW.so === 'most' ? c.bs.length - a.bs.length : a.w.n.localeCompare(c.w.n));
   const total = groups.reduce((n, g) => n + g.bs.length, 0);
@@ -29494,15 +29510,31 @@ function lwPickWorld(kind) { const K = LW_KINDS.find(x => x[0] === kind); const 
     const s0 = saveChallengeCfg; saveChallengeCfg = function (y, cfg) { if (cfg) cfg.seen76 = true; return s0.apply(this, arguments); };
   }
 })();
+(function platinum() {
+  const fin = () => finishEvents().filter(e => e.date), group = n => { const m = {}; fin().forEach(e => { const k = e.date.slice(0, n); (m[k] = m[k] || []).push(e); }); return m; };
+  const best = (n, f) => Object.values(group(n)).sort((a, b) => f(b) - f(a))[0] || [], pg = l => l.reduce((s, e) => s + pagesOf(e.book), 0), big = l => l.filter(e => pagesOf(e.book) >= 800);
+  const T = (id, icon, name, unit, target, value, list, tip) => TROPHY_DEFINITIONS.push({ id, icon, name, unit, tiers: [target], plat: true, value, books: () => list().map(e => e.book), tip: () => tip });
+  const full = l => l.filter(e => e.book.myRating != null && String(e.book.review || '').trim());
+  const steady = () => { const m = group(7), y = {}; Object.keys(m).forEach(k => { if (m[k].length >= 4) y[k.slice(0, 4)] = (y[k.slice(0, 4)] || 0) + 1; }); return Math.max(0, ...Object.values(y)); };
+  const report = () => Object.values(group(7)).filter(l => l.length >= 5).sort((a, b) => full(b).length / b.length - full(a).length / a.length || b.length - a.length)[0] || [];
+  T('p_storm', '⛈️', 'Page Storm', 'pages in your best month', 5000, () => pg(best(7, pg)), () => best(7, pg), 'Finish 5,000 pages of books in one calendar month.');
+  T('p_double', '🔟', 'Double Digits', 'books in your best month', 10, () => best(7, l => l.length).length, () => best(7, l => l.length), 'Finish 10 books in one calendar month.');
+  T('p_thirty', '🏔️', 'Thirty Thousand', 'pages in your best year', 30000, () => pg(best(4, pg)), () => best(4, pg), 'About 82 pages a day, all year.');
+  T('p_sixty', '🚀', 'Sixty-Five Alive', 'books in your best year', 65, () => best(4, l => l.length).length, () => best(4, l => l.length), 'A little over five books a month.');
+  T('p_steady', '🗓️', 'No Quiet Months', 'months with 4 or more books in one year', 12, steady, () => [], 'Finish at least 4 books in every month of a calendar year.');
+  T('p_giant', '🗿', 'Giant Slayer', 'books of 800+ pages in your best year', 5, () => big(best(4, l => big(l).length)).length, () => big(best(4, l => big(l).length)), 'Finish five books of 800 pages or more in one year.');
+  T('p_flame', '🕯️', 'Thirty Day Flame', 'days in a row with reading logged', 30, () => longestDayStreak(), () => [], 'Log some pages every day for 30 days.');
+  T('p_report', '📋', 'The Full Report', 'month with every book rated and reviewed', 1, () => { const l = report(); return l.length && full(l).length === l.length ? 1 : 0; }, () => full(report()), 'Rate and review every book in a month where you finish 5 or more.');
+})();
 var R76TR = { on: false, tier: null, st: 'all', grp: 'all', sort: 'near' };
-function r76TierCounts(list) { return TIER_NAMES.map((name, i) => ({ name, i, n: list.filter(t => !t.ach && !t.yearly && t.tiers.length > 1 && t.level >= i + 1).length })).filter(x => x.i < 6 || x.n); }
+function r76TierCounts(list) { return TIER_NAMES.map((name, i) => ({ name, i, n: list.filter(t => t.plat ? t.earned && i < 4 : !t.ach && !t.yearly && t.tiers.length > 1 && t.level >= i + 1).length })).filter(x => x.i < 6 || x.n); }
 function r76TrOpen(tier) { R76TR.on = true; R76TR.tier = tier || null; trophyDetailId = null; osTrGroup = null; renderTrophies(); window.scrollTo(0, 0); }
 function r76TrSet(k, v) { R76TR[k] = v; renderTrophies(); }
 function r76TrList() {
   const list = evaluateTrophies(), past = pastYearTrophyList(), ti = R76TR.tier ? TIER_NAMES.indexOf(R76TR.tier) : -1;
   let L = [...list, ...past];
   if (R76TR.grp === 'trophies') L = L.filter(t => !t.ach && !t.yearly && !t.custom); else if (R76TR.grp === 'ach') L = L.filter(t => t.ach && !t.custom); else if (R76TR.grp === 'year') L = L.filter(t => t.yearly); else if (R76TR.grp === 'mine') L = L.filter(t => t.custom);
-  if (ti >= 0) L = L.filter(t => !t.ach && !t.yearly && t.tiers.length > 1 && t.level >= ti + 1);
+  if (ti >= 0) L = L.filter(t => t.plat ? t.earned && ti < 4 : !t.ach && !t.yearly && t.tiers.length > 1 && t.level >= ti + 1);
   if (R76TR.st === 'earned') L = L.filter(t => t.earned); else if (R76TR.st === 'locked') L = L.filter(t => !t.earned); else if (R76TR.st === 'near') L = L.filter(t => !t.maxed && trophyPct(t) >= 50); else if (R76TR.st === 'maxed') L = L.filter(t => t.maxed);
   const dates = trophyDates(), last = t => Object.keys(dates).filter(k => k.split(':')[0] === t.id).map(k => dates[k]).filter(d => d && d !== 'before').sort().pop() || '';
   const sorts = { near: (a, b) => (a.maxed - b.maxed) || trophyPct(b) - trophyPct(a), name: (a, b) => String(a.name).localeCompare(String(b.name)), points: (a, b) => trophyPoints(b) - trophyPoints(a), recent: (a, b) => last(b).localeCompare(last(a)), tier: (a, b) => (b.level || 0) - (a.level || 0) };
@@ -40401,7 +40433,7 @@ function mount({UI,canSee,facts,saveExisting,notify}){
  const C={id:'',q:'',add:false};
  root.v15Collections=id=>{if(id!==undefined&&typeof id==='string'){C.id=id;C.q='';C.add=false}draw()};
  root.v15CollFind=v=>{C.q=v;const n=document.getElementById('v15CollPick');if(n)n.innerHTML=picker()};
- function picker(){const x=collections().find(x=>x.c.id===C.id),q=C.q.trim().toLowerCase(),has=new Set(x?.books.map(([b])=>b)),l=any().filter(b=>!has.has(b)&&(!q||(b.title+' '+b.author+' '+(b.series||'')).toLowerCase().includes(q)));return l.slice(0,40).map(b=>row(b,prospects.includes(b)?' · on your wishlist':'',`<button class="lb-chip" aria-label="Add ${escapeAttr(b.title)}" onclick="v15Collect(${q$(C.id)},${q$(b._holdingId)})">Add</button>`)).join('')+(l.length>40?`<p class="lb-empty">Search to find the other ${l.length-40}.</p>`:l.length?'':'<p class="lb-empty">No books match.</p>')}
+ function picker(){const x=collections().find(x=>x.c.id===C.id),q=C.q.trim().toLowerCase(),has=new Set(x?.books.map(([b])=>b)),l=any().filter(b=>!has.has(b)&&(!q||(b.title+' '+b.author+' '+(b.series||'')).toLowerCase().includes(q)||root.v15AuthorHit?.(b,q)));return l.slice(0,40).map(b=>row(b,prospects.includes(b)?' · on your wishlist':'',`<button class="lb-chip" aria-label="Add ${escapeAttr(b.title)}" onclick="v15Collect(${q$(C.id)},${q$(b._holdingId)})">Add</button>`)).join('')+(l.length>40?`<p class="lb-empty">Search to find the other ${l.length-40}.</p>`:l.length?'':'<p class="lb-empty">No books match.</p>')}
  function draw(){
   const all=collections(),x=C.id&&all.find(x=>x.c.id===C.id);
   if(!x){page('v15Coll',['Home',"lbClosePage('v15Coll')"],'My collections',`<p class="lb-empty">Your own groups of books. A book can be in as many as you like, from your library or your wishlist.</p>${all.length?`<div class="lw-list">${all.map(x=>`<button class="lw-row" onclick="v15Collections(${q$(x.c.id)})">${x.books[0]?lbCover(x.books[0][0],'lw-scv'):''}<span class="lw-rt"><b>${esc(x.c.name)}</b><small>${x.books.length} book${x.books.length===1?'':'s'}</small></span><i class="lw-chev">›</i></button>`).join('')}</div>`:''}<label class="lb-lab" for="v15CN">New collection</label><input class="simple-text-input" id="v15CN" maxlength="80" placeholder="Such as Books set at sea"><button class="lb-btn wide" onclick="v15CollectionNew('')">＋ Create collection</button>`);return}
@@ -40892,7 +40924,7 @@ function mount({UI,N,entityId,known,plain,entryWiki,worldWiki,bookLinks,endpoint
    o.querySelector('.nx-sub')?.remove();const s0=o.querySelector('.nx-c:not(.nx-dl)');if(s0&&syn(r))s0.remove();
    const lib=(memo().lib||=new Map(UI.snapshot.records.filter(x=>x.entity_type==='library').map(x=>[x.work_id,x.fields]))).get(n.id)||{},e0=(N.index().ed.get(n.id)||[])[0],day=d=>{const t=new Date(String(d).slice(0,10)+'T12:00');return isNaN(t)?plain(d):t.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})};
    const R=memo().read||=(()=>{const lb=new Map(UI.snapshot.records.filter(x=>x.entity_type==='library').map(x=>[x.id,x.work_id])),m={reading:new Map(),personal:new Map()};for(const x of UI.snapshot.records)if(m[x.entity_type]&&lb.has(x.library_id))m[x.entity_type].set(lb.get(x.library_id),x.fields);return m})(),rd=R.reading.get(n.id)||{},pe=R.personal.get(n.id)||{},dn=[rd.dnf,...(rd.dnfHistory||[])].filter(x=>x&&typeof x==='object'),log=(rd.progressLog||[]).concat(rd.sessions||[]).filter(x=>x&&typeof x==='object'),bit=x=>[x.d?day(x.d):'',x.p!=null?'page '+x.p:'',x.min?plural(x.min,'minute'):''].filter(Boolean).join(', ');
-   const mine=linkGrid([['Status',N.owned(bookOf(n.id))?E(stateOf(r)):''],['Reached page',rd.currentPage?E(String(rd.currentPage)):''],['Started',rd.dateStarted?E(day(rd.dateStarted)+(rd.dateApprox?' (about)':'')):''],['Finished',rd.dateFinished?E(day(rd.dateFinished)):rd.finishedYear?E(String(rd.finishedYear)):''],['Read before',E((rd.readHistory||[]).map(h=>h.dateFinished?day(h.dateFinished):h.finishedYear||'').filter(Boolean).join(', '))],['Stopped reading',E(dn.map(d=>[d.date?day(d.date):'',d.page?'page '+d.page:'',(d.reasons||[]).join(', '),d.note,d.retry?'might try again':''].filter(Boolean).join(', ')).join('; ')||(rd.onceDnf?'Once before':''))],['My rating',pe.myRating?E(pe.myRating*2+' out of 10'):''],['My spice rating',Number(pe.readerSpice)>0?E(spiceLabel(Math.round(pe.readerSpice))):''],['My review',E(plain(pe.review))],['My notes',E(plain(pe.notes))],['Reading log',log.length?E(log.map(bit).filter(Boolean).join('; ')):'']]);
+   const mine=linkGrid([['Status',N.owned(bookOf(n.id))?E(stateOf(r)):''],['Reached page',rd.currentPage?E(String(rd.currentPage)):''],['Started',rd.dateStarted?E(day(rd.dateStarted)+(rd.dateApprox?' (about)':'')):''],['Finished',rd.dateFinished?E(day(rd.dateFinished)+(rd.dateApprox?' (about)':'')):rd.finishedYear?E(String(rd.finishedYear)):''],['Read before',E((rd.readHistory||[]).map(h=>h.dateFinished?day(h.dateFinished):h.finishedYear||'').filter(Boolean).join(', '))],['Stopped reading',E(dn.map(d=>[d.date?day(d.date):'',d.page?'page '+d.page:'',(d.reasons||[]).join(', '),d.note,d.retry?'might try again':''].filter(Boolean).join(', ')).join('; ')||(rd.onceDnf?'Once before':''))],['My rating',pe.myRating?E(pe.myRating*2+' out of 10'):''],['My spice rating',Number(pe.readerSpice)>0?E(spiceLabel(Math.round(pe.readerSpice))):''],['My review',E(plain(pe.review))],['My notes',E(plain(pe.notes))],['Reading log',log.length?E(log.map(bit).filter(Boolean).join('; ')):'']]);
    return o.innerHTML+(mine?N.head('My reading')+box(mine):'')+box(linkGrid([['Added to your library',lib.dateAdded?E(day(lib.dateAdded)):''],['On your shelves',E([].concat(lib.shelves||[]).map(x=>x==='hot'?'Hot List':plain(x)).filter(Boolean).join(', '))],['My edition',E(plain(lib.edition))],['Made as',e0?.format===r.fields.format?'':E(plain(r.fields.format))]]))}
   const au=uniq(l.flatMap(authors)),wd=uniq(l.map(w=>w.world_id)).map(rec).filter(Boolean),se=uniq(l.map(w=>w.series_id).filter(Boolean)).map(rec),un=uniq(l.map(uniOf).filter(Boolean)),yrs=l.map(w=>w.published_year).filter(Boolean),own=l.filter(w=>N.owned(bookOf(w.id))).length,done=l.filter(w=>read(w.id)).length,span=yrs.length?[...new Set([Math.min(...yrs),Math.max(...yrs)])].map(y=>y<0?-y+' BC':y).join(' to '):'';
   const list=(x,t)=>x.slice(0,12).map(y=>card({t,id:y.id})).join(', ')+(x.length>12?' and '+(x.length-12)+' more':''),top=l.map(w=>[w,Number(bookOf(w.id).myRating)||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])[0],base=[['Owned',E(own+' of '+l.length)],['Finished',E(done+' of '+l.length)],['My highest rated',top&&l.length>1?card({t:'book',id:top[0].id}):''],['First published',E(span)]],how=w=>known(plain(w?.fields.howItWorks));
@@ -40920,8 +40952,8 @@ function mount({UI,N,entityId,known,plain,entryWiki,worldWiki,bookLinks,endpoint
  root.v15AuthorHit=(b,q)=>splitAuthors(b?.author).some(a=>v15NameHit(a,q));
  root.v15TypeHit=(b,q)=>v15AuthorHit(b,q)||q.length>3&&typesOf(b).some(t=>SAY[t].includes(q));root.v15TypeNames=b=>typesOf(b).map(t=>TYPES.find(x=>x[0]===t)[1]);
  const typeIs=(b,t)=>!t||typesOf(b).includes(t);
- function barHtml(key,l,booksIn,sorts,shows,def='Everything',is=null){const p=pickOf(key),sel=(d,label,o,v)=>'<label class="wy-sel"><span>'+label+'</span><select data-'+d+'="'+A(key)+'">'+o.map(([a,b])=>'<option value="'+A(a)+'"'+(a===v?' selected':'')+'>'+E(b)+'</option>').join('')+'</select></label>';
-  return '<div class="wy-pick">'+(is==='none'?'':'<div class="wy-four" role="group" aria-label="Which books">'+TAB4.map(([f,t])=>'<button type="button" data-lf="'+f+'" data-key="'+A(key)+'" aria-pressed="'+(p.f===f)+'">'+t+'<small>'+(is?l.filter(y=>is(y,f)):keep(l,booksIn,f)).length+'</small></button>').join('')+'</div>')+'<div class="wy-sels">'+(sorts.length?sel('ls','Sort by',sorts,p.s):'')+(shows.length?sel('lx','Show',[['',def],...shows],p.x):'')+(TYPED.has(key)?sel('lt','Book type',[['','Every type'],...TYPES],p.t||''):'')+'</div></div>'}
+ function barHtml(key,l,booksIn,sorts,shows,def='Everything',is=null,tabs=TAB4){const p=pickOf(key),sel=(d,label,o,v)=>'<label class="wy-sel"><span>'+label+'</span><select data-'+d+'="'+A(key)+'">'+o.map(([a,b])=>'<option value="'+A(a)+'"'+(a===v?' selected':'')+'>'+E(b)+'</option>').join('')+'</select></label>';
+  return '<div class="wy-pick">'+(is==='none'?'':'<div class="wy-four" role="group" aria-label="Which books"'+(tabs.length<4?' style="grid-template-columns:repeat('+tabs.length+',1fr)"':'')+'>'+tabs.map(([f,t])=>'<button type="button" data-lf="'+f+'" data-key="'+A(key)+'" aria-pressed="'+(p.f===f)+'">'+t+'<small>'+(is?l.filter(y=>is(y,f)):keep(l,booksIn,f)).length+'</small></button>').join('')+'</div>')+'<div class="wy-sels">'+(sorts.length?sel('ls','Sort by',sorts,p.s):'')+(shows.length?sel('lx','Show',[['',def],...shows],p.x):'')+(TYPED.has(key)?sel('lt','Book type',[['','Every type'],...TYPES],p.t||''):'')+'</div></div>'}
  const none=t=>'<p class="lb-empty">Nothing here matches. Try All, or change Show.</p>',az=(a,b)=>String(a.name||a.title||a.n).replace(/^(The|A) /,'').localeCompare(String(b.name||b.title||b.n).replace(/^(The|A) /,''));
  const relist=k=>{if(k==='hubs')for(const x of ['people','places','magic','beasts','groups','things','laws','past','terms','worlds','books','series','authors','screen','tropes'])setPick('hub:'+x,{f:pickOf('hubs').f});if(k.startsWith('hub'))root.v15HubRelist();else if(k==='series')renderSeriesView();else if(k==='authors')renderAuthorsView();else if(k==='library')renderBooks();else if(k==='wishlist')renderProspects();else if(k==='quotes')renderQuotesView();else if(k==='bf'){const q=()=>document.querySelector('#lbBF .lb-scroll'),y=q()?.scrollTop||0;lbOpenBF();if(q())q().scrollTop=y}else if(W.at)draw(W.at,sc().scrollTop)};
  document.addEventListener('click',ev=>{const b=ev.target.closest('[data-lf]');if(b){setPick(b.dataset.key,{f:b.dataset.lf});relist(b.dataset.key)}});
@@ -41097,7 +41129,8 @@ function mount({UI,N,entityId,known,plain,entryWiki,worldWiki,bookLinks,endpoint
  openNextReadInfo=id=>{closeNextReadPicker(true);root.v15Tap(id)};sheetOpenBook=(id,wish=false)=>{closeAppSheet(true);root.v15Tap(id,wish)};
  root.v15LibPick=()=>{if(!UI.snapshot)return null;const p=pickOf('library'),pool=[...getFiltered(),...(activeStatus==='All'&&!activeShelf?getFiltered(prospects):[])];
   put('v15LibBar','#sortSelect','#resultsCount',barHtml('library',pool,null,LX,gens([...books,...prospects]),'Every genre',bIs));sortMode=p.s==='series'?5:0;return pool.filter(b=>bIs(b,p.f)&&typeIs(b,p.t)&&(!p.x||gen(b).includes(p.x))).sort(BS[p.s]||BS.universe)};
- root.v15WishPick=l=>{if(!UI.snapshot)return null;const p=pickOf('wishlist');put('v15WishBar','#prospectSortSelect','#prospectResultsCount',barHtml('wishlist',l,null,[...LS,['newest','Newest published'],['gr','Goodreads rating']],gens(prospects),'Every genre','none'));return l.filter(b=>typeIs(b,p.t)&&(!p.x||gen(b).includes(p.x))).sort(BS[p.s]||BS.universe)};
+ const outIs=(b,f)=>f!=='released'&&f!=='unreleased'||(f==='unreleased')===!!root.v15Unreleased?.(b);
+ root.v15WishPick=l=>{if(!UI.snapshot)return null;const p=pickOf('wishlist');put('v15WishBar','#prospectSortSelect','#prospectResultsCount',barHtml('wishlist',l,null,[...LS,['newest','Newest published'],['gr','Goodreads rating']],gens(prospects),'Every genre',outIs,[['all','All'],['released','Released'],['unreleased','Unreleased']]));return l.filter(b=>outIs(b,p.f)&&typeIs(b,p.t)&&(!p.x||gen(b).includes(p.x))).sort(BS[p.s]||BS.universe)};
  // Book Boyfriends: one entry per person, from owned and Wishlist books.
  const bfEnt=(b,c)=>{try{return entityId('v15:'+b._worldId,'chars',lbPerson(c.n))}catch{return null}},bfRaw=()=>{const g=new Map(),l=[...lbAllRaw(),...prospects.flatMap(b=>(b.lore?.chars||[]).flatMap((c,i)=>c.bf?[{b,c,i}]:[]))];for(const y of l){const k=bfEnt(y.b,y.c)||y.b.id+'|'+y.c.n,o=g.get(k);if(!o)g.set(k,{...y,k,all:[y]});else{o.all.push(y);if(!isWish(y.b)&&(isWish(o.b)||(y.c.swoon||0)>(o.c.swoon||0)||!(o.c.swoon>0)&&bRank(y.b)<bRank(o.b)))Object.assign(o,{b:y.b,c:y.c,i:y.i})}}return [...g.values()]},
   bfIs=(y,f)=>y.all.some(z=>bIs(z.b,f)),bfOf=id=>lbAllRaw().filter(y=>bfEnt(y.b,y.c)===id).sort((a,b)=>(b.c.swoon||0)-(a.c.swoon||0))[0];
@@ -41652,6 +41685,80 @@ body:has(#appSheetOverlay.show #tkForm) #appToast{top:max(10px,env(safe-area-ins
 `;
 root.HostTrack={mount};
 })(globalThis);
+</script><script>/* Wrapped: the year worked out from the shared database, with the reader's own picks winning over the sums. */
+(function(){
+'use strict';
+const KEY='barbies_wrapped_picks',E=s=>escapeHtml(String(s??'')),J=v=>E(JSON.stringify(v));
+const AW=[['top','Your top five',5],['story','Story book of the year',1],['romance','Romance of the year',1],['smut','Smut book of the year',1],['writing','Best writing',2],['twists','Best twists and world',1],['wrecked','Wrecked me',1],['free','Rent free in my head',1],['sitting','Read in one sitting',1],['letdown','Letdowns',3]];
+const BF=[['bf','Book BFs, smut',3],['bfStory','Book BF, story',1]];
+const all=()=>{const m=store.get(KEY,null);return m&&typeof m==='object'?m:{}},picks=y=>all()[y]||{};
+const heat=b=>b.spice==null||b.spice===''?null:Number(b.spice),band=b=>{const h=heat(b);return h==null?null:h<2?0:h<4?1:2};
+const tally=l=>{const m={};for(const x of l)if(x)m[x]=(m[x]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])},many=(n,o,p)=>n.toLocaleString()+' '+(n===1?o:p||o+'s');
+function facts(y){
+ const D=wrappedData(y),ev=finishedInYear(y),bs=[...new Set(ev.map(e=>e.book))],P=picks(y),at=w=>bs.find(b=>b._workId===w)||books.find(b=>b._workId===w),rate=new Map();
+ for(const e of ev)if(e.rating!=null)rate.set(e.book,Math.max(e.rating,rate.get(e.book)||0));
+ const best=l=>l.filter(b=>rate.has(b)).sort((a,b)=>rate.get(b)-rate.get(a)),groups=[0,1,2].map(i=>bs.filter(b=>band(b)===i)),got=k=>(P[k]||[]).map(at).filter(Boolean);
+ const pick={};for(const [k] of AW)pick[k]=got(k);
+ if(!pick.top.length)pick.top=best(bs).slice(0,5);
+ ['story','romance','smut'].forEach((k,i)=>{if(!pick[k].length)pick[k]=best(groups[i]).slice(0,1)});
+ const people=new Set,worlds=new Set;for(const b of bs){if(b._worldId)worlds.add(b._worldId);for(const c of b.lore?.chars||[])people.add(c.id||c.n)}
+ const gap=bs.filter(b=>rate.has(b)&&Number(b.grRating)>0).map(b=>({b,r:rate.get(b),d:rate.get(b)-b.grRating*2})).sort((a,b)=>b.d-a.d);
+ // A book stopped this year, or stopped with no date saved while the year is still the current one.
+ const now=y===new Date().getFullYear(),dnf=books.filter(b=>statusKey(b.status)==='DNF'&&(b.dnf?.date?String(b.dnf.date).startsWith(y+''):now));
+ const quotes=bs.flatMap(b=>(b.myQuotes||[]).filter(q=>q&&q.text&&q.text.length<220).map(q=>({q,b}))),authors=tally(bs.map(b=>displayAuthor(b.author)));
+ const pages=bs.map(b=>parseInt(b.pages)||0).filter(Boolean),avg=pages.length?pages.reduce((a,b)=>a+b,0)/pages.length:0,share=n=>n/Math.max(1,bs.length),inSeries=bs.filter(b=>b.series&&!/^standalone/i.test(b.series)).length;
+ const top=authors[0]||['',0],kind=bs.length<3?null:top[1]>=5&&share(top[1])>=.12?['The Loyal Reader','Once you find an author you stay. '+many(top[1],'book')+' by '+top[0]+' this year.']:share(groups[2].length)>=.35?['The Heat Seeker',many(groups[2].length,'book')+' at four chillies or more.']:avg>=550?['The Doorstopper','Your average book was '+Math.round(avg)+' pages.']:share(inSeries)>=.6?['The Series Devotee',many(inSeries,'book')+' belonged to a series.']:['The Explorer',many(authors.length,'different author')+' in one year.'];
+ return {D,ev,bs,P,pick,groups,rate,gap,dnf,quotes,authors,kind,avg,moods:tally(bs.flatMap(b=>[...new Set(b.moods||[])])),tropes:tally(bs.flatMap(b=>[...new Set((b.tropes||[]).map(t=>r76Canon(t)))])),worlds:worlds.size,people:people.size}}
+const k=t=>'<div class="wr-k">'+t+'</div>',p=t=>'<p class="wr-p">'+t+'</p>',row=(a,b,i,c)=>'<div class="wr-row" style="--i:'+i+'">'+(c||'')+'<span>'+a+'</span><small>'+b+'</small></div>',covers=l=>'<div class="wr-covers">'+l.map(b=>thumbHtml(b)).join('')+'</div>';
+function slides(y){
+ const F=facts(y),{D,pick,P}=F,M=P.months!==false,out=[],add=(on,h)=>{if(on)out.push(h)},name=l=>l.map(b=>bt(b)).join('<br>');
+ add(1,k(E(libFull()))+'<div class="wr-big">'+y+'</div><div class="wr-t">wrapped</div>'+p('Tap to see your year in books.'));
+ add(1,k('You finished')+'<div class="wr-big">'+D.n+'</div><div class="wr-t">'+(D.n===1?'book':'books')+'</div>'+(D.pages?p('That’s <b>'+D.pages.toLocaleString()+'</b> pages, about '+Math.round(D.pages/365)+' a day.'):''));
+ add(F.kind,k('Your reader type')+'<div class="wr-t big">'+E(F.kind?.[0])+'</div>'+p(E(F.kind?.[1])));
+ add(D.genres.length,k('Your genres')+D.genres.map(([g,n],i)=>row(E(g),many(n,'book'),i,'<b>'+(i+1)+'</b>')).join(''));
+ add(F.moods.length,k('Your reading mood')+'<div class="wr-t big">'+E(F.moods[0]?.[0])+'</div>'+F.moods.slice(1,3).map(([g,n],i)=>row(E(g),many(n,'book'),i)).join('')+(F.tropes.length?p('The trope you couldn’t resist was <b>'+E(F.tropes[0][0])+'</b>, in '+many(F.tropes[0][1],'book')+'.'):''));
+ add(F.authors.length,k('Most read authors')+F.authors.slice(0,3).map(([a,n],i)=>row(E(a),many(n,'book'),i,'<b>'+(i+1)+'</b>')).join(''));
+ add(F.worlds,k('Worlds visited')+'<div class="wr-big">'+F.worlds+'</div><div class="wr-t">'+(F.worlds===1?'world':'worlds')+'</div>'+(F.people?p('You met <b>'+F.people.toLocaleString()+'</b> characters along the way.'):''));
+ add(D.longest,k('Longest read')+(D.longest?'<div class="wr-cover">'+thumbHtml(D.longest)+'</div><div class="wr-t">'+bt(D.longest)+'</div>'+p(parseInt(D.longest.pages).toLocaleString()+' pages.'+(M&&D.bestMonth?' Your busiest month was <b>'+new Date(y,+D.bestMonth[0]-1,1).toLocaleDateString(undefined,{month:'long'})+'</b> with '+many(D.bestMonth[1],'book')+'.':'')):''));
+ add(D.mins>=30,k('Time spent reading')+'<div class="wr-big">'+(D.mins>=120?Math.round(D.mins/60):D.mins)+'</div><div class="wr-t">'+(D.mins>=120?'hours':'minutes')+'</div>'+p('Logged with the reading timer.'));
+ add(F.groups.some(g=>g.length),k('Spice report')+[['Story','0 to 1 🌶️'],['Romance','2 to 3 🌶️'],['Smut','4 to 5 🌶️']].map(([n,s],i)=>row(n+'<br><em>'+s+'</em>',many(F.groups[i].length,'book'),i)).join(''));
+ add(pick.top.length,k('Your top '+(pick.top.length===5?'five':pick.top.length))+pick.top.map((b,i)=>'<div class="wr-row wr-bk" style="--i:'+i+'"><b>'+(i+1)+'</b>'+thumbHtml(b)+'<span>'+bt(b)+'</span></div>').join(''));
+ const field=[['story','Story'],['romance','Romance'],['smut','Smut']].filter(x=>pick[x[0]].length);
+ add(field.length,k('Best in their field')+field.map(([f,n],i)=>'<div class="wr-row wr-bk" style="--i:'+i+'">'+thumbHtml(pick[f][0])+'<span>'+bt(pick[f][0])+'</span><small>'+n+'</small></div>').join(''));
+ const feel=AW.slice(4).filter(a=>a[0]!=='letdown'&&pick[a[0]].length);
+ add(feel.length,k('Your own awards')+feel.map(([f,n],i)=>'<div class="wr-row wr-bk" style="--i:'+i+'">'+thumbHtml(pick[f][0])+'<span><em>'+E(n)+'</em><br>'+pick[f].map(b=>bt(b)).join(' and ')+'</span></div>').join(''));
+ const men=BF.map(([f,n])=>[n,(P[f]||[]).filter(x=>x?.n)]).filter(x=>x[1].length);
+ add(men.length,k('Book BFs of the year')+men.map(([n,l])=>'<p class="wr-p"><b>'+n.split(', ')[1].replace(/^./,c=>c.toUpperCase())+'</b></p>'+l.map((x,i)=>row(E(x.n),x.b?E(x.b):'',i,l.length>1?'<b>'+(i+1)+'</b>':'')).join('')).join(''));
+ const hi=F.gap[0],lo=F.gap[F.gap.length-1];
+ add(F.gap.length>2,k('You and Goodreads')+(hi&&lo?[[hi,'You loved it more'],[lo,'You loved it less']].filter(x=>x[0].d*(x[0]===hi?1:-1)>0).map(([g,t],i)=>'<div class="wr-row wr-bk" style="--i:'+i+'">'+thumbHtml(g.b)+'<span><em>'+t+'</em><br>'+bt(g.b)+'<br><em>You '+g.r+' out of 10, readers '+Number(g.b.grRating).toFixed(2)+' out of 5</em></span></div>').join(''):''));
+ const no=F.dnf.find(b=>b._workId===P.dnf?.[0]);
+ add(F.dnf.length,k('Not for me')+'<div class="wr-big">'+F.dnf.length+'</div><div class="wr-t sm">'+many(F.dnf.length,'book')+' put down</div>'+(no?p('<b>'+bt(no)+'</b> was the biggest letdown.'+(no.dnf?.note?'<br>“'+E(no.dnf.note)+'”':'')):'')+(F.dnf.some(b=>b.dnf?.retry)?p('Worth another go: '+F.dnf.filter(b=>b.dnf?.retry).map(b=>bt(b)).join(', ')+'.'):''));
+ add(pick.letdown.length,k('Finished, but a letdown')+covers(pick.letdown)+'<div class="wr-t sm">'+name(pick.letdown)+'</div>');
+ const q=F.quotes.slice().sort((a,b)=>(F.rate.get(b.b)||0)-(F.rate.get(a.b)||0))[0];
+ add(q,k('Quote of the year')+(q?'<blockquote class="wr-q">“'+E(q.q.text)+'”</blockquote>'+p((q.q.speaker?E(q.q.speaker)+', ':'')+bt(q.b)):''));
+ const star=pick.top[0]||pick.story[0],line=String(star?.blurb||'').trim().match(/^[\s\S]{20,260}[.!?](?=\s|$)/)?.[0];
+ add(line,k('About your number one')+(line?'<div class="wr-cover">'+thumbHtml(star)+'</div>'+p(E(line.replace(/\s*--\s*/g,', '))):''));
+ const wall=l=>'<div class="wr-wall">'+l.map(b=>thumbHtml(b)).join('')+'</div>';
+ add(F.bs.length>5,k('Every book you finished')+(M&&F.ev.some(e=>e.date)?'<div class="wr-mw">'+[...Array(12)].map((_,i)=>{const l=F.ev.filter(e=>e.date&&+String(e.date).slice(5,7)===i+1).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(e=>e.book);return l.length?'<div><small>'+new Date(y,i,1).toLocaleDateString(undefined,{month:'short'})+' · '+l.length+'</small>'+wall(l)+'</div>':''}).join('')+'</div>':wall(F.bs)));
+ add(D.winners.length,k('The Shelfies')+'<div class="wr-months">'+D.winners.map(x=>'<div>'+thumbHtml(x.b)+'<small>'+shMonthName(x.m,true)+'</small></div>').join('')+'</div>');
+ const boy=D.boy||(P.top?.length?pick.top[0]:null);
+ add(1,k('Book of the Year')+(boy?'<div class="wr-cover big">'+thumbHtml(boy)+'</div><div class="wr-t">'+bt(boy)+'</div>':p('Not picked yet. Run the final in The Shelfies, or pick it on the Stats page.'))+'<div class="ln-actions" style="flex-direction:column;margin-top:16px"><button class="cta-button" onclick="event.stopPropagation(); shareYearImage('+y+')">📤 Share my '+y+'</button><button class="secondary-button" onclick="event.stopPropagation(); v15WrapPicks('+y+')">Choose my own picks</button><button class="secondary-button" onclick="event.stopPropagation(); closeArcadeStage()">Done</button></div>');
+ return out}
+openWrapped=function(y,i){
+ y=y||new Date().getFullYear();if(!finishedInYear(y).length){showToast('No finished books in '+y+' yet');return}
+ const l=slides(y);wr={i:0,n:l.length};openArcadeStage('✨ '+y+' wrapped','');const body=stageBody(true);
+ body.innerHTML='<div class="wr" onclick="wrGo(1)"><div class="wr-bars">'+l.map((_,i)=>'<i data-i="'+i+'"></i>').join('')+'</div>'+l.map((s,i)=>'<div class="wr-slide" data-i="'+i+'">'+s+'</div>').join('')+'<button class="wr-back" onclick="event.stopPropagation(); wrGo(-1)" aria-label="Back">‹</button></div>';
+ hydrateThumbs(body);wrGo(i||0)};
+window.v15WrapPicks=y=>{
+ const F=facts(y),P=F.P,l=F.bs.slice().sort((a,b)=>stripQuotes(a.title).localeCompare(stripQuotes(b.title))),opt=(list,v)=>'<option value="">Worked out for me</option>'+list.map(b=>'<option value="'+E(b._workId)+'"'+(b._workId===v?' selected':'')+'>'+bt(b)+'</option>').join('');
+ const sel=(f,n,c,list)=>'<h4 class="wr-h">'+n+'</h4>'+[...Array(c)].map((_,i)=>'<select class="simple-text-input" data-wp="'+f+'" aria-label="'+E(n)+(c>1?' '+(i+1):'')+'">'+opt(list,P[f]?.[i])+'</select>').join('');
+ openAppSheet('My '+y+' picks','<p>Your picks always win in Wrapped. Leave one alone and it is worked out from your ratings.</p><div id="wrPick">'+AW.map(a=>sel(...a,l)).join('')+(F.dnf.length?sel('dnf','Biggest did not finish letdown',1,F.dnf):'')+BF.map(([f,n,c])=>'<h4 class="wr-h">'+n+'</h4>'+[...Array(c)].map((_,i)=>'<input class="simple-text-input" data-wb="'+f+'" aria-label="'+E(n)+' '+(i+1)+'" placeholder="Name" value="'+E(P[f]?.[i]?.n)+'">').join('')).join('')+'<label class="wr-l"><input type="checkbox" id="wrMon"'+(P.months!==false?' checked':'')+'>Show months, if your dates are right</label></div><div class="v15Pick"><button type="button" class="cta-button" id="wrSave">Save my picks</button><button type="button" class="secondary-button" onclick="closeAppSheet()">Cancel</button></div>',{tall:true});
+ document.getElementById('wrSave').onclick=()=>{const n={...P,months:document.getElementById('wrMon').checked},host=document.getElementById('wrPick');
+  for(const f of new Set([...host.querySelectorAll('[data-wp]')].map(s=>s.dataset.wp)))n[f]=[...new Set([...host.querySelectorAll('[data-wp="'+f+'"]')].map(s=>s.value).filter(Boolean))];
+  for(const [f] of BF)n[f]=[...host.querySelectorAll('[data-wb="'+f+'"]')].map(s=>s.value.trim()).filter(Boolean).map(v=>(P[f]||[]).find(x=>x.n===v)||{n:v});
+  store.set(KEY,{...all(),[y]:n});closeAppSheet();showToast('Saved ✓');openWrapped(y)}};
+document.head.insertAdjacentHTML('beforeend','<style>.wr .wr-back{top:auto;bottom:10px;transform:none}.wr .wr-months{display:flex;flex-wrap:wrap;justify-content:center}.wr-row em{font-style:normal;font-size:calc(13px*var(--tsf,1));color:var(--text-muted)}.wr-row span{min-width:0;overflow-wrap:anywhere}.wr-row small{flex:none;max-width:45%;text-align:right}.wr-bk{padding:8px 12px;margin:6px 0;font-size:calc(15px*var(--tsf,1))}.wr-bk .book-thumb,.wr-bk img{width:40px!important;height:59px!important;flex:none;margin:0!important}.wr-q{margin:0;font-family:Georgia,serif;font-style:italic;font-size:calc(22px*var(--tsf,1));line-height:1.45;color:var(--text-parchment)}.wr-wall{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.wr-wall .book-thumb,.wr-wall img{width:36px!important;height:53px!important;margin:0!important;border-radius:3px}.wr-mw{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;text-align:left}.wr-mw small{color:var(--gold);font-size:calc(12px*var(--tsf,1))}.wr-mw .wr-wall{justify-content:flex-start;gap:3px}.wr-mw .book-thumb,.wr-mw img{width:26px!important;height:38px!important}.wr-h{margin:16px 0 6px}#wrPick .simple-text-input{margin-bottom:8px;min-height:44px;width:100%}.wr-l{display:flex;align-items:center;gap:12px;min-height:48px}.wr-l input{width:22px;height:22px;flex:none}</style>');
+})();
 </script><script>/* Patch notes for each approved update. A whole number is an update, a decimal is a patch. Newest last; the app shows the newest first. */
 (()=>{for(const n of [
 {v:'15.0',title:'One library behind everything',date:'28 Dec 2026',groups:{New:['Every app now reads and saves to one central database, so a change made in one place shows everywhere.','A database editor in Settings, with a warning before it opens.'],Improved:['The look of the app is unchanged.']}},
@@ -41687,7 +41794,9 @@ root.HostTrack={mount};
 {v:'19.5',title:'Small updates',date:'31 Dec 2026',groups:{New:['Restore a backup can also load a small update file. It corrects Goodreads scores and page counts only, shows the list first, and can be undone.']}},
 {v:'19.6',title:'A clean form for every new book',date:'31 Dec 2026',groups:{Fixed:['Add a book always starts empty. Page numbers, Goodreads scores and other details from the last book can no longer carry over.','The year and blurb from the book you pick in search are saved with it.']}},
 {v:'19.7',title:'Every author counts',date:'31 Dec 2026',groups:{Improved:['Books with two or more authors come up when you search for any of them, in any word order.','Search everything lists each author on their own, and counts wishlist books too.','Authors: a search no longer comes up empty because a filter was left on.']}},
-{v:'19.71',title:'Votes keep up with your reading',date:'31 Dec 2026',groups:{Improved:['The Shelfies notice books you finish after a vote. They step up against your winner, and the votes you already cast stay.','The Book of the Year final does the same when another month gets a winner.'],Fixed:['The family tree in full screen sits on solid black, so the page underneath no longer shows through.']}}
+{v:'19.71',title:'Votes keep up with your reading',date:'31 Dec 2026',groups:{Improved:['The Shelfies notice books you finish after a vote. They step up against your winner, and the votes you already cast stay.','The Book of the Year final does the same when another month gets a winner.'],Fixed:['The family tree in full screen sits on solid black, so the page underneath no longer shows through.']}},
+{v:'19.72',title:'Platinum trophies and release dates',date:'31 Dec 2026',groups:{New:['Eight Platinum trophies for big months, big years and steady reading.','Series lists the wishlist books that are coming soon. On release day a book moves to Just released for 60 days, and it stays on your wishlist.','Books with only a year wait in Release date not known yet. The app checks the book shops now and then, and a book joins Coming soon once its real date is found.','Wishlist has All, Released and Unreleased buttons, so you can hide books that aren’t out yet.','Tap a book in Coming soon to change its date, mark it already out or keep it in Coming soon.'],Improved:['Every book search finds authors by first name, surname or initials, co-authors too.','A blank chart says when it needs the internet, and shows by itself once you are back online.','The loading screen shows the version number at the bottom.'],Fixed:['On an iPhone Home Screen, the app sets its position again after opening, turning or typing, so taps land where you touch.']}},
+{v:'19.73',title:'Wrapped, your way',date:'31 Dec 2026',groups:{New:['Wrapped has new slides: your reader type, reading mood and top trope, worlds visited, a spice report, your top five, best story, romance and smut, your own awards, book BFs, you and Goodreads, books you put down, a quote of the year and every cover you finished.','Choose my own picks, on the last slide of Wrapped. Your picks always win over the worked out ones, and you can hide the months if your dates are guesses.'],Improved:['Small update files can now fix reading dates, notes, ratings, pairings and characters. You see every change first, and Undo puts it all back.','A finish date you guessed says about on the book’s page.']}}
 ])PATCH_NOTES.unshift(n);
 // Version 14 ran to 14.78, so its first nine read 14.01 to 14.09 and the numbers only ever go up.
 for(const n of PATCH_NOTES)n.v=n.v.replace(/^14\.([1-9])$/,'14.0$1')})();
@@ -41717,12 +41826,29 @@ root.HostColours={mount};
 })(globalThis);
 </script><script>// One Edit button per entry with every field open, one look-up inside it, and the reader's own notes.
 (function(root){'use strict';
+// A release date as the reader or the research wrote it: a day, a month, a year or TBA. out = the first day it counts as released.
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'],two2=n=>String(n).padStart(2,'0');
+function releaseOf(v){const s=String(v||'').trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/,/g,' ').replace(/\s+/g,' ');if(!s||s==='tba')return null;let y,m,d,x;
+ if(x=/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(s))[,y,m,d]=x;else if(x=/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(s))[,d,m,y]=x;else if(x=/^(?:(\d{1,2}) )?([a-z]{3,9}) (?:(\d{1,2}) )?(\d{4})$/.exec(s)){m=MON.findIndex(n=>n.startsWith(x[2]))+1;if(!m)return null;d=x[1]||x[3];y=x[4]}else if(x=/^(\d{4})$/.exec(s))y=x[1];else return null;
+ y=+y;m=+m||0;d=+d||0;if(m>12||d>31||d&&new Date(Date.UTC(y,m-1,d)).getUTCMonth()!==m-1)return null;const N=m?MON[m-1][0].toUpperCase()+MON[m-1].slice(1):'';
+ return {y,m,d,text:[d||'',N,y].filter(Boolean).join(' '),out:d?y+'-'+two2(m)+'-'+two2(d):m?(m===12?(y+1)+'-01-01':y+'-'+two2(m+1)+'-01'):(y+1)+'-01-01'}}
+// A store's date for a book, only when it is a real day that fits what is already known. The first and last day of a year are stores' placeholders.
+function releaseFound(day,f,year){const x=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(day||''));if(!x||/-(01-01|12-31)$/.test(x[0]))return '';const r=releaseOf(x[0]);if(!r)return '';const was=releaseOf(f.releaseAuto?'':f.releaseDate)||releaseOf(/\bdue out (?:on |in )?((?:\d{1,2} )?[A-Z][a-z]+ \d{4})/i.exec(String(f.synopsis||''))?.[1]);
+ if(was&&(was.d||r.y!==was.y||was.m&&r.m!==was.m))return '';if(year&&r.y<year||!year&&r.y<2027)return '';return r.text}
+// Where a wishlist book belongs: soon, just out (for 60 days) or neither. The reader's own choice comes first.
+function releaseState(f,o,today){const own=String(f.releaseDate||'').trim(),said=/\bdue out (?:on |in )?((?:\d{1,2} )?[A-Z][a-z]+ \d{4})/i.exec(String(f.synopsis||'')),known=releaseOf(own)||(own?null:releaseOf(said?.[1])),year=o.year;let r=known;
+ if(!r&&!own&&year)r=releaseOf(year);const tba=!r&&(/^tba$/i.test(own)||!year);const text=r?r.text:'Date to be announced',out=r?.out||'';
+ if(f.releaseState==='out')return {state:'none',text,out};if(f.releaseState==='soon')return {state:'soon',text,out:out||'9999'};
+ if(tba)return {state:'undated',text,out:'9999'};if(!r)return {state:'none',text,out};
+ if(!r.m&&!own&&r.y<=+today.slice(0,4)&&(o.added?o.added>=r.y+'-01-01':r.y<2027))return {state:'none',text,out};
+ if(out>today)return {state:r.m?'soon':'undated',text,out};if(!r.m)return {state:'none',text,out};
+ return {state:(new Date(today)-new Date(out))/864e5<=60?'new':'none',text,out}}
 const NOTE='user-note',LONG={long:1},T=(l,o={})=>[l,o];
 const F={summary:T('In one line'),description:T('Description',LONG),age:T('Age'),appearance:T('Looks',LONG),personality:T('Personality',LONG),powersAndStrengths:T('Powers and strengths',LONG),weaknessesAndLimits:T('Weaknesses and limits',LONG),howItIsMadeOrWorks:T('How it is made or works',LONG),whereItIs:T('Where it is'),aliases:T('Other names',{list:1,hint:'Put a comma between names'}),howItWorks:T('How this world works',LONG),subjects:T('What it’s about',{list:1,hint:'Put a comma between each one'}),fanWiki:T('Fan wiki link',{link:1})};
 const BASE=['summary','description'],THING=['summary','description','appearance','howItIsMadeOrWorks','powersAndStrengths','weaknessesAndLimits','aliases'];
 const KIND={character:['age','appearance','personality','powersAndStrengths','weaknessesAndLimits','summary','description','aliases'],place:['summary','description','whereItIs','appearance','aliases'],magicSystem:['summary','description','howItIsMadeOrWorks','powersAndStrengths','weaknessesAndLimits','aliases'],creature:['summary','description','appearance','whereItIs','powersAndStrengths','weaknessesAndLimits','howItIsMadeOrWorks','aliases'],item:THING,weapon:THING,vehicle:THING,law:['summary','description','howItIsMadeOrWorks'],faction:['summary','description','aliases'],world:['howItWorks','subjects','fanWiki']};KIND.power=KIND.magicSystem;
 // Book details that the older Edit and Add pages had no box for. [key, label, where it is kept, options]
-const BOOK=[['subtitle','Subtitle','work'],['publishedYear','First published','work',{year:1,hint:'A year, or TBA'}],['publisher','Publisher','edition'],['editionYear','Year of this edition','edition',{year:1}],['editionName','Edition name','edition',{hint:'For example, 10th anniversary edition'}],['illustrationNotes','Illustrations','edition'],['pointOfView','Told by','work',{list:1,hint:'Put a comma between names'}],['worldMapName','Where it is set','work'],['comingNext','Coming next','work'],['bookPage','Book page link','work',{link:1}],['fanWiki','Fan wiki link','work',{link:1}],['howItWorks','How this world works','world',LONG],['subjects','What it’s about','world',{list:1,hint:'Put a comma between each one'}]];
+const BOOK=[['subtitle','Subtitle','work'],['publishedYear','First published','work',{year:1,hint:'A year, or TBA'}],['releaseDate','Release date','work',{hint:'For example 12 August 2027, August 2027, 2027 or TBA'}],['releaseState','','work',{hide:1}],['releaseAuto','','work',{hide:1}],['publisher','Publisher','edition'],['editionYear','Year of this edition','edition',{year:1}],['editionName','Edition name','edition',{hint:'For example, 10th anniversary edition'}],['illustrationNotes','Illustrations','edition'],['pointOfView','Told by','work',{list:1,hint:'Put a comma between names'}],['worldMapName','Where it is set','work'],['comingNext','Coming next','work'],['bookPage','Book page link','work',{link:1}],['fanWiki','Fan wiki link','work',{link:1}],['howItWorks','How this world works','world',LONG],['subjects','What it’s about','world',{list:1,hint:'Put a comma between each one'}]];
 for(const [k,l,on,long]of [...root.HostLoreBridge.MORE,...root.HostLoreBridge.LATER]){F[k]||=T(l,k==='traits'?{list:1,hint:'Put a comma between each one'}:long?LONG:{});for(const x of on){const a=KIND[x]=[...(KIND[x]||BASE)];if(!a.includes(k))a.push(k)}}
 const blank=v=>v==null||v===''||Array.isArray(v)&&!v.length||typeof v==='string'&&(/^(?:unknown|TB[AC])$/i.test(v.trim())||NOWIKI.test(v.trim()));
 const NOWIKI=/^(?:not? (?:in the )?fan wiki|no public information)/i;
@@ -41822,9 +41948,34 @@ function mount({UI,notify,entityId,visible,openEditor,saveExisting}){
   h=h.replace(/<div class="as-actions"><button[^>]*r78WorldTools[^>]*>Edit this world<\/button><\/div>/,'').replace(/<div class="lw-acts r68-acts">[\s\S]*?<\/div>/,'');return h.replace(/>0 books? · /,'>On your wishlist · ')+noteBox(id)+two(id,w,'world','')}catch(e){console.warn('World buttons',e);return h}};
  root.v15TwoButtons=two;root.v15NoteBox=noteBox;
  /* ---- Books: every detail on the Edit and Add pages ---- */
+ /* ---- Coming soon: wishlist books by release date ---- */
+ let allSoon=false;const comingOf=b=>{const w=rec(b._workId);return w?releaseState(w.fields,{year:w.published_year||(/^\d{4}$/.test(w.fields.publishedYear)?+w.fields.publishedYear:null),added:b.dateAdded},todayISO()):null};
+ root.v15Unreleased=b=>['soon','undated'].includes(comingOf(b)?.state);
+ root.v15Coming=()=>UI.snapshot?prospects.map(b=>({b,r:comingOf(b)})).filter(x=>x.r&&x.r.state!=='none').sort((a,b)=>a.r.out.localeCompare(b.r.out)||a.b.title.localeCompare(b.b.title)):[];
+ root.v15ComingHtml=()=>{const l=root.v15Coming(),soon=l.filter(x=>x.r.state==='soon'),fresh=l.filter(x=>x.r.state==='new').reverse(),dim=l.filter(x=>x.r.state==='undated'),row=({b,r})=>'<button type="button" class="series-up v15-soon" onclick="v15ComingEdit('+q(b._workId)+')"><b>'+E(stripQuotes(b.title))+'</b><span>'+E(r.text)+' ›</span></button>',
+  box=(t,x,more)=>x.length?'<div class="chart-card"><div class="chart-title">'+t+'</div>'+x.map(row).join('')+(more||'')+'</div>':'';
+  return box('🎉 Just released from your wishlist',fresh)+box('📅 Coming soon from your wishlist',allSoon?soon:soon.slice(0,8),soon.length>8?'<button type="button" class="secondary-button" style="width:100%;margin-top:10px" onclick="v15ComingAll()">'+(allSoon?'Show fewer':'Show all '+soon.length)+'</button>':'')+(dim.length?'<details class="chart-card v15-undated"'+(dimOpen?' open':'')+' ontoggle="v15DimOpen(this.open)"><summary class="chart-title">🗓️ Release date not known yet · '+dim.length+'</summary><p class="label-hint">The app checks for a real date now and then. A book joins Coming soon once its month or day is known.</p>'+dim.map(row).join('')+'<button type="button" class="secondary-button" style="width:100%;margin-top:10px" onclick="v15ReleaseCheck(this)">🔎 Check for dates now</button></details>':'')};let dimOpen=false;root.v15DimOpen=v=>{dimOpen=v};
+ // Looks for exact release days in the book shops' free lists. It only fills what is missing or what it found itself, never a date the reader typed.
+ const SEEN='barbies_release_checks',nap=n=>new Promise(r=>setTimeout(r,n));let checking=false;
+ async function dayFor(b,f,year){const got=[],fit=(t,a,d)=>{if(titleOk(t||'',b.title)&&authorMatch(b.author,a)==='confirmed'){const x=releaseFound(d,f,year);if(x)got.push(x)}},term=encodeURIComponent(stripQuotes(b.title)+' '+displayAuthor(b.author).split(',')[0]);let ok=false;
+  try{const j=await lkJson('https://itunes.apple.com/search?media=ebook&entity=ebook&limit=10&country=US&term='+term,1);if(j){ok=true;for(const x of j.results||[])fit(x.trackName,[x.artistName],x.releaseDate)}}catch{}
+  if(!got.length)try{const j=await lkJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(validISBN(b.isbn)?'isbn:'+validISBN(b.isbn):'intitle:"'+stripQuotes(b.title)+'" inauthor:'+(authorSurname(b.author)||''))+'&maxResults=5',1);if(j){ok=true;for(const x of j.items||[])fit(x.volumeInfo?.title,x.volumeInfo?.authors,x.volumeInfo?.publishedDate)}}catch{}
+  return {ok,day:got[0]||''}}
+ const dueCheck=(x,seen,today)=>{const f=rec(x.b._workId).fields,since=seen[x.b._workId]?(new Date(today)-new Date(seen[x.b._workId]))/864e5:999,left=x.r.out==='9999'?999:(new Date(x.r.out)-new Date(today))/864e5;if(f.releaseState||f.releaseDate&&!f.releaseAuto&&releaseOf(f.releaseDate)?.d)return false;if(x.r.state==='undated')return since>=30;const exact=f.releaseAuto||/^\d/.test(x.r.text)&&x.r.text.includes(' ');return x.r.state==='soon'&&left<=(exact?30:60)&&since>=14};
+ async function checkDates(list,gap,say){if(checking||!UI.engine||navigator.onLine===false)return -1;checking=true;let n=0,done=0;try{for(const {b} of list){const w=rec(b._workId);if(!w)continue;say?.(++done,list.length);const a=await dayFor(b,w.fields,w.published_year);for(let i=0;i<20&&UI.working;i++)await nap(500);
+   if(a.ok){const s=store.get(SEEN,{})||{};s[b._workId]=todayISO();store.set(SEEN,s)}if(a.day&&a.day!==w.fields.releaseDate&&await save('book-details',rs=>bookOps(rs,b._workId,{releaseDate:a.day,releaseAuto:true}))!==false)n++;if(done<list.length)await nap(gap)}}finally{checking=false}return n}
+ root.v15ReleaseCheck=async btn=>{const l=root.v15Coming().filter(x=>x.r.state==='undated');btn.disabled=true;const n=await checkDates(l,3200,(i,t)=>{btn.textContent='Checking '+i+' of '+t+'…'});showToast(n<0?'That needs the internet. Try again in a moment.':n?n+(n===1?' date found and saved':' dates found and saved'):'No dates announced in the book shops yet');if(currentView==='series'||document.getElementById('seriesTrackerMount')?.offsetParent)renderSeriesView()};
+ // By itself: at most four books a day, well after opening.
+ root.v15ReleaseAuto=()=>{const today=todayISO(),s=store.get(SEEN,{})||{};if(Object.values(s).filter(d=>d===today).length>=4)return Promise.resolve(0);return checkDates(root.v15Coming().filter(x=>dueCheck(x,s,today)).sort((a,b)=>a.r.out.localeCompare(b.r.out)).slice(0,4),5000)};root.v15ReleaseDue=(d)=>root.v15Coming().filter(x=>dueCheck(x,store.get(SEEN,{})||{},d||todayISO())).map(x=>x.b.title);
+ setTimeout(()=>{void Promise.resolve(root.v15Opened).then(()=>root.v15ReleaseAuto()).catch(()=>{})},45000);
+ root.v15ComingAll=()=>{allSoon=!allSoon;renderSeriesView()};
+ root.v15ComingEdit=work=>{const w=rec(work),b=[...prospects,...books].find(x=>x._workId===work);if(!w||!b)return;const r=comingOf(b),mine=w.fields.releaseState;
+  openAppSheet('📅 '+stripQuotes(b.title),'<p class="as-p">'+(r.out&&r.out!=='9999'?'Release: <b>'+E(r.text)+'</b>. ':'No release date yet. ')+(mine==='out'?'You marked it as already out.':mine==='soon'?'You are keeping it in Coming soon.':'It moves by itself when it comes out, and stays on your wishlist.')+'</p><label class="modal-label" for="v15RelDate">Release date</label><input id="v15RelDate" class="simple-text-input" placeholder="12 August 2027, August 2027, 2027 or TBA" value="'+E(w.fields.releaseDate||(r.out!=='9999'?r.text:''))+'"><p class="label-hint" id="v15RelSay" role="status"></p><div class="ln-actions" style="flex-direction:column"><button class="cta-button" onclick="v15ComingSet('+q(work)+',null)">Save the date</button><button class="secondary-button" onclick="v15ComingSet('+q(work)+',\'out\')">Already out</button><button class="secondary-button" onclick="v15ComingSet('+q(work)+',\'soon\')">Keep in Coming soon</button><button class="secondary-button" onclick="closeAppSheet();setTimeout(()=>openInfoCardOverlay('+q(b.id)+','+prospects.includes(b)+'),220)">Open the book</button></div>')};
+ root.v15ComingSet=async(work,state)=>{const c={releaseState:state};if(!state){const v=document.getElementById('v15RelDate')?.value.trim()||'';if(v&&!/^tba$/i.test(v)&&!releaseOf(v)){document.getElementById('v15RelSay').textContent='Write it like 12 August 2027, August 2027, 2027 or TBA.';return}c.releaseAuto=null;c.releaseDate=v?(/^tba$/i.test(v)?'TBA':releaseOf(v).text):null}
+  if(await save('book-details',rs=>bookOps(rs,work,c))===false)return;closeAppSheet();renderSeriesView();showToast(state==='out'?'Moved out of Coming soon':state==='soon'?'Kept in Coming soon':'Date saved ✓')};
  const castOf=work=>n=>{const t=n.toLowerCase();for(const a of all('appearances'))if(a.work_id===work){const c=rec(a.entity_id);if(c?.entity_type==='characters'&&c.name.toLowerCase()===t)return {characterId:c.id,name:c.name}}return null};
  const bf=Object.fromEntries(BOOK.map(([k,l,,o])=>[k,[l,o||{}]]));let vals={};
- const section=(id,v)=>'<div class="modal-section v15more" id="'+id+'"'+(id==='v15BookMore'?' data-tab="details"':'')+'><div class="modal-section-label">More details</div>'+BOOK.map(([k,l,,o])=>box(k,[l,o||{}],v[k],id+'_')).join('')+'</div>';
+ const section=(id,v)=>'<div class="modal-section v15more" id="'+id+'"'+(id==='v15BookMore'?' data-tab="details"':'')+'><div class="modal-section-label">More details</div>'+BOOK.filter(b=>!b[3]?.hide).map(([k,l,,o])=>box(k,[l,o||{}],v[k],id+'_')).join('')+'</div>';
  function editMore(){document.getElementById('v15BookMore')?.remove();const b=currentBook,at=[...document.querySelectorAll('#modal .modal-section[data-tab="details"]')].pop();if(!UI.snapshot||!b?._workId||!at)return;vals=bookValues(rec,b._workId,editionOf);const anchor=[...document.querySelectorAll('#modal .modal-section[data-tab="details"]')].find(s=>s.querySelector('#editTitle'))||at;anchor.insertAdjacentHTML('afterend',section('v15BookMore',vals));
   const m=document.getElementById('v15BookMore');m.insertAdjacentHTML('beforeend','<button type="button" class="secondary-button" style="width:100%;margin-top:14px" id="v15BookDb">Edit in database</button>');document.getElementById('v15BookDb').onclick=()=>{const w=b._workId,wish=currentBookIsProspect,id=b.id;root.v15EditDb(w,()=>openInfoCardOverlay(id,wish))};lookRow()}
  // Finds a book's own page without a key: its Wikipedia article, only when both the title and the author match.
@@ -41839,7 +41990,7 @@ function mount({UI,notify,entityId,visible,openEditor,saveExisting}){
   document.getElementById('v15BookLook').onclick=e=>{const b=e.currentTarget;void(typeof qKey==='function'&&qKey()&&navigator.onLine?osEdGemini(b):osEdAuto(b));void fillLinks('v15BookMore',document.getElementById('editTitle')?.value,document.getElementById('editAuthor')?.value)}}
  const p0=pivotToConfigurationModal;pivotToConfigurationModal=function(){const r=p0.apply(this,arguments);try{editMore()}catch(e){console.warn('More details',e)}setTimeout(lookRow,60);return r};
  /* ---- Every look-up asks for every detail the database keeps ---- */
- const XK=BOOK.map(b=>b[0]).filter(k=>k!=='publishedYear'),wants=k=>'"'+k+'" ('+bf[k][0].toLowerCase()+(bf[k][1].list?', a list':bf[k][1].link?', the full https address of a page you have seen':'')+')';
+ const XK=BOOK.map(b=>b[0]).filter(k=>!['publishedYear','releaseDate','releaseState','releaseAuto'].includes(k)),wants=k=>'"'+k+'" ('+bf[k][0].toLowerCase()+(bf[k][1].list?', a list':bf[k][1].link?', the full https address of a page you have seen':'')+')';
  const blanksOf=b=>{if(!b?._workId)return [];const v=bookValues(rec,b._workId,editionOf),no=rec(b._workId)?.fields?.noneOf||{};return XK.filter(k=>blank(v[k])&&!no[k])};
  const x0=fxPrompt;fxPrompt=function(list){const s=x0.apply(this,arguments);if(R76F.only)return s;const need=[...new Set((Array.isArray(list)?list:[]).flatMap(blanksOf))];return need.length?s+'\n\nThese fields are allowed too. For each book, add the ones you can confirm: '+need.map(wants).join(', ')+'. "howItWorks" says how the world of the book works and "subjects" is a short list of what it is about, both without spoilers.':s};
  const good=(k,v)=>{const s=text(v).trim();return !s||blank(v)||s.length>4000||/^(?:n\/a|none|not (?:stated|known|published))/i.test(s)||bf[k][1].link&&!/^https:\/\/[^\s.]+\.[^\s]+$/.test(s)?'':s};
@@ -41864,7 +42015,7 @@ function mount({UI,notify,entityId,visible,openEditor,saveExisting}){
  const i0=openInfoCardOverlay;openInfoCardOverlay=async function(id,wish=false){const r=await i0.apply(this,arguments),b=currentBook;if(UI.engine&&b?._workId){UI.reopen=()=>openInfoCardOverlay(id,wish);for(const side of ['infoCardFront','infoCardBack']){const h=document.getElementById(side);h?.querySelectorAll('.r69-fill').forEach(n=>n.remove());for(const n of h?.querySelectorAll('.tc-actions button')||[])if(n.textContent.trim()==='Close'){n.textContent='Edit in database';n.removeAttribute('onclick');n.onclick=ev=>{ev.stopPropagation();root.v15EditDb(b._workId,()=>openInfoCardOverlay(id,wish))}}}
   const back=document.querySelector('#infoCardBack .tc-back-scroll'),l=notes(b._workId).filter(n=>!n.book);if(back)back.insertAdjacentHTML('beforeend','<div class="tc-back-sec"><div class="tc-back-h">My notes</div>'+l.map(n=>'<div class="tc-back-b" style="white-space:pre-wrap;margin-bottom:6px">'+E(n.text)+'</div>').join('')+'<button class="lb-chip" onclick="event.stopPropagation();v15Note('+q(b._workId)+')">＋ Add a note</button></div>')}return r};
 }
-root.HostEntries={mount,bookOps,bookValues,answerOf,noteOps,read,BOOK,NOTE};if(typeof module!=='undefined')module.exports=root.HostEntries;
+root.HostEntries={mount,releaseOf,releaseState,releaseFound,bookOps,bookValues,answerOf,noteOps,read,BOOK,NOTE};if(typeof module!=='undefined')module.exports=root.HostEntries;
 })(globalThis);
 </script><script>// Edits made in the database editor wait here, in memory only, until Save is confirmed. Closing the app drops them.
 (function(root){'use strict';
@@ -43001,30 +43152,45 @@ function restoreSheet(state,when){return UI.engine.snapshot().then(now=>new Prom
  +'<div class="v15Pick"><button type="button" class="cta-button" id="v15FillIn">Fill in blanks only</button><p>Adds what is missing here. Anything you already have stays exactly as it is.</p><button type="button" class="secondary-button" id="v15Swap">Replace everything</button><p>Makes this library match the backup exactly. What you have now is kept, so you can go back.</p><button type="button" class="secondary-button" id="v15NoRestore">Cancel</button></div>');
  const go=how=>async()=>{for(const i of ['v15FillIn','v15Swap','v15NoRestore'])if(el(i))el(i).disabled=true;if(how){el(how==='all'?'v15Swap':'v15FillIn').textContent='Restoring…';await nextPaint();try{await restoreWith(state,how);closeAppSheet();done(true)}catch(e){closeAppSheet();notify('Nothing was changed: '+e.message);done(false)}}else{closeAppSheet();done(false)}};
  el('v15FillIn').onclick=go('blanks');el('v15Swap').onclick=go('all');el('v15NoRestore').onclick=go(null)}))}
-// A small update file corrects Goodreads scores and page counts, nothing else. Anything changed by hand since the file was made is left alone.
-async function fixWrite(list){settled();UI.working=true;try{await UI.queue.idle();await UI.domain.flush();const s=await UI.engine.snapshot(),m=new Map(s.records.map(r=>[r.id,r])),out=new Map(),get=(id,t)=>{const r=out.get(id)||m.get(id);if(r?.entity_type!==t)throw Error('A book in this list has gone.');return r},back=[];
+// A small update file corrects the details it lists, nothing else. Anything changed by hand since the file was made is left alone.
+async function fixWrite(list){settled();UI.working=true;try{await UI.queue.idle();await UI.domain.flush();const s=await UI.engine.snapshot(),m=new Map(s.records.map(r=>[r.id,r])),out=new Map(),get=(id,t)=>{const r=out.get(id)||m.get(id);if(r?.entity_type!==t)throw Error('A book in this list has gone.');return r},back=[],gone=[],later=[];
  for(const c of list){
+  if(c.kind==='x'){const undo={...c,sets:[],add:[],del:[],keep:{}};
+   for(const x of c.sets||[]){const r=get(x.id,x.type),f={...r.fields},was={};for(const k in x.set){was[k]=f[k]===undefined?'\u0000':f[k];if(x.set[k]==='\u0000')delete f[k];else f[k]=x.set[k]}out.set(r.id,{...r,fields:f});undo.sets.push({id:x.id,type:x.type,set:was})}
+   for(const x of c.add||[])if(!m.has(x.id)){out.set(x.id,x);undo.del.push(x.id)}
+   for(const id of c.del||[]){const r=m.get(id);if(r){gone.push(id);undo.add.push(r)}}
+   for(const k in c.keep||{}){undo.keep[k]=store.get(k,null);later.push(()=>store.set(k,c.keep[k]))}
+   back.push(undo);continue}
   if(c.kind==='gr'){const r=get(c.work,'works');back.push({...c,to:r.fields.goodreadsRating??null});out.set(r.id,{...r,fields:{...r.fields,goodreadsRating:c.to,grRating:c.to}});continue}
   const e=get(c.edition,'editions'),was=e.pages??0;out.set(e.id,{...e,pages:c.to,...(e.fields&&'pages'in e.fields?{fields:{...e.fields,pages:c.to}}:{})});
   // A finished book stays finished: its last page moves with the page count.
   const r=s.records.find(r=>r.entity_type==='reading'&&r.library_id===c.holding);if(r&&was&&r.fields.currentPage===was&&/^(Complete|Old)$/.test(r.fields.status||''))out.set(r.id,{...r,fields:{...r.fields,currentPage:c.to}});
   back.push({...c,to:was})}
- await UI.engine.commit([...out.values()].map(record=>({op:'put',record})),{expectedRevision:s.revision,label:'book-details-update'});await refresh();scheduleQuick();writeDiskBackupSoon();return back}finally{UI.working=false}}
+ await UI.engine.commit([...[...out.values()].map(record=>({op:'put',record})),...gone.map(id=>({op:'remove',id}))],{expectedRevision:s.revision,label:'book-details-update'});for(const f of later)f();await refresh();scheduleQuick();writeDiskBackupSoon();return back}finally{UI.working=false}}
 async function fixSheet(packet){
  settled();const all=[...books,...prospects],isbn=v=>String(v||'').replace(/[^0-9Xx]/g,''),count=(k,one,many)=>k+' '+(k===1?one:many);
  const read=(list,kind,field,good,show)=>{const o={kind,go:[],same:0,mine:0,gone:0};for(const x of list||[]){if(!good(x.now))continue;const b=all.find(b=>b._workId===x.work&&b.title===x.title)||all.find(b=>isbn(x.isbn).length>9&&isbn(b.isbn)===isbn(x.isbn)),v=b&&(b[field]||null);
   if(!b)o.gone++;else if(v===x.now)o.same++;else if(v!=null&&v!==x.was)o.mine++;else o.go.push({kind,to:x.now,work:b._workId,edition:b._editionId,holding:b._holdingId,t:b.title,d:(v==null?'Blank':show(v))+' → '+show(x.now)})}return o};
- const sets=[['Goodreads scores',read(packet.scores,'gr','grRating',v=>Number.isFinite(v)&&v>0&&v<=5,v=>Number(v).toFixed(2))],['Page counts',read(packet.pages,'pg','pages',v=>Number.isSafeInteger(v)&&v>0,v=>v+' pages')]],open=sets.filter(x=>x[1].go.length),sum=k=>sets.reduce((n,x)=>n+x[1][k],0);
+ const sets=[['Goodreads scores',read(packet.scores,'gr','grRating',v=>Number.isFinite(v)&&v>0&&v<=5,v=>Number(v).toFixed(2))],['Page counts',read(packet.pages,'pg','pages',v=>Number.isSafeInteger(v)&&v>0,v=>v+' pages')]],open=[],sum=k=>sets.reduce((n,x)=>n+x[1][k],0);
+ // Dates, notes and other details: each line names what it changes and what that said when the file was made.
+ if(packet.more?.length){const R=(await UI.engine.snapshot()).records,ids=new Map(R.map(x=>[x.id,x])),hold=new Map(R.filter(x=>x.entity_type==='library'&&x.collection!=='wishlist').map(x=>[x.work_id,x.id])),canon=v=>JSON.stringify(v===undefined?null:v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+  const find=x=>x.id?ids.get(x.id):x.type==='reading'||x.type==='personal'?R.find(r=>r.entity_type===x.type&&r.library_id===hold.get(x.work)):R.find(r=>r.entity_type===x.type&&(r.id===x.work||r.work_id===x.work));
+  packet.more.forEach((g,i)=>{const o={kind:'x'+i,go:[],same:0,mine:0,gone:0};for(const l of g.list){let same=true,mine=false,lost=false;const out=[];
+    for(const x of l.sets||[]){const r=find(x);if(!r||r.entity_type!==x.type){lost=true;break}const set={};for(const k in x.set){const [was,now]=x.set[k],v=canon(r.fields?.[k]);if(v===canon(now))continue;same=false;if(v!==canon(was))mine=true;set[k]=now}if(Object.keys(set).length)out.push({id:r.id,type:x.type,set})}
+    const add=(l.add||[]).filter(x=>!ids.has(x.id)),keep={};if(add.length)same=false;for(const k in l.keep||{}){const v=store.get(k,null);if(canon(v)!==canon(l.keep[k])){same=false;if(v&&Object.keys(v).length)mine=true;keep[k]=l.keep[k]}}
+    if(lost)o.gone++;else if(same)o.same++;else if(mine)o.mine++;else o.go.push({kind:'x',sets:out,add,keep,t:l.t,d:l.d})}
+   sets.push([g.t,o])})}
+ open.push(...sets.filter(x=>x[1].go.length));
  el('appToast')?.classList.remove('show');
  return new Promise(done=>{const end=v=>{closeAppSheet();done(v)};
  openAppSheet('Update book details','<p>'+(open.length?'Pick what to update. Nothing else about these books changes.':'Everything in this file is already saved.')+'</p>'+open.map(([t,x])=>'<label style="display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600"><input type="checkbox" data-fix="'+x.kind+'" checked style="width:22px;height:22px;flex:none">'+t+' ('+x.go.length+')</label>').join('')
-  +(sum('same')&&open.length?'<p class="label-hint">'+count(sum('same'),'is','are')+' already right.</p>':'')+(sum('mine')?'<p class="label-hint">You changed '+sum('mine')+' yourself, so '+(sum('mine')===1?'it stays':'they stay')+'.</p>':'')+(sum('gone')?'<p class="label-hint">'+count(sum('gone'),'book isn’t','books aren’t')+' in your library.</p>':'')
+  +(sum('same')&&open.length?'<p class="label-hint">'+count(sum('same'),'is','are')+' already right.</p>':'')+(sum('mine')?'<p class="label-hint">You changed '+sum('mine')+' yourself, so '+(sum('mine')===1?'it stays':'they stay')+'.</p>':'')+(sum('gone')?'<p class="label-hint">'+count(sum('gone'),'entry isn’t','entries aren’t')+' in your library.</p>':'')
   +'<div class="v15Pick">'+(open.length?'<button type="button" class="cta-button" id="v15Fix">Update</button>':'')+'<button type="button" class="secondary-button" id="v15NoFix">'+(open.length?'Cancel':'Close')+'</button></div>'+open.map(([t,x])=>'<h4 style="margin:18px 0 4px">'+t+'</h4><ul class="v15Lines">'+x.go.map(c=>'<li><b>'+escapeHtml(c.t)+'</b><span>'+escapeHtml(c.d)+'</span></li>').join('')+'</ul>').join(''),{tall:sum('go')>4||open.some(x=>x[1].go.length>4)});
  el('v15NoFix').onclick=()=>end(false);if(!open.length)return;
  const ticks=()=>open.filter(([,x])=>document.querySelector('[data-fix="'+x.kind+'"]').checked).flatMap(([,x])=>x.go);for(const b of document.querySelectorAll('[data-fix]'))b.onchange=()=>{el('v15Fix').disabled=!ticks().length};
  el('v15Fix').onclick=async e=>{const list=ticks();e.target.disabled=el('v15NoFix').disabled=true;e.target.textContent='Updating…';await nextPaint();let back;
   try{back=await fixWrite(list)}catch(x){end(false);return notify('Nothing was changed: '+x.message)}
-  const n=k=>list.filter(c=>c.kind===k).length;openAppSheet('Updated','<p>'+[n('gr')&&count(n('gr'),'Goodreads score','Goodreads scores'),n('pg')&&count(n('pg'),'page count','page counts')].filter(Boolean).join(' and ')+' updated.</p><div class="v15Pick"><button type="button" class="cta-button" id="v15FixOk">Done</button><button type="button" class="secondary-button" id="v15FixUndo">Undo</button></div>');
+  const n=k=>list.filter(c=>c.kind===k).length;openAppSheet('Updated','<p>'+[n('gr')&&count(n('gr'),'Goodreads score','Goodreads scores'),n('pg')&&count(n('pg'),'page count','page counts'),n('x')&&count(n('x'),'other detail','other details')].filter(Boolean).join(', ')+' updated.</p><div class="v15Pick"><button type="button" class="cta-button" id="v15FixOk">Done</button><button type="button" class="secondary-button" id="v15FixUndo">Undo</button></div>');
   el('v15FixOk').onclick=()=>end(true);el('v15FixUndo').onclick=async()=>{try{await fixWrite(back);end(false);notify('Everything is back as it was.')}catch(x){notify('Not undone: '+x.message)}}}})}
 async function restorePacket(packet){
  if(packet?.format==='barbies-scores'){if(!UI.engine)throw Error('Open your library first, then load this file.');return fixSheet(packet)}
