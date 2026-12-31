@@ -7380,7 +7380,7 @@ window.introLetters = function (own, word) { var n = 0; [['identOwn', own], ['id
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "18.17";
+const SYSTEM_BUILD_VERSION = "19.7";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -41674,15 +41674,17 @@ root.HostTrack={mount};
 {v:'18.7',title:'Big backups',date:'31 Dec 2026',groups:{Improved:['Restoring reads large backup and recovery files in small pieces, so they need far less memory on a phone.','Saving a backup works the same way.']}},
 {v:'18.8',title:'Home panels',date:'31 Dec 2026',groups:{Fixed:['Every panel on Home is only as tall as what is in it, so the empty gaps are gone.','The books and the dots under them sit closer together.']}},
 {v:'18.9',title:'Small tidy ups',date:'31 Dec 2026',groups:{Fixed:['My spice rating stays off a book until you have rated it.','A book page no longer repeats its title above the summary.','Long titles on cards no longer run into the line below.']}},
-{v:'18.10',title:'The Orbit keeps its buttons',date:'31 Dec 2026',groups:{Fixed:['The buttons at the bottom of The Orbit always come back when you open it again or switch the opening, closing or smooth mode.','Leaving The Orbit in full screen no longer brings it back without buttons.','Cancel shows while you are picking a spot for a book.']}},
-{v:'18.11',title:'A clearer Home',date:'31 Dec 2026',groups:{Improved:['Every section on Home now keeps its apps in named groups. Tap a group, or keep swiping to reach the next one.','Each section says what it holds and what you can do there.','All apps lists everything in the same order. No app has been removed.']}},
-{v:'18.12',title:'Easy tracking',date:'31 Dec 2026',groups:{New:['Your current book on Home has a page slider, quick page buttons, Finished it, Rate, Tropes, Timer and a cover you can tap to change.','Finished it opens one short sheet for the date, stars, spice, tropes and thoughts. The book is already saved, so you can just close it.','Quick edit on every book card: cover, status, copy, rating, spice and tropes in one place.'],Improved:['Continue reading uses the same simple layout.','The Now reading strip can mark a book as finished.']}},
-{v:'18.13',title:'Ratings out of 10',date:'31 Dec 2026',groups:{Improved:['Your rating is ten stars everywhere. Tap a star once for a whole star, and the same star again for a half.'],Fixed:['Book pages, cards, notes, the Glossary and The Orbit all show your rating out of 10. Goodreads stays out of 5, and is doubled behind the scenes when the two are compared.']}},
-{v:'18.14',title:'Chilli peppers are back',date:'31 Dec 2026',groups:{Improved:['Pick spice by tapping chilli peppers, or Clean. Book cards, book pages, notes and edit forms show peppers too.']}},
-{v:'18.15',title:'Small updates',date:'31 Dec 2026',groups:{New:['Restore a backup can also load a small update file. It corrects Goodreads scores and page counts only, shows the list first, and can be undone.']}},
-{v:'18.16',title:'A clean form for every new book',date:'31 Dec 2026',groups:{Fixed:['Add a book always starts empty. Page numbers, Goodreads scores and other details from the last book can no longer carry over.','The year and blurb from the book you pick in search are saved with it.']}},
-{v:'18.17',title:'Every author counts',date:'31 Dec 2026',groups:{Improved:['Books with two or more authors come up when you search for any of them, in any word order.','Search everything lists each author on their own, and counts wishlist books too.','Authors: a search no longer comes up empty because a filter was left on.']}}
-])PATCH_NOTES.unshift(n)})();
+{v:'19.0',title:'The Orbit keeps its buttons',date:'31 Dec 2026',groups:{Fixed:['The buttons at the bottom of The Orbit always come back when you open it again or switch the opening, closing or smooth mode.','Leaving The Orbit in full screen no longer brings it back without buttons.','Cancel shows while you are picking a spot for a book.']}},
+{v:'19.1',title:'A clearer Home',date:'31 Dec 2026',groups:{Improved:['Every section on Home now keeps its apps in named groups. Tap a group, or keep swiping to reach the next one.','Each section says what it holds and what you can do there.','All apps lists everything in the same order. No app has been removed.']}},
+{v:'19.2',title:'Easy tracking',date:'31 Dec 2026',groups:{New:['Your current book on Home has a page slider, quick page buttons, Finished it, Rate, Tropes, Timer and a cover you can tap to change.','Finished it opens one short sheet for the date, stars, spice, tropes and thoughts. The book is already saved, so you can just close it.','Quick edit on every book card: cover, status, copy, rating, spice and tropes in one place.'],Improved:['Continue reading uses the same simple layout.','The Now reading strip can mark a book as finished.']}},
+{v:'19.3',title:'Ratings out of 10',date:'31 Dec 2026',groups:{Improved:['Your rating is ten stars everywhere. Tap a star once for a whole star, and the same star again for a half.'],Fixed:['Book pages, cards, notes, the Glossary and The Orbit all show your rating out of 10. Goodreads stays out of 5, and is doubled behind the scenes when the two are compared.']}},
+{v:'19.4',title:'Chilli peppers are back',date:'31 Dec 2026',groups:{Improved:['Pick spice by tapping chilli peppers, or Clean. Book cards, book pages, notes and edit forms show peppers too.']}},
+{v:'19.5',title:'Small updates',date:'31 Dec 2026',groups:{New:['Restore a backup can also load a small update file. It corrects Goodreads scores and page counts only, shows the list first, and can be undone.']}},
+{v:'19.6',title:'A clean form for every new book',date:'31 Dec 2026',groups:{Fixed:['Add a book always starts empty. Page numbers, Goodreads scores and other details from the last book can no longer carry over.','The year and blurb from the book you pick in search are saved with it.']}},
+{v:'19.7',title:'Every author counts',date:'31 Dec 2026',groups:{Improved:['Books with two or more authors come up when you search for any of them, in any word order.','Search everything lists each author on their own, and counts wishlist books too.','Authors: a search no longer comes up empty because a filter was left on.']}}
+])PATCH_NOTES.unshift(n);
+// Version 14 ran to 14.78, so its first nine read 14.01 to 14.09 and the numbers only ever go up.
+for(const n of PATCH_NOTES)n.v=n.v.replace(/^14\.([1-9])$/,'14.0$1')})();
 </script><script>/* Every app has its own colour and icon, and the main buttons on its pages wear that colour. The theme itself is untouched. */
 (function(root){
 'use strict';
