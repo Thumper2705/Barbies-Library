@@ -6444,7 +6444,7 @@ const indexedDB={open:(name,...args)=>window.indexedDB.open('v15-rc-legacy:'+nam
     <div class="loading-pct" id="loadingPct">0%</div>
     <div class="header-sub" id="loadingStatusText">Opening your library…</div>
   </div>
-  <div class="id-skip">Tap to skip</div><div class="id-ver">Version 19.75</div>
+  <div class="id-skip">Tap to skip</div><div class="id-ver">Version 19.76</div>
 </div>
 <script>
 // The name in letters, ready from the first moment so it keeps time with the temple.
@@ -7383,7 +7383,7 @@ window.introLetters = function (own, word) { var n = 0; [['identOwn', own], ['id
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "19.75";
+const SYSTEM_BUILD_VERSION = "19.76";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -41865,7 +41865,8 @@ document.head.insertAdjacentHTML('beforeend','<style>.v15-to{display:grid;grid-t
 {v:'19.72',title:'Platinum trophies and release dates',date:'31 Dec 2026',groups:{New:['Eight Platinum trophies for big months, big years and steady reading.','Series lists the wishlist books that are coming soon. On release day a book moves to Just released for 60 days, and it stays on your wishlist.','Books with only a year wait in Release date not known yet. The app checks the book shops now and then, and a book joins Coming soon once its real date is found.','Wishlist has All, Released and Unreleased buttons, so you can hide books that aren’t out yet.','Tap a book in Coming soon to change its date, mark it already out or keep it in Coming soon.'],Improved:['Every book search finds authors by first name, surname or initials, co-authors too.','A blank chart says when it needs the internet, and shows by itself once you are back online.','The loading screen shows the version number at the bottom.'],Fixed:['On an iPhone Home Screen, the app sets its position again after opening, turning or typing, so taps land where you touch.']}},
 {v:'19.73',title:'Wrapped, your way',date:'31 Dec 2026',groups:{New:['Wrapped has new slides: your reader type, reading mood and top trope, worlds visited, a spice report, your top five, best story, romance and smut, your own awards, book BFs, you and Goodreads, books you put down, a quote of the year and every cover you finished.','Choose my own picks, on the last slide of Wrapped. Your picks always win over the worked out ones, and you can hide the months if your dates are guesses.'],Improved:['Small update files can now fix reading dates, notes, ratings, pairings and characters. You see every change first, and Undo puts it all back.','A finish date you guessed says about on the book’s page.']}},
 {v:'19.74',title:'Small extras',date:'31 Dec 2026',groups:{New:['The database editor has its own button at the top of Settings. The warning still comes first.','A warning when your phone is nearly out of room for the app, and Backup shows how much is used and free.','Your shelves show beside Hot list in the Library and now the Wishlist, with a New shelf button in both. Quick edit on a book puts it on a shelf.','Pop Quiz makes questions by itself when you open a book, with new kinds about characters, groups, objects, events, tropes, authors and series order.'],Fixed:['Quiz questions no longer give away their own answer.']}},
-{v:'19.75',title:'Straight to the wishlist',date:'31 Dec 2026',groups:{New:['Add a book has a switch: I own it, or I want it. Handy for scanning barcodes while you are out shopping.','Before anything saves, the app shows the book, asks library or wishlist, and tells you if you already own it or want it.','The Wishlist has its own Add a book button.','After each save, pick Done, Scan another or Add another. Your library or wishlist choice stays, so you can do one after the next.']}}
+{v:'19.75',title:'Straight to the wishlist',date:'31 Dec 2026',groups:{New:['Add a book has a switch: I own it, or I want it. Handy for scanning barcodes while you are out shopping.','Before anything saves, the app shows the book, asks library or wishlist, and tells you if you already own it or want it.','The Wishlist has its own Add a book button.','After each save, pick Done, Scan another or Add another. Your library or wishlist choice stays, so you can do one after the next.']}},
+{v:'19.76',title:'Your cover, every time',date:'31 Dec 2026',groups:{Fixed:['A cover photo you add yourself no longer swaps to a different edition when the app opens.']}}
 ])PATCH_NOTES.unshift(n);
 // Version 14 ran to 14.78, so its first nine read 14.01 to 14.09 and the numbers only ever go up.
 for(const n of PATCH_NOTES)n.v=n.v.replace(/^14\.([1-9])$/,'14.0$1')})();
@@ -43303,7 +43304,7 @@ function scheduleQuick(){clearTimeout(quickTimer);quickTimer=setTimeout(()=>void
 async function saveQuick(){
  if(!UI.settled||!UI.committed||UI.working||UI.queue.pending||UI.draft?.dirty)return;
  try{const used=new Set([...document.querySelectorAll('#os img')].map(i=>i.src)),byWork=UI.lore.coverByWork,want=[...osReading(),...osDoneThisYear().slice(0,6),...books.filter(b=>b.status==='TBR').slice(0,8),...books.filter(b=>used.has(coverFor(b)))],covers=[];
-  for(const b of new Set(want)){const a=byWork.get(b._workId)||UI.lore.cover.get(oldCover(b));if(a?.fields?.blobBase64)covers.push({work:b._workId,from:oldCover(b)||'',id:a.id,mime:a.mime,data:a.fields.blobBase64})}
+  for(const b of new Set(want)){const a=b.coverLocked&&oldCover(b)?UI.lore.cover.get(oldCover(b)):byWork.get(b._workId)||UI.lore.cover.get(oldCover(b));if(a?.fields?.blobBase64)covers.push({work:b._workId,from:oldCover(b)||'',id:a.id,mime:a.mime,data:a.fields.blobBase64})}
   const q=HostQuick.build(await UI.engine.snapshot(),UI.committed,covers);await UI.local.saveQuick(q);try{window.localStorage.setItem(HostQuick.LOOK,JSON.stringify(HostQuick.lookOf(q.kv)))}catch{}window.v15QuickSaved=q
  }catch(e){console.warn('Opening copy',e)}
 }
@@ -43421,7 +43422,7 @@ quoteBookFor=function(q){const i=index();if(q.bookId!=null){const x=i.byId.get(S
 bookQuotesFor=function(b){const i=index(),seen=new Set(),out=[];if(!i.quotes){i.quotes=new Map();for(const q of COMPLETED_BOOK_QUOTES||[]){if(!q?.text)continue;const x=quoteBookFor(q);if(x){if(!i.quotes.has(x.id))i.quotes.set(x.id,[]);i.quotes.get(x.id).push(q)}}}
  for(const q of b.myQuotes||[]){const t=String(q.text||'').trim();if(t&&!seen.has(t)){seen.add(t);out.push({t,p:q.page,s:q.speaker})}}for(const q of i.quotes.get(b.id)||[]){const t=String(q.text).trim();if(!seen.has(t)){seen.add(t);out.push({t,s:q.speaker})}}return out}}
 function clearAssetUrls(){for(const u of UI.objectUrls?.values()||[])URL.revokeObjectURL(u);UI.objectUrls?.clear();coverEpoch++;coverStaged.clear();for(const u of OSC.map.values())URL.revokeObjectURL(u);OSC.map.clear();OSC.q=[]}
-coverFor=function(b){const u=oldCover(b),cached=UI.lore?.cover.get(u),research=UI.lore?.coverByWork.get(b?._workId);const q=UI.quickCovers?.get(b?._workId),opening=q&&q.from===(u||'')?q.url:null;if(b?.coverLocked&&u)return assetUrl(cached)||opening||miniFor(b,u)||u;return assetUrl(research)||assetUrl(cached)||opening||miniFor(b,u)||u};
+coverFor=function(b){const u=oldCover(b),cached=UI.lore?.cover.get(u),research=UI.lore?.coverByWork.get(b?._workId);const q=UI.quickCovers?.get(b?._workId),opening=q&&q.from===(u||'')?q.url:null;if(b?.coverLocked&&u)return assetUrl(cached)||(u.startsWith('data:')?u:null)||opening||miniFor(b,u)||u;return assetUrl(research)||assetUrl(cached)||opening||miniFor(b,u)||u};
 window.V15CoverForWork=id=>{const row=[...(UI.projection?.books||[]),...(UI.projection?.prospects||[])].find(b=>b._workId===id);return row?coverFor(row):assetUrl(UI.lore?.coverByWork.get(id))};
 
 for(const [k,label,one]of [['laws','Laws','law'],['weapons','Weapons','weapon'],['beliefs','Beliefs','belief'],['cultures','Cultures','culture'],['histories','Histories','piece of history'],['vehicles','Vehicles','vehicle']])if(!LW_KINDS.some(x=>x[0]===k))LW_KINDS.push([k,label,one,[['meaning','Meaning'],['type','Type'],['mine','My notes']]]);
