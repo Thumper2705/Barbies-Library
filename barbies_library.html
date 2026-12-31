@@ -6444,7 +6444,7 @@ const indexedDB={open:(name,...args)=>window.indexedDB.open('v15-rc-legacy:'+nam
     <div class="loading-pct" id="loadingPct">0%</div>
     <div class="header-sub" id="loadingStatusText">Opening your library…</div>
   </div>
-  <div class="id-skip">Tap to skip</div><div class="id-ver">Version 19.73</div>
+  <div class="id-skip">Tap to skip</div><div class="id-ver">Version 19.75</div>
 </div>
 <script>
 // The name in letters, ready from the first moment so it keeps time with the temple.
@@ -7374,7 +7374,7 @@ window.introLetters = function (own, word) { var n = 0; [['identOwn', own], ['id
             <button class="status-sel-btn" onclick="setAddStatus(this, 'Complete')">Completed</button>
           </div>
         </div>
-        <button class="save-btn" onclick="commitNewBook()">Add to library ✓</button>
+        <button class="save-btn" onclick="v15AddAsk()">Check and save</button>
         <button class="secondary-button" style="margin-top: 12px;" onclick="navigateBackToOptionsFromWorkflow('manual')">◀ Back to Options</button>
       </div>
     </div>
@@ -7383,7 +7383,7 @@ window.introLetters = function (own, word) { var n = 0; [['identOwn', own], ['id
 
 <script>
 // ── APP CONSOLE CONFIGURATION SCHEMA ──────────────────────────────────────────
-const SYSTEM_BUILD_VERSION = "19.73";
+const SYSTEM_BUILD_VERSION = "19.75";
 const MASTER_GENRE_LIST = [
   'Academic Settings', 'Allegorical Fiction', 'Dark Romantasy', 'Drama',
   'Enemies to Lovers', 'Fated Mates', 'Forced Proximity', 'Found Family',
@@ -8926,7 +8926,7 @@ function openAddBookModal() {
   // Reset status selection to default 'TBR'
   targetAddBookStatus = 'TBR';
   document.querySelectorAll('#addStatusBtns .status-sel-btn').forEach(btn => btn.classList.toggle('selected', btn.textContent === 'To Read'));
-
+  window.v15AddPaint?.(currentView === 'goals');
   openOverlay('addBookModalOverlay');
 }
 
@@ -9208,8 +9208,8 @@ async function executeISBNDeepIntelQuery(forcedISBN = null) {
     fill('addPages', found.pages);
     if (found.genre && !document.getElementById('addGenre').value) fill('addGenre', found.genre);
     if (found.cover && !document.getElementById('addCustomCoverUrl').value) fill('addCustomCoverUrl', found.cover);
-    const list = currentView === 'goals' ? prospects : books;
-    if (list.some(b => b.title.toLowerCase().trim() === found.title.toLowerCase().trim())) triggerSentryAlert(currentView === 'goals' ? "This book is already on your wishlist." : undefined);
+    const list = v15AddTo() === 'wishlist' ? prospects : books;
+    if (list.some(b => b.title.toLowerCase().trim() === found.title.toLowerCase().trim())) triggerSentryAlert(v15AddTo() === 'wishlist' ? "This book is already on your wishlist." : undefined);
   } catch (error) {
     triggerSentryAlert("Couldn't look that up. Check your internet connection, or fill in the details below.");
   } finally { button.textContent = label; button.disabled = false; }
@@ -9464,7 +9464,7 @@ function renderGenreRow() {
   scrollerLine.innerHTML = 
     `<div class="genre-chip ${(!isAdvancedFilterOpenState && activeGenres.length === 0) ? 'active':''}" onclick="clearAdvancedFilterMode(this)">All Categories</div>` +
     `<div class="genre-chip advanced-filter-chip ${(isAdvancedFilterOpenState || activeGenres.length > 0 || tagFilterCount(tagFilters)) ? 'active' : ''}" id="advancedFilterTrigger" onclick="switchAdvancedFilterWorkflowToggle(this)">Filters${activeGenres.length + tagFilterCount(tagFilters) ? ` (${activeGenres.length + tagFilterCount(tagFilters)})` : ''}</div>` +
-    getShelves().map(sh => `<div class="genre-chip shelf-chip ${activeShelf === sh.id ? 'active' : ''}" onclick="setActiveShelf('${sh.id}')">${escapeHtml(sh.emoji)} ${escapeHtml(sh.name)} (${books.filter(b => (b.shelves || []).includes(sh.id)).length})</div>`).join('');
+    getShelves().map(sh => `<div class="genre-chip shelf-chip ${activeShelf === sh.id ? 'active' : ''}" onclick="setActiveShelf('${sh.id}')">${escapeHtml(sh.emoji)} ${escapeHtml(sh.name)} (${books.filter(b => (b.shelves || []).includes(sh.id)).length})</div>`).join('') + v15ShelfAdd();
 
   const dropdownNode = document.getElementById('advancedFilterDropdown');
   if (dropdownNode) {
@@ -10225,7 +10225,8 @@ function renderProspectGenreRow() {
 
   scrollerLine.innerHTML = 
     `<div class="genre-chip ${(!isProspectAdvancedFilterOpenState && activeProspectGenres.length === 0) ? 'active':''}" onclick="clearProspectAdvancedFilterMode(this)">All Future Acquisitions</div>` +
-    `<div class="genre-chip advanced-filter-chip ${(isProspectAdvancedFilterOpenState || activeProspectGenres.length > 0 || tagFilterCount(prospectTagFilters)) ? 'active' : ''}" id="prospectAdvancedFilterTrigger" onclick="switchProspectAdvancedFilterWorkflowToggle(this)">Filters${activeProspectGenres.length + tagFilterCount(prospectTagFilters) ? ` (${activeProspectGenres.length + tagFilterCount(prospectTagFilters)})` : ''}</div>`;
+    `<div class="genre-chip advanced-filter-chip ${(isProspectAdvancedFilterOpenState || activeProspectGenres.length > 0 || tagFilterCount(prospectTagFilters)) ? 'active' : ''}" id="prospectAdvancedFilterTrigger" onclick="switchProspectAdvancedFilterWorkflowToggle(this)">Filters${activeProspectGenres.length + tagFilterCount(prospectTagFilters) ? ` (${activeProspectGenres.length + tagFilterCount(prospectTagFilters)})` : ''}</div>` +
+    getShelves().map(sh => `<div class="genre-chip shelf-chip ${window.v15WishShelf === sh.id ? 'active' : ''}" onclick="v15WishShelfSet('${sh.id}')">${escapeHtml(sh.emoji)} ${escapeHtml(sh.name)} (${prospects.filter(b => (b.shelves || []).includes(sh.id)).length})</div>`).join('') + v15ShelfAdd();
 
   const dropdownNode = document.getElementById('prospectAdvancedFilterDropdown');
   if (dropdownNode) {
@@ -10303,6 +10304,7 @@ function renderProspects() {
   let list = prospects.filter(p => {
     if (q && !(p.title.toLowerCase().includes(q) || p.author.toLowerCase().includes(q) || (window.v15TypeHit && v15TypeHit(p, q)))) return false;
     if (!passesTagFilters(p, prospectTagFilters)) return false;
+    if (window.v15WishShelf && !(p.shelves || []).includes(window.v15WishShelf)) return false;
 
     if (activeProspectGenres.length > 0) {
       const prospectTags = v15FilterTags(p);
@@ -12885,6 +12887,26 @@ let storageProtected = null;
   } catch (e) {}
   renderStorageHealth();
 })();
+function v15ShelfAdd() { return '<div class="genre-chip shelf-chip" onclick="v15ShelfNew()">＋ New shelf</div>'; }
+function v15WishShelfSet(id) { window.v15WishShelf = window.v15WishShelf === id ? null : id; renderProspects(); }
+function v15ShelfNew() {
+  openAppSheet('New shelf', '<p>Start with an emoji if you like, for example ☕ Comfort reads. To put a book on it, open the book and tap Quick edit.</p><input type="text" id="v15ShelfIn" class="simple-text-input" maxlength="42" placeholder="☕ Comfort reads" aria-label="Shelf name"><div class="v15Pick"><button type="button" class="cta-button" id="v15ShelfGo">Create</button><button type="button" class="secondary-button" onclick="ossOpenShelves()">Manage my shelves</button></div>');
+  document.getElementById('v15ShelfGo').onclick = () => { const s = createShelf(document.getElementById('v15ShelfIn').value); if (!s) return showToast('Give the shelf a name first'); closeAppSheet(); renderGenreRow(); renderProspectGenreRow(); showToast(s.emoji + ' ' + s.name + ' is ready'); };
+}
+function ossOpenShelves() { closeAppSheet(); osSettingsOpen('shelves'); }
+// Room left on the phone for this app. Says so at most once a week, and only when it is nearly full.
+async function v15Room() { try { const e = await navigator.storage.estimate(); return e.quota > 0 ? { used: e.usage || 0, quota: e.quota, left: e.quota - (e.usage || 0) } : null; } catch (e) { return null; } }
+function v15Size(n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB'; }
+const v15Tight = r => !!r && (r.left < 300e6 || r.used / r.quota > .85);
+async function v15RoomCheck() {
+  const r = await v15Room(); if (!v15Tight(r)) return false;
+  let last = 0; try { last = +localStorage.getItem('barbies_room_said') || 0; } catch (e) {} if (Date.now() - last < 6048e5 || document.querySelector('#appSheetOverlay.show, #appSheetOverlay.active, #appSheetOverlay.open')) return false;
+  try { localStorage.setItem('barbies_room_said', String(Date.now())); } catch (e) {}
+  openAppSheet('Your phone is running out of room', '<p>There is about <b>' + v15Size(Math.max(0, r.left)) + '</b> left for this app. If it fills up, new changes may not save.</p><p>Save a backup now, then free some space on your phone. Nothing in your library has been removed.</p><div class="v15Pick"><button type="button" class="cta-button" onclick="closeAppSheet();osSettingsOpen(\'backup\')">Go to Backup</button><button type="button" class="secondary-button" onclick="closeAppSheet()">Not now</button></div>');
+  return true;
+}
+addEventListener('load', () => setTimeout(v15RoomCheck, 30000));
+(function () { const h0 = renderStorageHealth; renderStorageHealth = async function () { await h0.apply(this, arguments); const host = document.querySelector('#storageHealthMount .storage-health'), r = await v15Room(); if (host && r && !host.querySelector('.v15-room')) host.insertAdjacentHTML('afterbegin', '<div class="v15-room">' + (v15Tight(r) ? '⚠️ Nearly full: ' : '📱 ') + 'using <b>' + v15Size(r.used) + '</b>, about <b>' + v15Size(Math.max(0, r.left)) + '</b> free for this app.</div>'); }; })();
 (function tapGuard() {
   if (window.navigator.standalone !== true) return; let t = 0;
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
@@ -15628,7 +15650,7 @@ function openQuizHome() {
     <p class="as-p">Quizzes only cover books you've finished, so there are no spoilers.</p>
     <input type="search" class="simple-text-input qz-search" placeholder="Search your read books" value="${escapeAttr(quizSearch)}" oninput="quizSearch=this.value; clearTimeout(window._qzT); window._qzT=setTimeout(()=>{ openQuizHome(); const i=document.querySelector('.qz-search'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },250)">
     <div id="qzBookList">${list.length ? list.slice(0, 80).map(b => { const n = qPlayable(b.id).length; const s = sc['b' + b.id];
-      return `<button class="qz-book" onclick="openQuizBook(${b.id})">${thumbHtml(b)}<span class="qz-book-main"><b>${escapeHtml(stripQuotes(b.title))}</b><small>${escapeHtml(displayAuthor(b.author))} · ${n ? `${n} question${n === 1 ? '' : 's'}` : 'No questions yet'}</small></span>${s ? `<span class="qz-best">Best ${s.best}%</span>` : ''}</button>`; }).join('')
+      return `<button class="qz-book" onclick="openQuizBook(${b.id})">${thumbHtml(b)}<span class="qz-book-main"><b>${escapeHtml(stripQuotes(b.title))}</b><small>${escapeHtml(displayAuthor(b.author))} · ${n ? `${n} question${n === 1 ? '' : 's'}` : 'Tap to make a quiz'}</small></span>${s ? `<span class="qz-best">Best ${s.best}%</span>` : ''}</button>`; }).join('')
       : `<div class="as-empty"><b>Nothing here yet</b>${quizSearch ? 'No read book matches that search.' : 'Finish a book (mark it Complete) and it will show up here.'}</div>`}</div>
     <div class="as-actions"><button class="secondary-button" onclick="openQuestionBooks()">📚 Question Bank</button><button class="secondary-button" onclick="openQuizKeySheet()">⚙️ Quiz helper (optional)</button></div></div>`;
   hydrateThumbs(body);
@@ -15638,6 +15660,7 @@ function setQuizLen(n) { quizLen.n = n; try { localStorage.setItem('barbies_quiz
 function openQuizForBook(id) { if (!document.getElementById('arcadeStage').classList.contains('show')) { openArcadeStage('🎯 Pop Quiz'); } openQuizBook(id); }
 function openQuizBook(id) {
   const b = bookById(id); if (!b) return;
+  try { if (!qList(id).some(q => q.from === 'lore' && q.v === 2)) lwQuizMake(b, true); } catch (e) {}
   openArcadeStage('🎯 ' + stripQuotes(b.title)); const body = stageBody(false); swipeHandler = null;
   const all = qList(id), play = qPlayable(id);
   const by = {}; play.forEach(q => { by[q.from] = (by[q.from] || 0) + 1; });
@@ -21067,6 +21090,9 @@ function ossHomeHtml() {
   const L2 = osLevel(), intro = (() => { try { return introMode(); } catch (e) { return 'full'; } })();
   return `<div class="oss-search"><input type="search" placeholder="Search settings" oninput="ossFilter(this.value)" aria-label="Search settings"></div>
   <button type="button" class="u-card oss-me press" onclick="ossGo('name')"><span class="u-appico" style="--t:#6e1e30">${OSICO('book')}</span><span class="yrt"><b>${osEsc(typeof libFull === 'function' ? libFull() : "Barbie's Library")}</b><small>${osBooks().length.toLocaleString()} books · reader level ${L2.lvl}</small></span><span class="u-chev">›</span></button>
+  <div class="u-sec">Database</div><div class="u-list">
+    ${ossRow('📚', 'Database editor', 'Editor Zone. Advanced: the database behind every page. Read the warning first.', "v15OpenEditor()")}
+  </div>
   <div class="u-sec">Your library</div><div class="u-list">
     ${ossRow('✏️', 'Library name', 'What your library is called everywhere in the app', "ossGo('name')")}
     ${ossRow('🎯', 'Reading goal', 'Books, and pages if you like, to read this year', "ossGo('goal')", ossVal(String(osGoal() || '–')))}
@@ -21089,7 +21115,6 @@ function ossHomeHtml() {
   </div>
   <div class="u-sec">Tools</div><div class="u-list">
     ${ossRow('🛠️', 'Library tools', 'Fill in missing info, covers, dates, tidy-ups and imports', "ossGo('tools')")}
-    ${ossRow('📚', 'Editor Zone', 'Advanced. The database behind every page. Read the warning first.', "v15OpenEditor()")}
     ${ossRow('💾', 'Backup and restore', ossBackupLine(), "ossGo('backup')")}
     ${ossRow('✨', 'AI helper', aiLine(), "openAiSheet()")}
     ${osAppVisible('deck') ? ossRow('🃏', 'Games and casino', 'Blackjack table, chips and the Pop Quiz helper', "ossGo('games')") : ''}
@@ -24865,8 +24890,8 @@ function lwQuizMake(b, quiet) {
   const mine = lwBookEntries(b).filter(ok); const all = LW._worlds.flatMap(x => x.all);
   const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const Q = []; const cut = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
-  const mk = (q, right, pool, why) => { right = String(right || '').trim(); if (!right) return; const wrong = shuffle([...new Set(pool.map(x => String(x || '').trim()).filter(x => x && x.toLowerCase() !== right.toLowerCase()))]).slice(0, 3); if (wrong.length < 2) return;
-    const o = shuffle([right].concat(wrong)); Q.push({ q, o, a: o.indexOf(right), why: why || '', src: 'Worlds & Lore' }); };
+  const mk = (q, right, pool, why) => { right = String(right || '').trim(); if (!right) return; const said = (q.match(/“([^”]*)”/) || [])[1]; if (said && /^Wh(o|ich)/.test(q) && right.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(x => x.length > 3 && said.toLowerCase().includes(x))) return; const wrong = shuffle([...new Set(pool.map(x => String(x || '').trim()).filter(x => x && x.toLowerCase() !== right.toLowerCase()))]).slice(0, 3); if (wrong.length < 2) return;
+    const o = shuffle([right].concat(wrong)); Q.push({ q, o, a: o.indexOf(right), why: why || '', src: 'Worlds & Lore', v: 2 }); };
   const ofKind = (k, sameW) => (sameW ? w[k] : all.filter(x => x.kind === k)) || [];
   const chars = mine.filter(o => o.kind === 'chars'); const cPool = ofKind('chars', true).map(o => o.n).concat(ofKind('chars').map(o => o.n));
   chars.forEach(o => {
@@ -24888,6 +24913,13 @@ function lwQuizMake(b, quiet) {
   mine.filter(o => o.kind === 'items').forEach(o => { if (o.c.owner) mk(`Who has ${o.n}?`, o.c.owner, cPool, o.d); });
   mine.filter(o => o.kind === 'terms').forEach(o => { const m = o.c.meaning || o.d; if (m) mk(`What does “${o.n}” mean?`, cut(m, 90), ofKind('terms').map(x => cut(x.c.meaning || x.d, 90)), ''); });
   mine.filter(o => o.kind === 'events').forEach(o => { if (o.c.where) mk(`Where did ${o.n} happen?`, o.c.where, ofKind('places', true).map(x => x.n), o.d); });
+  // Wrong answers come only from books already finished, so they can't spoil one that isn't.
+  const seen = x => { const f = lwFirstBook(x); return !!f && isRead(f); }, one = s => String(s || '').replace(/\s*\n+\s*/g, ' ');
+  chars.forEach(o => { if (o.d) mk(`Who is this: “${cut(one(o.d), 130)}”?`, o.n, ofKind('chars').filter(seen).map(x => x.n), ''); });
+  [['groups', 'group'], ['items', 'object'], ['events', 'event']].forEach(([k, n]) => mine.filter(o => o.kind === k).forEach(o => { if (o.d) mk(`Which ${n} is this: “${cut(one(o.d), 120)}”?`, o.n, ofKind(k).filter(seen).map(x => x.n), ''); }));
+  const mates = books.filter(x => x !== b); mk(`Who wrote ${stripQuotes(b.title)}?`, displayAuthor(b.author), mates.map(x => displayAuthor(x.author)), '');
+  const bare = String(b.series || ''); const pos = r781SeriesPosition(b); if (pos !== null && !/^standalone/i.test(bare)) { const next = [...books, ...prospects].find(x => x !== b && r781SeriesIdentity(x) === r781SeriesIdentity(b) && r781SeriesPosition(x) === pos + 1); if (next) mk(`Which book comes straight after ${stripQuotes(b.title)}?`, stripQuotes(next.title), mates.filter(x => x !== next).map(x => stripQuotes(x.title)), ''); }
+  if ((b.tropes || []).length) mk(`Which of these tropes is in ${stripQuotes(b.title)}?`, r76Canon(b.tropes[0]), r76AllTropes().filter(t => !b.tropes.some(x => r76Canon(x) === r76Canon(t))), '');
   (b.myQuotes || []).forEach(x => { if (x.speaker && x.text) mk(`Who said: “${cut(x.text, 140)}”?`, x.speaker, cPool, x.ctx); });
   const n = typeof qAdd === 'function' ? qAdd(b.id, Q, 'lore') : 0;
   if (!quiet) showToast(n ? `${n} new questions from your lore ✓` : Q.length ? 'Those questions are already saved.' : 'Not enough lore for questions yet. Fill notes or Build this world first.', null, null, 4000);
@@ -41607,7 +41639,7 @@ root.HostHub={mount};
 (function(root){
 'use strict';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),Q=v=>E(JSON.stringify(v));
-const PARTS={finish:['date','rating','spice','tropes','thoughts'],quick:['cover','status','date','copy','rating','spice','tropes'],rate:['rating','spice','thoughts'],tropes:['tropes']},HEAD={rate:'Rate it',tropes:'Tropes',quick:'Quick edit'};
+const PARTS={finish:['date','rating','spice','tropes','thoughts'],quick:['cover','status','date','shelves','copy','rating','spice','tropes'],rate:['rating','spice','thoughts'],tropes:['tropes']},HEAD={rate:'Rate it',tropes:'Tropes',quick:'Quick edit'};
 const STATE=[['TBR','To read'],['Reading','Reading'],['Complete','Finished'],['DNF','Did not finish']],COPY=['Paperback','Hardback','Ebook','Audiobook'];
 function mount({UI,notify,saveExisting}){
  let pick=null,F=null;
@@ -41643,6 +41675,7 @@ function mount({UI,notify,saveExisting}){
   if(p==='cover')return '<div class="tk-cvs"><div class="tk-cv">'+osCover(b)+'</div><div><button type="button" class="tk-b press" data-act="[&quot;cover&quot;]">Find covers</button><label class="tk-b press">Use my photo<input type="file" accept="image/*" hidden></label></div></div>';
   if(p==='status'){if(!own)return '';const l=STATE.some(s=>s[0]===d.status)?STATE:[...STATE,[d.status,statusLabelShort({status:d.status})||d.status]];return lab('Status')+'<div class="tk-cs">'+l.map(s=>chip(s[0]===d.status,s[1],['status',s[0]])).join('')+'</div>'}
   if(p==='date'){if(!own||d.status!=='Complete')return '';const t=day(0),y=day(1);return lab('Finished on')+'<div class="tk-cs">'+chip(d.dateFinished===t,'Today',['date',t])+chip(d.dateFinished===y,'Yesterday',['date',y])+'<label class="tk-c'+(d.dateFinished&&d.dateFinished!==t&&d.dateFinished!==y?' on':'')+'">'+(d.dateFinished&&d.dateFinished!==t&&d.dateFinished!==y?E(formatDate(d.dateFinished)):'Pick a date')+'<input type="date" max="'+t+'" value="'+E(d.dateFinished||'')+'"></label></div>'}
+  if(p==='shelves')return lab('Shelves')+'<div class="tk-cs">'+getShelves().map(s=>chip(d.shelves.includes(s.id),s.emoji+' '+s.name,['shelf',s.id])).join('')+'</div>';
   if(p==='copy')return lab('My copy')+'<div class="tk-cs">'+COPY.map(c=>chip(d.edition===c,c,['edition',c])).join('')+'</div>';
   if(p==='rating'){if(!own)return '';const r=d.myRating;return lab('Your rating out of 10')+'<div class="tk-st">'+[1,2,3,4,5,6,7,8,9,10].map(i=>'<button type="button" data-act="'+E(JSON.stringify(['star',i]))+'" aria-label="'+i+(i===1?' star':' stars')+'" style="--f:'+Math.max(0,Math.min(1,(r||0)-i+1))*100+'%">★</button>').join('')+'</div><small class="tk-n">'+(r==null?'':'<b>'+r+' out of 10.</b> ')+'Tap a star once for a whole star. Tap the same star again for a half, so 9 becomes 8.5.'+(r==null?'':' <button type="button" class="tk-l" data-act="[&quot;unrate&quot;]">Clear</button>')+'</small>'}
   if(p==='spice')return lab('Spice out of 5')+'<div class="tk-sp"><div>'+[1,2,3,4,5].map(n=>'<button type="button" class="tk-pp'+(d.spice>=n?' on':'')+'" data-act="'+E(JSON.stringify(['spice',n]))+'" aria-pressed="'+(d.spice===n)+'" aria-label="'+n+(n===1?' chilli':' chillies')+'">🌶️</button>').join('')+'</div>'+chip(d.spice===0,'📖 Clean',['spice',0])+'</div><small class="tk-n">'+(d.spice==null?'Tap a chilli, or Clean if there is none.':'<b>'+(d.spice===0?'Clean':d.spice+' out of 5')+'.</b> Tap it again to clear it.')+'</small>';
@@ -41650,7 +41683,7 @@ function mount({UI,notify,saveExisting}){
    return lab('Tropes, tap to add or remove')+'<div class="tk-cs" id="tkTr">'+on.map(t=>chip(true,r76Canon(t),['trope',t])).join('')+l.map(t=>chip(false,t,['trope',t])).join('')+(q&&!exact?chip(false,'+ Add “'+q+'”',['trope',q]):'')+'</div><input type="search" class="simple-text-input tk-q" placeholder="Find a trope, or type your own" aria-label="Find or add a trope" value="'+E(F.q)+'">'}
   return lab('Thoughts')+'<textarea class="simple-text-input tk-w" rows="3" placeholder="A line or two, if you want">'+E(d.review||'')+'</textarea>'}
  function draw(){const el=document.getElementById('tkForm');if(!el)return;const sc=document.getElementById('appSheetBody'),y=sc.scrollTop;el.innerHTML='<p class="tk-sub">'+E(F.mode==='finish'?'Already saved as finished. Add what you like, or just close.':clean(F.b)+'. Anything you change is saved when you close this.')+'</p>'+PARTS[F.mode].map(part).join('')+'<div class="tk-go">'+(F.mode==='finish'?'<button type="button" class="tk-b press" data-act="[&quot;undo&quot;]">Undo</button>':'<button type="button" class="tk-b press" data-act="[&quot;all&quot;]">Everything else</button>')+'<button type="button" class="tk-b tk-f press" data-act="[&quot;done&quot;]">Done</button></div>';sc.scrollTop=y}
- function open(work,mode,undo){const b=rowOf(work);if(!b)return;const own=mineOf(b),d={status:canonicalStatus(b.status)||b.status,dateFinished:b.dateFinished||null,edition:b.edition||null,myRating:b.myRating??null,spice:b.spice==null||b.spice===''?null:Number(b.spice),tropes:[...(b.tropes||[])],review:b.review||null};
+ function open(work,mode,undo){const b=rowOf(work);if(!b)return;const own=mineOf(b),d={status:canonicalStatus(b.status)||b.status,dateFinished:b.dateFinished||null,edition:b.edition||null,myRating:b.myRating??null,spice:b.spice==null||b.spice===''?null:Number(b.spice),tropes:[...(b.tropes||[])],review:b.review||null,shelves:[...(b.shelves||[])]};
   F={work,mode,undo,b,own,d,was:structuredClone(d),q:'',ideas:ideas(b)};openAppSheet(mode==='finish'?'Finished! '+clean(b):HEAD[mode],'<div id="tkForm"></div>',{tall:mode==='quick'});document.getElementById('appSheetPanel').style.setProperty('--tkbg',getComputedStyle(document.getElementById('appSheetPanel')).backgroundColor.replace(/^rgba\(([^,]+,[^,]+,[^,]+),.*$/,'rgb($1)').replace(/ \/ [\d.]+\)$/,')'));if(mode==='finish')hideToast();draw()}
  root.v15QuickEdit=(work,mode)=>open(work,mode||'quick');root.v15Finished=(work,undo)=>open(work,'finish',undo);
  async function keep(){const f=F;if(!f)return true;const c={};for(const k in f.d)if(JSON.stringify(f.d[k])!==JSON.stringify(f.was[k]))c[k]=f.d[k];if(!Object.keys(c).length)return true;
@@ -41660,7 +41693,7 @@ function mount({UI,notify,saveExisting}){
   notify('Saved ✓');paint();try{if(document.getElementById('lbGloss')?.classList.contains('on'))HostGlossary.refresh()}catch{}return true}
  const leave=()=>{const done=keep();F=null;return done};
  const shutWas=closeAppSheet;closeAppSheet=function(){const mine=F&&document.getElementById('tkForm');if(mine)void leave();return shutWas.apply(this,arguments)};
- const ACT={status(v){const d=F.d;d.status=v;if(v==='Complete'&&!d.dateFinished)d.dateFinished=day(0);if(v!=='Complete')d.dateFinished=F.was.status==='Complete'&&v!=='Old'?null:F.was.dateFinished},date(v){F.d.dateFinished=v},edition(v){F.d.edition=F.d.edition===v?null:v},star(i){const r=F.d.myRating;F.d.myRating=r===i?i-.5:i},unrate(){F.d.myRating=null},spice(n){F.d.spice=F.d.spice===n?null:n},trope(t){const l=F.d.tropes,i=l.findIndex(x=>same(x,t));if(i>=0)l.splice(i,1);else l.push(r76Canon(t));F.q=''},
+ const ACT={status(v){const d=F.d;d.status=v;if(v==='Complete'&&!d.dateFinished)d.dateFinished=day(0);if(v!=='Complete')d.dateFinished=F.was.status==='Complete'&&v!=='Old'?null:F.was.dateFinished},date(v){F.d.dateFinished=v},shelf(v){const l=F.d.shelves,i=l.indexOf(v);if(i>=0)l.splice(i,1);else l.push(v)},edition(v){F.d.edition=F.d.edition===v?null:v},star(i){const r=F.d.myRating;F.d.myRating=r===i?i-.5:i},unrate(){F.d.myRating=null},spice(n){F.d.spice=F.d.spice===n?null:n},trope(t){const l=F.d.tropes,i=l.findIndex(x=>same(x,t));if(i>=0)l.splice(i,1);else l.push(r76Canon(t));F.q=''},
   done(){closeAppSheet();return true},undo(){const u=F.undo;F=null;closeAppSheet();void u?.();return true},all(){const w=F.work;void leave().then(ok=>ok&&root.v15EditBook(w));return true},
   cover(){const f=F;void leave();back={work:f.work};openCoverPicker(f.b.id,!f.own);return true}};
  // After choosing a cover from Quick edit, come back to it with the new picture.
@@ -41757,7 +41790,41 @@ window.v15WrapPicks=y=>{
   for(const f of new Set([...host.querySelectorAll('[data-wp]')].map(s=>s.dataset.wp)))n[f]=[...new Set([...host.querySelectorAll('[data-wp="'+f+'"]')].map(s=>s.value).filter(Boolean))];
   for(const [f] of BF)n[f]=[...host.querySelectorAll('[data-wb="'+f+'"]')].map(s=>s.value.trim()).filter(Boolean).map(v=>(P[f]||[]).find(x=>x.n===v)||{n:v});
   store.set(KEY,{...all(),[y]:n});closeAppSheet();showToast('Saved ✓');openWrapped(y)}};
-document.head.insertAdjacentHTML('beforeend','<style>.wr .wr-back{top:auto;bottom:10px;transform:none}.wr .wr-months{display:flex;flex-wrap:wrap;justify-content:center}.wr-row em{font-style:normal;font-size:calc(13px*var(--tsf,1));color:var(--text-muted)}.wr-row span{min-width:0;overflow-wrap:anywhere}.wr-row small{flex:none;max-width:45%;text-align:right}.wr-bk{padding:8px 12px;margin:6px 0;font-size:calc(15px*var(--tsf,1))}.wr-bk .book-thumb,.wr-bk img{width:40px!important;height:59px!important;flex:none;margin:0!important}.wr-q{margin:0;font-family:Georgia,serif;font-style:italic;font-size:calc(22px*var(--tsf,1));line-height:1.45;color:var(--text-parchment)}.wr-wall{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.wr-wall .book-thumb,.wr-wall img{width:36px!important;height:53px!important;margin:0!important;border-radius:3px}.wr-mw{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;text-align:left}.wr-mw small{color:var(--gold);font-size:calc(12px*var(--tsf,1))}.wr-mw .wr-wall{justify-content:flex-start;gap:3px}.wr-mw .book-thumb,.wr-mw img{width:26px!important;height:38px!important}.wr-h{margin:16px 0 6px}#wrPick .simple-text-input{margin-bottom:8px;min-height:44px;width:100%}.wr-l{display:flex;align-items:center;gap:12px;min-height:48px}.wr-l input{width:22px;height:22px;flex:none}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>:is(#systemGlobalResetScrollerLine,#prospectGenreScroller){flex-wrap:wrap!important;overflow:visible!important;height:auto!important;max-height:none!important}.wr .wr-back{top:auto;bottom:10px;transform:none}.wr .wr-months{display:flex;flex-wrap:wrap;justify-content:center}.wr-row em{font-style:normal;font-size:calc(13px*var(--tsf,1));color:var(--text-muted)}.wr-row span{min-width:0;overflow-wrap:anywhere}.wr-row small{flex:none;max-width:45%;text-align:right}.wr-bk{padding:8px 12px;margin:6px 0;font-size:calc(15px*var(--tsf,1))}.wr-bk .book-thumb,.wr-bk img{width:40px!important;height:59px!important;flex:none;margin:0!important}.wr-q{margin:0;font-family:Georgia,serif;font-style:italic;font-size:calc(22px*var(--tsf,1));line-height:1.45;color:var(--text-parchment)}.wr-wall{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.wr-wall .book-thumb,.wr-wall img{width:36px!important;height:53px!important;margin:0!important;border-radius:3px}.wr-mw{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;text-align:left}.wr-mw small{color:var(--gold);font-size:calc(12px*var(--tsf,1))}.wr-mw .wr-wall{justify-content:flex-start;gap:3px}.wr-mw .book-thumb,.wr-mw img{width:26px!important;height:38px!important}.wr-h{margin:16px 0 6px}#wrPick .simple-text-input{margin-bottom:8px;min-height:44px;width:100%}.wr-l{display:flex;align-items:center;gap:12px;min-height:48px}.wr-l input{width:22px;height:22px;flex:none}</style>');
+})();
+</script><script>/* Add a book: a Library or Wishlist switch, and a check of which one before anything is saved. */
+(function(){
+'use strict';
+const $=i=>document.getElementById(i),v=i=>($(i)?.value||'').trim(),E=s=>escapeHtml(String(s??'')),NAME={owned:'library',wishlist:'wishlist'};
+let to='owned',stay=null;
+window.v15AddTo=()=>to;
+function paint(){const wish=to==='wishlist',t=document.querySelector('#addBookModal .modal-title'),st=$('addStatusBtns')?.parentElement,s=document.querySelector('#addBookManualFormWorkflowPanel .save-btn');
+ if(t)t.textContent=wish?'Add to my wishlist':'Add to my library';if(st)st.style.display=wish?'none':'block';if(s)s.textContent='Check and save to my '+NAME[to];
+ document.querySelectorAll('#v15AddTo button').forEach(b=>{const on=b.dataset.to===to;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+window.v15AddPaint=wish=>{to=stay||(wish?'wishlist':'owned');stay=null;
+ if(!$('v15AddTo')){document.querySelector('#addBookModal .modal-body').insertAdjacentHTML('afterbegin','<div class="v15-to" id="v15AddTo" role="group" aria-label="Where the book goes"><button type="button" data-to="owned">📚 I own it<small>Library</small></button><button type="button" data-to="wishlist">💗 I want it<small>Wishlist</small></button></div>');
+  $('v15AddTo').onclick=e=>{const b=e.target.closest('button');if(b){to=b.dataset.to;hideSentryAlert();paint()}}}
+ paint()};
+window.v15AddAsk=()=>{const t=v('addTitle'),a=v('addAuthor');if(!t||!a)return triggerSentryAlert('Please add at least a title and an author.');
+ const isbn=v('addManualISBNInput').replace(/[^0-9Xx]/g,''),own=stabFindDup(books,t,a,isbn),want=stabFindDup(prospects,t,a,isbn),other=to==='owned'?'wishlist':'owned',blank=[['addManualISBNInput','ISBN'],['addPages','Pages'],['addGenre','Genres'],['addGR','Goodreads rating'],['addCustomCoverUrl','Cover']].filter(x=>!v(x[0])).map(x=>x[1]),cover=v('addCustomCoverUrl');
+ // The same book can't be saved twice, so offer the one that is already there.
+ const N=x=>String(x??'').trim().toLowerCase().replace(/\s+/g,' '),hit=l=>l.find(b=>isbn&&String(b.isbn||'')===isbn||N(b.title)===N(t)&&N(b.author)===N(a)),had=hit(books)||hit(prospects);
+ if(had){const wish=prospects.includes(had);openAppSheet(wish?'Already on your wishlist':'You already own this','<p><b>'+E(stripQuotes(had.title))+'</b> by '+E(had.author)+' is '+(wish?'on your wishlist':'in your library')+', so it won’t be added twice.'+(wish&&to==='owned'?' Open it to move it to your library.':'')+'</p><div class="v15Pick"><button type="button" class="cta-button" id="v15AddOpen">Open that book</button><button type="button" class="secondary-button" onclick="closeAppSheet()">Go back and edit</button></div>');
+  $('v15AddOpen').onclick=()=>{closeAppSheet();closeAddBookModal();setTimeout(()=>openInfoCardOverlay(had.id,wish),250)};return}
+ openAppSheet('Save to your '+NAME[to]+'?','<div class="v15-ck">'+(/^https?:/.test(cover)?'<img src="'+E(cover)+'" alt="">':'')+'<div><b>'+E(t)+'</b><span>'+E(a)+'</span>'+(v('addSeries')?'<span>'+E(v('addSeries'))+'</span>':'')+(v('addPages')?'<span>'+E(v('addPages'))+' pages</span>':'')+'</div></div>'+
+  (own?'<p class="v15-warn">This looks like “'+E(stripQuotes(own.title))+'”, which you own.</p>':'')+(want?'<p class="v15-warn">This looks like “'+E(stripQuotes(want.title))+'” on your wishlist.</p>':'')+
+  (blank.length?'<p class="label-hint">Still blank: '+blank.join(', ')+'. You can fill these in later.</p>':'')+
+  '<div class="v15Pick"><button type="button" class="cta-button" id="v15AddYes">Yes, save to my '+NAME[to]+'</button><button type="button" class="secondary-button" id="v15AddSwap2">No, save to my '+NAME[other]+'</button><button type="button" class="secondary-button" id="v15AddNo">Go back and edit</button></div>');
+ const go=async()=>{for(const i of ['v15AddYes','v15AddSwap2','v15AddNo'])if($(i))$(i).disabled=true;const n=books.length+prospects.length;await commitNewBook();const done=books.length+prospects.length>n;closeAppSheet();
+  if(!done)return;const at=to;if(at==='wishlist'&&currentView!=='goals')showView('goals');again(at,t)};
+ $('v15AddYes').onclick=go;$('v15AddSwap2').onclick=()=>{to=other;paint();window.v15AddAsk()};$('v15AddNo').onclick=()=>closeAppSheet()};
+let count=0;
+function again(at,t){count++;const more=how=>()=>{closeAppSheet();stay=at;openAddBookModal();if(how==='scan')verifyHardwareAndSwitchWorkflow('scan');else switchAddBookWorkflowPath('manual')};
+ openAppSheet('Saved to your '+NAME[at]+' ✓','<p><b>'+E(t)+'</b> is in your '+NAME[at]+'.'+(count>1?' That’s '+count+' books added.':'')+'</p><div class="v15Pick"><button type="button" class="cta-button" id="v15Done">Done</button><button type="button" class="secondary-button" id="v15Scan">📷 Scan another</button><button type="button" class="secondary-button" id="v15More">＋ Add another by hand</button></div>');
+ $('v15Scan').onclick=more('scan');$('v15More').onclick=more('type');$('v15Done').onclick=()=>{count=0;closeAppSheet()}}
+window.v15AddWish=()=>{stay='wishlist';openAddBookModal()};
+const r0=renderProspects;renderProspects=function(){const r=r0.apply(this,arguments),at=$('prospectGenreScroller');if(at&&!$('v15WishAdd'))at.insertAdjacentHTML('beforebegin','<button type="button" class="cta-button" id="v15WishAdd" onclick="v15AddWish()">＋ Add a book to my wishlist</button>');return r};
+document.head.insertAdjacentHTML('beforeend','<style>.v15-to{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.v15-to button{min-height:56px;border-radius:14px;border:1px solid var(--border-iron);background:transparent;color:inherit;font:700 calc(15px*var(--tsf,1)) inherit;font-family:inherit;cursor:pointer}.v15-to small{display:block;font-weight:500;color:var(--text-muted);font-size:calc(12px*var(--tsf,1))}.v15-to .on{border:2px solid var(--gold);background:rgba(var(--accent-rgb),.18)}.v15-ck{display:flex;gap:14px;align-items:center;margin:4px 0 12px}.v15-ck img{width:64px;height:96px;object-fit:cover;border-radius:6px;flex:none}.v15-ck div{min-width:0}.v15-ck b,.v15-ck span{display:block;overflow-wrap:anywhere}.v15-ck span{color:var(--text-muted);font-size:calc(14px*var(--tsf,1));margin-top:3px}.v15-warn{font-weight:700;color:var(--gold)}#v15WishAdd{width:calc(100% - 4px);margin:4px 2px 14px}</style>');
 })();
 </script><script>/* Patch notes for each approved update. A whole number is an update, a decimal is a patch. Newest last; the app shows the newest first. */
 (()=>{for(const n of [
@@ -41796,7 +41863,9 @@ document.head.insertAdjacentHTML('beforeend','<style>.wr .wr-back{top:auto;botto
 {v:'19.7',title:'Every author counts',date:'31 Dec 2026',groups:{Improved:['Books with two or more authors come up when you search for any of them, in any word order.','Search everything lists each author on their own, and counts wishlist books too.','Authors: a search no longer comes up empty because a filter was left on.']}},
 {v:'19.71',title:'Votes keep up with your reading',date:'31 Dec 2026',groups:{Improved:['The Shelfies notice books you finish after a vote. They step up against your winner, and the votes you already cast stay.','The Book of the Year final does the same when another month gets a winner.'],Fixed:['The family tree in full screen sits on solid black, so the page underneath no longer shows through.']}},
 {v:'19.72',title:'Platinum trophies and release dates',date:'31 Dec 2026',groups:{New:['Eight Platinum trophies for big months, big years and steady reading.','Series lists the wishlist books that are coming soon. On release day a book moves to Just released for 60 days, and it stays on your wishlist.','Books with only a year wait in Release date not known yet. The app checks the book shops now and then, and a book joins Coming soon once its real date is found.','Wishlist has All, Released and Unreleased buttons, so you can hide books that aren’t out yet.','Tap a book in Coming soon to change its date, mark it already out or keep it in Coming soon.'],Improved:['Every book search finds authors by first name, surname or initials, co-authors too.','A blank chart says when it needs the internet, and shows by itself once you are back online.','The loading screen shows the version number at the bottom.'],Fixed:['On an iPhone Home Screen, the app sets its position again after opening, turning or typing, so taps land where you touch.']}},
-{v:'19.73',title:'Wrapped, your way',date:'31 Dec 2026',groups:{New:['Wrapped has new slides: your reader type, reading mood and top trope, worlds visited, a spice report, your top five, best story, romance and smut, your own awards, book BFs, you and Goodreads, books you put down, a quote of the year and every cover you finished.','Choose my own picks, on the last slide of Wrapped. Your picks always win over the worked out ones, and you can hide the months if your dates are guesses.'],Improved:['Small update files can now fix reading dates, notes, ratings, pairings and characters. You see every change first, and Undo puts it all back.','A finish date you guessed says about on the book’s page.']}}
+{v:'19.73',title:'Wrapped, your way',date:'31 Dec 2026',groups:{New:['Wrapped has new slides: your reader type, reading mood and top trope, worlds visited, a spice report, your top five, best story, romance and smut, your own awards, book BFs, you and Goodreads, books you put down, a quote of the year and every cover you finished.','Choose my own picks, on the last slide of Wrapped. Your picks always win over the worked out ones, and you can hide the months if your dates are guesses.'],Improved:['Small update files can now fix reading dates, notes, ratings, pairings and characters. You see every change first, and Undo puts it all back.','A finish date you guessed says about on the book’s page.']}},
+{v:'19.74',title:'Small extras',date:'31 Dec 2026',groups:{New:['The database editor has its own button at the top of Settings. The warning still comes first.','A warning when your phone is nearly out of room for the app, and Backup shows how much is used and free.','Your shelves show beside Hot list in the Library and now the Wishlist, with a New shelf button in both. Quick edit on a book puts it on a shelf.','Pop Quiz makes questions by itself when you open a book, with new kinds about characters, groups, objects, events, tropes, authors and series order.'],Fixed:['Quiz questions no longer give away their own answer.']}},
+{v:'19.75',title:'Straight to the wishlist',date:'31 Dec 2026',groups:{New:['Add a book has a switch: I own it, or I want it. Handy for scanning barcodes while you are out shopping.','Before anything saves, the app shows the book, asks library or wishlist, and tells you if you already own it or want it.','The Wishlist has its own Add a book button.','After each save, pick Done, Scan another or Add another. Your library or wishlist choice stays, so you can do one after the next.']}}
 ])PATCH_NOTES.unshift(n);
 // Version 14 ran to 14.78, so its first nine read 14.01 to 14.09 and the numbers only ever go up.
 for(const n of PATCH_NOTES)n.v=n.v.replace(/^14\.([1-9])$/,'14.0$1')})();
@@ -43430,7 +43499,7 @@ closeAddBookModal=function(){const r=closeAdd0.apply(this,arguments);addFresh();
 const oldAdd=commitNewBook,oldDelete=purgeCurrentBookEntry;
 commitNewBook=async function(){
  if(!UI.engine)return oldAdd.apply(this,arguments);if(UI.working)return;UI.working=true;
- try{await UI.queue.idle();await UI.domain.flush();const s=await UI.engine.snapshot(),v=id=>(el(id)?.value||'').trim(),collection=currentView==='goals'?'wishlist':'owned';
+ try{await UI.queue.idle();await UI.domain.flush();const s=await UI.engine.snapshot(),v=id=>(el(id)?.value||'').trim(),collection=window.v15AddTo();
  const b={id:nextBookId(),title:v('addTitle'),author:v('addAuthor'),genre:v('addGenre'),pages:parseInt(v('addPages'))||0,grRating:v('addGR')?Number(v('addGR')):null,isbn:v('addManualISBNInput'),series:v('addSeries'),coverUrl:v('addCustomCoverUrl')||null,dateAdded:todayISO(),status:targetAddBookStatus};
  const more=pendingAddExtras;if(more&&more.title===b.title){if(/^\d{4}$/.test(more.publishedYear||''))b.publishedYear=Number(more.publishedYear);if(more.blurb)b.blurb=more.blurb}
  if(collection==='owned')applyStatusDates(b,null);
